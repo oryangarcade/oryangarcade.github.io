@@ -180,10 +180,10 @@ button,label.btn{touch-action:manipulation}
 @media(max-width:760px){.wrap:has(#tDraw:not([hidden])) .cvcol canvas.pad{max-width:100%}}
 #editBtn{margin-top:4px}
 </style>
-</head>
+<style>#oaMark+.logo{margin-right:auto}</style></head>
 <body>
 <div class="wrap">
-<header><div class="logo" aria-label="오량끄적폰"><span class="l1">오량</span><span class="l2">끄적폰</span></div><button id="leave" class="ghost" hidden>나가기</button><a class="ghost arcL" href="../" style="margin-left:auto;text-decoration:none;display:inline-flex;align-items:center">🕹️ 아케이드</a></header><style>#leave:not([hidden])~.arcL{display:none!important}</style>
+<header><a id="oaMark" href="../" title="오량 아케이드로" aria-label="오량 아케이드 로비로" onclick="var l=document.getElementById('leave');if(l&&!l.hidden&&!confirm('방에서 나가고 아케이드로 갈까?'))return false" style="flex:none;width:42px;height:42px;display:block;padding:3px;margin-right:8px;border-radius:13px;background:#120a22;box-shadow:0 3px 0 rgba(0,0,0,.25)"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="oaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#oaG)" stroke-width="12" stroke-linecap="round"/><path d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></a><div class="logo" aria-label="오량끄적폰"><span class="l1">오량</span><span class="l2">끄적폰</span></div><button id="leave" class="ghost" hidden>나가기</button></header>
 <div id="st" class="st"></div>
 
 <section id="home">

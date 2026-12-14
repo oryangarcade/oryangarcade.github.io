@@ -19,7 +19,8 @@ header{display:flex;align-items:center;gap:10px}
 .sp{flex:1}
 .btn{border:1px solid rgba(255,255,255,.25);background:rgba(20,12,40,.7);color:#fff;border-radius:999px;padding:9px 16px;font-weight:900;font-family:inherit;font-size:14px;cursor:pointer;backdrop-filter:blur(6px);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .btn.on{border-color:#5affe0;box-shadow:0 0 14px rgba(90,255,224,.35)}
-.mini-logo{font-family:'Orbitron';font-weight:900;font-size:13px;letter-spacing:3px;color:#ff5adf;text-shadow:0 0 8px #ff2ad0}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none}.bm{width:34px;height:34px;flex:none;display:block;filter:drop-shadow(0 0 6px rgba(255,58,208,.6))}
+.mini-logo{white-space:nowrap;background:linear-gradient(90deg,#ff5adf,#5affe0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-family:'Orbitron';font-weight:900;font-size:13px;letter-spacing:3px;color:#ff5adf;text-shadow:0 0 8px #ff2ad0}
 /* neon sign */
 .sign{text-align:center;margin:34px 0 8px;user-select:none}
 .sign .en{font-family:'Monoton',cursive;font-size:clamp(40px,11vw,92px);line-height:1;color:#fff0fb;letter-spacing:2px;text-shadow:0 0 4px #fff,0 0 12px #ff3ad0,0 0 28px #ff3ad0,0 0 60px #ff1ab0;animation:flick 6s infinite}
@@ -72,6 +73,35 @@ h2 b{font-family:'Black Han Sans';font-weight:400;letter-spacing:1px;color:#fff;
 .row .v{font-family:'Orbitron';font-weight:900;font-size:14px;color:#ffe066;white-space:nowrap}
 .empty{text-align:center;padding:40px 10px;opacity:.7;font-size:14px;line-height:1.7}
 footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1.8}
+
+#intro{position:fixed;inset:0;z-index:100;background:#05030b;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;transition:opacity .6s,transform .6s}
+#intro.out{opacity:0;transform:scale(1.08);pointer-events:none}
+#intro::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);pointer-events:none}
+#intro .burst{position:absolute;width:60vmax;height:60vmax;border-radius:50%;background:radial-gradient(circle,rgba(255,58,208,.35),rgba(58,255,224,.15) 40%,transparent 65%);opacity:0;transform:scale(.2)}
+#intro.go .burst{animation:burst 1.1s .62s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes burst{0%{opacity:0;transform:scale(.2)}25%{opacity:1}100%{opacity:.55;transform:scale(1)}}
+#intro svg{width:min(34vw,170px);height:auto;overflow:visible;position:relative}
+#intro .ring{stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 8px #ff3ad0) drop-shadow(0 0 18px rgba(58,255,224,.6))}
+#intro.go .ring{animation:draw .7s cubic-bezier(.6,.05,.3,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#intro .tri{transform-origin:54px 50px;transform:scale(0) rotate(-30deg);filter:drop-shadow(0 0 10px #fff)}
+#intro.go .tri{animation:pop .45s .62s cubic-bezier(.2,1.8,.4,1) forwards}
+@keyframes pop{to{transform:scale(1) rotate(0)}}
+#intro .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#intro.go .flash{animation:fl .5s .66s ease-out}
+@keyframes fl{0%{opacity:.75}100%{opacity:0}}
+#intro .wm{display:flex;gap:.06em;margin-top:26px;font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(22px,6.4vw,48px);letter-spacing:.06em;position:relative}
+#intro .wm span{display:inline-block;opacity:0;transform:translateY(-40px) scale(2.2);background:linear-gradient(180deg,#fff,#ff8ae6 50%,#5affe0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 10px rgba(255,58,208,.8))}
+#intro.go .wm span{animation:slam .38s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes slam{to{opacity:1;transform:none}}
+#intro .wm .gap{width:.4em}
+#intro .ko{margin-top:14px;font-family:'Black Han Sans',sans-serif;font-size:clamp(15px,3.8vw,24px);letter-spacing:1.4em;padding-left:1.4em;color:#ffe066;text-shadow:0 0 12px #ff9a1a;opacity:0;position:relative}
+#intro.go .ko{animation:kin .7s 1.75s ease-out forwards}
+@keyframes kin{0%{opacity:0;letter-spacing:2.4em}100%{opacity:1;letter-spacing:.7em}}
+#intro .line{width:0;height:2px;margin-top:16px;background:linear-gradient(90deg,transparent,#ff3ad0,#3affe0,transparent);position:relative}
+#intro.go .line{animation:ln .8s 1.6s ease-out forwards}
+@keyframes ln{to{width:min(70vw,420px)}}
+#intro .skip{position:absolute;bottom:22px;font-size:12px;opacity:.35;font-family:sans-serif}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:30;background:rgba(30,20,56,.96);border:1px solid #5a4a9a;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translateX(-50%)}
 #notice{margin:16px auto 0;max-width:720px;padding:12px 16px;border-radius:16px;font-weight:700;font-size:14px;line-height:1.6;text-align:center;background:rgba(90,180,255,.15);border:1px solid rgba(90,180,255,.5);box-shadow:0 0 20px rgba(90,180,255,.25)}
@@ -80,9 +110,10 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 .ins{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
 .ins .chip{font-size:13px;padding:6px 12px}
 </style></head><body>
+<div id="intro" aria-hidden="true"><div class="burst"></div><svg viewBox="0 0 100 100"><defs><linearGradient id="iG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path class="ring" pathLength="100" d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#iG)" stroke-width="12" stroke-linecap="round"/><path class="tri" d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg><div class="wm"><span style="animation-delay:0.95s">O</span><span style="animation-delay:1.01s">R</span><span style="animation-delay:1.07s">Y</span><span style="animation-delay:1.13s">A</span><span style="animation-delay:1.19s">N</span><span style="animation-delay:1.25s">G</span><span class="gap"></span><span style="animation-delay:1.37s">A</span><span style="animation-delay:1.43s">R</span><span style="animation-delay:1.49s">C</span><span style="animation-delay:1.55s">A</span><span style="animation-delay:1.61s">D</span><span style="animation-delay:1.67s">E</span></div><div class="line"></div><div class="ko">오량 아케이드</div><div class="flash"></div><div class="skip">탭해서 건너뛰기</div></div>
 <canvas id="bg"></canvas>
 <div class="wrap">
- <header><div class="mini-logo">ORYANG ARCADE</div><div class="sp"></div><a class="btn" id="admBtn" href="admin/" hidden>🛠 관리자</a><button class="btn" id="login">G 구글 로그인</button></header>
+ <header><a class="brand" href="./"><span class="bm"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="oaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#oaG)" stroke-width="12" stroke-linecap="round"/><path d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></span><span class="mini-logo">ORYANG ARCADE</span></a><div class="sp"></div><a class="btn" id="admBtn" href="admin/" hidden>🛠 관리자</a><button class="btn" id="login">G 구글 로그인</button></header>
  <div class="sign"><div class="en">ORYANG <span>ARCADE</span></div><div class="ko">오량 아케이드</div><div class="sub">설치 없이, 링크 하나로. 친구들이랑 하는 웹게임 오락실 🕹️</div>
   <div class="ins"><span class="chip">🎮 게임 3개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div></div>
  <div id="notice" hidden></div>
@@ -104,6 +135,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 <script>
 (function(){
 'use strict';
+(function(){const it=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('oaIntro')==='1'}catch(e){}if(seen){it.remove();return}try{sessionStorage.setItem('oaIntro','1')}catch(e){}requestAnimationFrame(()=>it.classList.add('go'));const end=()=>{if(it.classList.contains('out'))return;it.classList.add('out');setTimeout(()=>it.remove(),700)};it.addEventListener('click',end);setTimeout(end,3000)})();
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2000)}
 const UN=['','만','억','조','경','해','자','양','구','간','정','재','극','항하사','아승기','나유타','불가사의','무량대수'];
