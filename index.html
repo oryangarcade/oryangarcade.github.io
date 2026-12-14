@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<script>(function(){function go(){var h=location.hash.slice(1).replace(/[^A-Za-z0-9]/g,'');if(h.length===4)location.replace('phone/#'+h)}go();addEventListener('hashchange',go)})()</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>오량 아케이드 - 친구들이랑 하는 무료 웹게임 모음</title>
+<meta name="description" content="오량 아케이드: 그림 전화 게임 오량끄적폰, 뱀서류 낙서 서바이벌, 방치형 RPG 마검 키우기. 설치 없이 링크 하나로 바로 플레이.">
+<meta property="og:type" content="website"><meta property="og:title" content="오량 아케이드"><meta property="og:description" content="끄적폰 · 낙서 서바이벌 · 마검 키우기 — 설치 없이 바로 하는 웹게임 모음"><meta property="og:url" content="https://oryangarcade.github.io/"><meta property="og:locale" content="ko_KR">
+<link rel="canonical" href="https://oryangarcade.github.io/">
+<link rel="icon" href="favicon.svg">
+<meta name="theme-color" content="#0a0614">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Monoton&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#07040f;color:#f2ecff;font-family:'Noto Sans KR',system-ui,sans-serif;overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:0;display:block}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:16px 16px 60px}
+header{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.btn{border:1px solid rgba(255,255,255,.25);background:rgba(20,12,40,.7);color:#fff;border-radius:999px;padding:9px 16px;font-weight:900;font-family:inherit;font-size:14px;cursor:pointer;backdrop-filter:blur(6px);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.on{border-color:#5affe0;box-shadow:0 0 14px rgba(90,255,224,.35)}
+.mini-logo{font-family:'Orbitron';font-weight:900;font-size:13px;letter-spacing:3px;color:#ff5adf;text-shadow:0 0 8px #ff2ad0}
+/* neon sign */
+.sign{text-align:center;margin:34px 0 8px;user-select:none}
+.sign .en{font-family:'Monoton',cursive;font-size:clamp(40px,11vw,92px);line-height:1;color:#fff0fb;letter-spacing:2px;text-shadow:0 0 4px #fff,0 0 12px #ff3ad0,0 0 28px #ff3ad0,0 0 60px #ff1ab0;animation:flick 6s infinite}
+.sign .en span{color:#eaffff;text-shadow:0 0 4px #fff,0 0 12px #3affe0,0 0 28px #3affe0,0 0 60px #1ad0ff;animation:flick2 7.3s infinite}
+.sign .ko{font-family:'Black Han Sans';font-size:clamp(22px,5.4vw,40px);letter-spacing:10px;margin-top:10px;color:#ffe066;text-shadow:0 0 10px #ffaa1a,0 0 26px #ff8a00}
+.sign .sub{margin-top:12px;font-size:14px;opacity:.75}
+@keyframes flick{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.35}}
+@keyframes flick2{0%,40%,43%,100%{opacity:1}41%{opacity:.3}}
+/* profile */
+.prof{margin:22px auto 0;max-width:720px;display:none;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,rgba(255,58,208,.14),rgba(58,255,224,.1));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px)}
+.prof.on{display:flex}
+.av{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:'Black Han Sans';font-size:24px;background:linear-gradient(135deg,#ff3ad0,#5a3aff);flex:none;box-shadow:0 0 16px rgba(255,58,208,.5)}
+.prof .nm{font-family:'Black Han Sans';font-size:20px}
+.prof .st{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15)}
+/* section */
+h2{font-family:'Orbitron';font-size:15px;letter-spacing:4px;margin:40px 4px 14px;color:#9ae0ff;display:flex;align-items:center;gap:10px}
+h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(154,224,255,.5),transparent)}
+h2 b{font-family:'Black Han Sans';font-weight:400;letter-spacing:1px;color:#fff;font-size:20px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.cab{position:relative;border-radius:22px;overflow:hidden;background:#120a22;border:1px solid rgba(255,255,255,.12);transition:transform .25s,box-shadow .25s;transform-style:preserve-3d;--c:#ff3ad0}
+.cab:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 2px var(--c),0 0 34px var(--c)}
+.cab .th{position:relative;aspect-ratio:16/10;overflow:hidden}
+.cab .th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.cab:hover .th img{transform:scale(1.06)}
+.cab .th::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#120a22 98%)}
+.cab .tag{position:absolute;top:10px;left:10px;z-index:2;font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;background:var(--c);color:#100818;box-shadow:0 0 14px var(--c)}
+.cab .bd{padding:4px 16px 16px;margin-top:-34px;position:relative;z-index:2}
+.cab h3{margin:0;font-family:'Black Han Sans';font-weight:400;font-size:26px;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.cab p{margin:6px 0 10px;font-size:13px;line-height:1.55;opacity:.8}
+.cab .ch{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.cab .ch span{font-size:11px;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.play{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;border:none;font-family:'Black Han Sans';font-size:18px;letter-spacing:1px;cursor:pointer;text-decoration:none;color:#100818;background:var(--c);box-shadow:0 0 20px var(--c),inset 0 -3px 0 rgba(0,0,0,.25)}
+.play:active{transform:translateY(2px)}
+.join{display:flex;gap:6px;margin-top:8px}
+.join input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font-family:'Orbitron';font-size:15px;letter-spacing:4px;text-transform:uppercase}
+.join button{padding:0 14px;border-radius:12px;border:1px solid var(--c);background:transparent;color:var(--c);font-weight:900;font-family:inherit;cursor:pointer}
+.my{font-size:12px;color:var(--c);font-weight:900;margin:-4px 0 10px;min-height:16px}
+/* rank */
+.rb{border-radius:22px;background:rgba(18,10,34,.85);border:1px solid rgba(255,255,255,.12);overflow:hidden;backdrop-filter:blur(8px)}
+.tabs{display:flex}
+.tabs button{flex:1;padding:13px 6px;border:none;background:rgba(255,255,255,.03);color:#b8b0d8;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:#fff;background:rgba(255,255,255,.07);border-bottom-color:var(--c)}
+.rl{padding:10px;min-height:160px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;margin-bottom:4px}
+.row:nth-child(odd){background:rgba(255,255,255,.03)}
+.row.me{background:rgba(90,255,224,.1);box-shadow:inset 0 0 0 1px rgba(90,255,224,.5)}
+.row .n{width:30px;text-align:center;font-family:'Orbitron';font-weight:900}
+.row .x{flex:1;min-width:0}.row .x b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .x span{font-size:11px;opacity:.6}
+.row .v{font-family:'Orbitron';font-weight:900;font-size:14px;color:#ffe066;white-space:nowrap}
+.empty{text-align:center;padding:40px 10px;opacity:.7;font-size:14px;line-height:1.7}
+footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1.8}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:30;background:rgba(30,20,56,.96);border:1px solid #5a4a9a;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.ins{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.ins .chip{font-size:13px;padding:6px 12px}
+</style></head><body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+ <header><div class="mini-logo">ORYANG ARCADE</div><div class="sp"></div><button class="btn" id="login">G 구글 로그인</button></header>
+ <div class="sign"><div class="en">ORYANG <span>ARCADE</span></div><div class="ko">오량 아케이드</div><div class="sub">설치 없이, 링크 하나로. 친구들이랑 하는 웹게임 오락실 🕹️</div>
+  <div class="ins"><span class="chip">🎮 게임 3개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div></div>
+ <div class="prof" id="prof"><div class="av" id="av">?</div><div style="flex:1;min-width:0"><div class="nm" id="pnm">-</div><div class="st" id="pst"></div></div></div>
+
+ <h2>GAMES <b>게임</b></h2>
+ <div class="games">
+  <div class="cab" style="--c:#c8ff3a"><div class="th"><span class="tag">파티 · 2~10명</span><img src="assets/phone.webp" alt="오량끄적폰 화면"></div><div class="bd"><h3>오량끄적폰</h3><p>문장 쓰고, 그리고, 맞히다 보면 완전 딴 그림이 되는 그림 전화 게임. 방 만들고 카톡에 링크만 뿌리면 끝.</p><div class="ch"><span>✏️ 그림</span><span>👥 실시간 멀티</span><span>🔓 로그인 필요 없음</span></div><a class="play" href="phone/">✏️ 방 만들러 가기</a><div class="join"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="joinB">코드로 입장</button></div></div></div>
+  <div class="cab" style="--c:#ff7a3a"><div class="th"><span class="tag">액션 · 뱀서류</span><img src="assets/survivor.webp" alt="낙서 서바이벌 화면"></div><div class="bd"><h3>낙서 서바이벌</h3><p>공책 낙서들이 몰려온다. 피하고, 레벨업하고, 증강 골라서 끝까지 버텨라. 신 스킨·일일 도전·친구 협동까지.</p><div class="my" id="mySurv"></div><div class="ch"><span>⚔️ 생존</span><span>🃏 증강·진화</span><span>🏆 일일 랭킹</span></div><a class="play" href="survivor/">⚔️ 플레이</a></div></div>
+  <div class="cab" style="--c:#ff3a6a"><div class="th"><span class="tag">방치형 RPG</span><img src="assets/magum.webp" alt="마검 키우기 화면"></div><div class="bd"><h3>마검 키우기</h3><p>떠다니는 마검이 알아서 사냥한다. 강화 도박, 동료, 장비 뽑기, 20월드 10000스테이지 끝의 천계까지.</p><div class="my" id="myMg"></div><div class="ch"><span>🗡️ 자동 사냥</span><span>🔨 강화 +30</span><span>💤 방치 보상</span></div><a class="play" href="magum/">🗡️ 플레이</a></div></div>
+ </div>
+
+ <h2>RANKING <b>랭킹</b></h2>
+ <div class="rb" id="rb" style="--c:#ff3a6a"><div class="tabs"><button class="on" data-r="mg">🗡️ 마검 키우기</button><button data-r="sv">⚔️ 서바이벌 오늘의 도전</button></div><div class="rl" id="rl"></div></div>
+
+ <footer>오량 아케이드 · oryangarcade.github.io<br>기록은 구글 계정에 저장되고, 각 게임에서 정한 닉네임으로 랭킹에 올라가요.</footer>
+</div>
+<div id="toast"></div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2000)}
+const UN=['','만','억','조','경','해','자','양','구','간','정','재','극','항하사','아승기','나유타','불가사의','무량대수'];
+function fmt(n){n=+n||0;if(n>=1e72)return n.toExponential(2).replace('e+','e');n=Math.floor(n);if(n<10000)return n.toLocaleString();let i=0;while(n>=1e4&&i<UN.length-1){n/=1e4;i++}let s=n>=100?String(Math.floor(n)):n>=10?n.toFixed(1):n.toFixed(2);if(s.indexOf('.')>=0){while(s.slice(-1)==='0')s=s.slice(0,-1);if(s.slice(-1)==='.')s=s.slice(0,-1)}return s+UN[i]}
+const mmss=t=>{t=t|0;return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+
+/* ---- background: synthwave grid + stars ---- */
+const cv=$('bg'),g=cv.getContext('2d');let W,H,D;const ST=[];for(let i=0;i<140;i++)ST.push({x:Math.random(),y:Math.random()*.55,z:Math.random(),t:Math.random()*6});
+function rs(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(D,0,0,D,0,0)}
+addEventListener('resize',rs);rs();
+function frame(ts){const t=ts/1000,hz=H*.58;let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#07040f');gr.addColorStop(.45,'#1a0830');gr.addColorStop(.58,'#3a0a4a');gr.addColorStop(.59,'#12061e');gr.addColorStop(1,'#07040f');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ for(const s of ST){g.globalAlpha=(.25+.75*Math.abs(Math.sin(t*1.2+s.t)))*s.z;g.fillStyle='#fff';g.fillRect(s.x*W,s.y*H,1+s.z,1+s.z)}g.globalAlpha=1;
+ const sx=W/2,sy=hz-H*.07,sr=Math.min(W,H)*.16;let sg=g.createLinearGradient(0,sy-sr,0,sy+sr);sg.addColorStop(0,'#ffe066');sg.addColorStop(.5,'#ff5a9a');sg.addColorStop(1,'#a02ad0');g.save();g.beginPath();g.arc(sx,sy,sr,0,Math.PI*2);g.clip();g.fillStyle=sg;g.fillRect(sx-sr,sy-sr,sr*2,sr*2);g.fillStyle='#1a0830';for(let i=0;i<7;i++){const yy=sy+sr*(.05+i*.14),hh=2+i*1.6;g.fillRect(sx-sr,yy,sr*2,hh)}g.restore();
+ const glow=g.createRadialGradient(sx,sy,0,sx,sy,sr*2.6);glow.addColorStop(0,'rgba(255,90,170,.35)');glow.addColorStop(1,'rgba(255,90,170,0)');g.fillStyle=glow;g.fillRect(0,0,W,H);
+ g.fillStyle='#0c0418';g.beginPath();g.moveTo(0,hz);for(let x=0;x<=W;x+=W/14){g.lineTo(x,hz-Math.abs(Math.sin(x*.013+1))*H*.06-Math.abs(Math.sin(x*.031))*H*.03)}g.lineTo(W,hz);g.fill();
+ g.strokeStyle='rgba(255,58,208,.55)';g.lineWidth=1.2;g.shadowColor='#ff3ad0';g.shadowBlur=8;
+ const off=(t*.6)%1;for(let i=0;i<14;i++){const k=(i+off)/14,y=hz+(H-hz)*Math.pow(k,2.2);g.globalAlpha=.25+k*.75;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ g.globalAlpha=.7;for(let i=-14;i<=14;i++){g.beginPath();g.moveTo(W/2+i*W*.02,hz);g.lineTo(W/2+i*W*.16,H);g.stroke()}g.globalAlpha=1;g.shadowBlur=0;
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---- 끄적폰 join ---- */
+const ci=$('code');ci.addEventListener('input',()=>{ci.value=ci.value.replace(/[^A-Za-z0-9]/g,'').slice(0,4).toUpperCase()});
+function join(){const c=ci.value.trim();if(c.length!==4){toast('4자리 초대 코드를 넣어줘');return}location.href='phone/#'+c}
+$('joinB').onclick=join;ci.addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+
+/* ---- Firebase (낙서 서바이벌·마검 키우기와 같은 계정) ---- */
+const FB_CFG={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',storageBucket:'oryang-survivor.firebasestorage.app',messagingSenderId:'473275415662',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};
+const FB={ready:false,user:null,db:null,auth:null,err:false};
+function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+async function initFB(){try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await loadJS(b+'firebase-app-compat.js');await loadJS(b+'firebase-auth-compat.js');await loadJS(b+'firebase-firestore-compat.js');firebase.initializeApp(FB_CFG);FB.auth=firebase.auth();FB.db=firebase.firestore();FB.ready=true;FB.auth.getRedirectResult().catch(()=>{});FB.auth.onAuthStateChanged(onUser)}catch(e){FB.err=true;rank()}}
+function login(){if(FB.user){FB.auth.signOut();toast('로그아웃 했어');return}if(!FB.ready){toast(FB.err?'로그인을 불러오지 못했어':'로그인 준비 중…');return}const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});FB.auth.signInWithPopup(pv).catch(e=>{const c=(e&&e.code)||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')FB.auth.signInWithRedirect(pv);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('로그인 실패 '+c)})}
+$('login').onclick=login;
+async function onUser(u){FB.user=u||null;const b=$('login');b.textContent=u?'로그아웃':'G 구글 로그인';b.classList.toggle('on',!!u);$('prof').classList.toggle('on',!!u);$('mySurv').textContent='';$('myMg').textContent='';
+ if(u){let d={};try{const s=await FB.db.collection('users').doc(u.uid).get();d=s.exists?s.data():{}}catch(e){}
+  const mg=d.mg||null,nick=d.nick||(mg&&mg.nick)||(u.displayName||'플레이어').split(' ')[0];$('pnm').textContent=nick;$('av').textContent=(nick||'?').slice(0,1);
+  const st=$('pst');st.replaceChildren();const chip=t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;st.appendChild(c)};
+  const sb=d.best||{};if(sb.t){chip('⚔️ 서바이벌 최고 '+mmss(sb.t)+' · '+(sb.k|0)+'처치');$('mySurv').textContent='내 최고 기록 '+mmss(sb.t)+' · '+(sb.k|0)+'처치'}else chip('⚔️ 서바이벌 기록 없음');
+  if(mg){const bst=Math.max(mg.best||1,mg.max||1);chip('🗡️ 마검 최고 STAGE '+bst+(mg.re?' · 환생 '+mg.re:'')+(mg.enh?' · +'+mg.enh:''));$('myMg').textContent='내 최고 STAGE '+bst+(mg.won?' · 👑 천계 정복':'')}else chip('🗡️ 마검 기록 없음');
+  if(d.games)chip('🎮 서바이벌 '+d.games+'판')}
+ rank()}
+/* ---- ranking ---- */
+let RT='mg';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{RT=b.dataset.r;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('rb').style.setProperty('--c',RT==='mg'?'#ff3a6a':'#ff7a3a');rank()});
+function msg(t){const l=$('rl');l.innerHTML='';const d=document.createElement('div');d.className='empty';d.innerHTML=t;l.appendChild(d)}
+function row(i,name,sub,val,me){const r=document.createElement('div');r.className='row'+(me?' me':'');const n=document.createElement('div');n.className='n';n.textContent=i===1?'🥇':i===2?'🥈':i===3?'🥉':i;const x=document.createElement('div');x.className='x';const b=document.createElement('b');b.textContent=name;const s=document.createElement('span');s.textContent=sub;x.append(b,s);const v=document.createElement('div');v.className='v';v.textContent=val;r.append(n,x,v);return r}
+const dKey=()=>{const d=new Date(Date.now()+9*3600e3);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
+const dOk=v=>v&&+v.t>=0&&+v.t<=3000&&+v.k>=0&&+v.k<=(+v.t)*60+1000;
+function rank(){if(FB.err){msg('랭킹을 불러오지 못했어');return}if(!FB.ready){msg('불러오는 중…');return}if(!FB.user){msg('랭킹은 로그인하면 볼 수 있어.<br><br>');const b=document.createElement('button');b.className='btn';b.textContent='G 구글 로그인';b.onclick=login;$('rl').firstChild.appendChild(b);return}
+ msg('불러오는 중…');const me=FB.user.uid,l=$('rl');
+ if(RT==='mg'){FB.db.collection('mgrank').orderBy('best','desc').limit(20).get().then(qs=>{l.innerHTML='';let i=0;qs.forEach(d=>{const v=d.data();i++;l.appendChild(row(i,String(v.nick||'마검사').slice(0,10),'환생 '+(v.re|0)+' · +'+(v.enh|0)+' 마검 · 전투력 '+fmt(v.pw||0),'STAGE '+(v.best|0),d.id===me))});if(!i)msg('아직 아무도 없어. 마검 키우기 1등 먹자!')}).catch(e=>msg('마검 랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')'))}
+ else{const k=String(dKey());FB.db.collection('daily').doc(k).collection('runs').orderBy('t','desc').limit(30).get().then(qs=>{l.innerHTML='';let i=0;qs.forEach(d=>{const v=d.data();if(!dOk(v)||i>=20)return;i++;l.appendChild(row(i,String(v.n||'?').slice(0,12),(v.k|0)+'처치','⏱ '+mmss(v.t),d.id===me))});if(!i)msg('오늘 아직 아무도 도전 안 했어.<br>서바이벌 메뉴에서 일일 도전 ㄱㄱ')}).catch(e=>msg('서바이벌 랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')'))}}
+rank();initFB();
+})();
+</script>
+</body></html>
