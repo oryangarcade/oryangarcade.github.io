@@ -285,10 +285,7 @@ const COLS=['#1b1d2a','#8a8fa3','#e5383b','#ff8c1a','#ffd23f','#2bb24c','#14a3a3
 COLS.push('#5a5e73','#d1d4e0','#8b1e2d','#ffb38a','#fff3a3','#9be15d','#7fd8ff','#1f3a8a','#c9a7ff','#ffc2d6','#f2c79b','#3d2b1f');
 const QUICK=['#1b1d2a','#ffffff','#8a8fa3','#e5383b','#ff8c1a','#ffd23f','#2bb24c','#14a3a3','#2f6fe0','#7b4ddb','#ff6fb5','#8b5a2b'];
 const SIZES=[1.2,2.5,4.5,8,14,22,32,44],FILL=9,GW=255,GH=191,MAX=60000,WHITE=11,PFX='nakseo-phone-';
-const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},
- {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
- {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
- {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
 const IDEAS=['우주에서 라면 끓이는 고양이','시험 전날 밤새는 감자','지하철에서 춤추는 공룡','반도체 공장에 들어간 비둘기','수학여행 버스에서 멀미하는 문어','택배 상자에 갇힌 교장선생님','비 오는 날 우산 쓴 상어','편의점 알바하는 외계인','피자 위에서 서핑하는 펭귄','급식 줄 새치기하는 로봇'];
 const mod=(a,n)=>((a%n)+n)%n;
 const clean=s=>[...String(s??'')].filter(c=>{const k=c.charCodeAt(0);return !(k<32||(k>126&&k<160)||(k>=8203&&k<=8207)||(k>=8232&&k<=8238)||(k>=8288&&k<=8303)||k===65279)}).join('');
@@ -497,6 +494,55 @@ $('clr').onclick=()=>{if(!pad.ss.length)return;snap();pad.ss=[];redraw()};
 addEventListener('keydown',e=>{if($('task').hidden||$('tDraw').hidden||!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();$('undo').click()}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();$('redo').click()}});
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(!$('task').hidden&&!$('tDraw').hidden){redraw();drawPickers()}document.querySelectorAll('canvas.dr:not(.pad)').forEach(c=>{const s=drawn.get(c);if(s)paint(c,s)})},120)});
 
+/* ---------- firebase 우회 연결 (P2P 막힌 학교 와파용) ---------- */
+const FBC={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',storageBucket:'oryang-survivor.firebasestorage.app',messagingSenderId:'473275415662',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};
+const R={db:null,p:null,unsub:null,code:'',conns:new Map()};
+const ROOM_TTL=300000;
+function loadJS(u){return new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
+function fbInit(){
+  if(R.p)return R.p;const b='https://www.gstatic.com/firebasejs/10.12.2/';
+  R.p=(async()=>{if(typeof firebase==='undefined'||!firebase.firestore){await loadJS(b+'firebase-app-compat.js');await loadJS(b+'firebase-firestore-compat.js')}if(!firebase.apps.length)firebase.initializeApp(FBC);R.db=firebase.firestore();try{R.db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}return R.db})();
+  R.p.catch(()=>{R.p=null});return R.p;
+}
+function roomRef(code){return R.db.collection('phone').doc(code)}
+function fbListen(code){
+  if(R.unsub&&R.code===code)return;fbStop();R.code=code;
+  R.unsub=roomRef(code).collection('m').where('to','==',myId).onSnapshot(q=>{q.docChanges().forEach(ch=>{if(ch.type!=='added')return;const d=ch.doc.data();ch.doc.ref.delete().catch(()=>{});fbIn(d)})},()=>{});
+}
+function fbStop(){if(R.unsub)try{R.unsub()}catch(e){}R.unsub=null;R.code='';for(const c of [...R.conns.values()])c._end(false);R.conns.clear()}
+function fbDrop(){for(const c of [...R.conns.values()])try{c.close()}catch(e){}}
+function FbConn(to,rc){
+  const c={_fb:1,to,open:false,cid:rnd(8),rc:rc||'',s:0,exp:0,parts:{},done:{},h:{},lastIn:Date.now(),lastOut:0,
+    on(e,f){(c.h[e]||(c.h[e]=[])).push(f);return c},
+    emit(e,a){for(const f of c.h[e]||[])try{f(a)}catch(x){console.error(x)}},
+    send(d){if(!c.open)return;if(d&&d.type==='ping'&&Date.now()-c.lastOut<12000)return;c._out(JSON.stringify(d))},
+    close(){if(c._dead)return;if(c.open)try{c._out(JSON.stringify({_k:'bye'}))}catch(e){}c._end(true)},
+    _out(str){
+      if(!R.db||!R.code)return;const s=c.s++,CH=300000,n=Math.max(1,Math.ceil(str.length/CH)),col=roomRef(R.code).collection('m'),b=R.db.batch();
+      for(let i=0;i<n;i++)b.set(col.doc(),{to:c.to,fr:myId,c:c.cid,s,i,n,x:str.slice(i*CH,(i+1)*CH)});
+      c.lastOut=Date.now();b.commit().catch(e=>c.emit('error',e));
+    },
+    _in(d){
+      c.lastIn=Date.now();const s=+d.s|0,n=Math.max(1,+d.n|0),i=+d.i|0;if(s<c.exp)return;
+      const P=c.parts[s]||(c.parts[s]={n,got:0,a:[]});if(P.a[i]===undefined){P.a[i]=String(d.x||'');P.got++}
+      if(P.got>=P.n){c.done[s]=P.a.join('');delete c.parts[s]}
+      while(c.done[c.exp]!==undefined){const str=c.done[c.exp];delete c.done[c.exp];c.exp++;let m;try{m=JSON.parse(str)}catch(e){continue}
+        if(m&&m._k==='bye'){c._end(true);return}if(m&&m._k)continue;c.emit('data',m)}
+    },
+    _end(emit){if(c._dead)return;c._dead=1;c.open=false;if(R.conns.get(c.to)===c)R.conns.delete(c.to);if(emit)c.emit('close')}};
+  const old=R.conns.get(to);if(old&&old!==c)old._end(true);R.conns.set(to,c);return c;
+}
+function fbIn(d){
+  if(!d||typeof d.fr!=='string'||typeof d.c!=='string'||d.fr===myId)return;
+  let c=R.conns.get(d.fr);
+  if(c&&c.rc!==d.c){if(c.inb||st.isHost){c=null}else{c.rc=d.c;c.exp=0;c.parts={};c.done={}}}
+  if(!c){if(!st.isHost)return;c=FbConn(d.fr,d.c);c.inb=1;c.open=true;onConn(c)}
+  c._in(d);
+}
+setInterval(()=>{const now=Date.now();for(const c of [...R.conns.values()]){if(!c.open)continue;if(now-c.lastIn>45000){c._end(true);continue}if(now-c.lastOut>15000)c._out(JSON.stringify({_k:'kp'}))}},5000);
+setInterval(()=>{if(st.isHost&&!st.left&&st.code&&R.db)roomRef(st.code).set({h:myId,at:Date.now()}).catch(()=>{})},60000);
+function fbHost(){fbInit().then(()=>{if(!st.isHost||st.left||!st.code)return;roomRef(st.code).set({h:myId,at:Date.now()}).catch(()=>{});fbListen(st.code)}).catch(()=>{})}
+
 /* ---------- network ---------- */
 const st={peer:null,isHost:false,code:'',nm:'',hc:null,v:null,album:null,albumG:'',task:null,done:{},revKey:'',retry:0,left:false,chat:[],unread:0,lastSub:null,lastResend:0,backup:null,taking:false,lastReact:0};
 const H={players:[],game:null,album:{},conns:new Map(),max:8,chat:[],lastAct:new Map()}; // host-only
@@ -506,20 +552,21 @@ function sysChat(t){if(!st.isHost)return;const m={by:'',nm:'',t:clean(t).slice(0
 function succId(){const p=H.players.find(x=>x.id!==myId&&H.conns.get(x.id)?.open);return p?p.id:''}
 function snapshot(){return {players:H.players,game:H.game,album:H.album,max:H.max,chat:H.chat}}
 let bkT=0;function scheduleBackup(){if(bkT)return;bkT=setTimeout(()=>{bkT=0;if(!st.isHost)return;const c=H.conns.get(succId());if(c&&c.open)try{c.send({type:'backup',snap:snapshot()})}catch(e){}},1500)}
-function hostConns(p){
-  p.on('connection',c=>{
-    c.on('data',d=>hostMsg(c.pid,d,c));
+function onConn(c){
+    c.on('data',d=>{if(st.isHost)hostMsg(c.pid,d,c)});
     c.on('close',()=>{if(H.conns.get(c.pid)===c){H.conns.delete(c.pid);const pn=(H.players.find(x=>x.id===c.pid)||{}).nm;if(!H.game)H.players=H.players.filter(p=>p.id!==c.pid);if(pn)sysChat(pn+' 나갔어')}broadcast()});
     c.on('error',()=>{});
-  });
 }
+function hostConns(p){if(p)p.on('connection',onConn);fbHost()}
 setInterval(()=>{if(st.isHost)for(const c of H.conns.values())if(c.open)try{c.send({type:'ping'})}catch(e){}},3000);
-setInterval(()=>{const c=st.hc;if(!st.isHost&&!st.left&&c&&st.v&&st.lastHeard&&Date.now()-st.lastHeard>9000&&!c._lost){st.lastHeard=0;try{c.close()}catch(e){}if(st.onLost===c&&st.lostFn)st.lostFn(c)}},2000);
+setInterval(()=>{const c=st.hc;if(!st.isHost&&!st.left&&c&&st.v&&st.lastHeard&&Date.now()-st.lastHeard>(c._fb?40000:9000)&&!c._lost){st.lastHeard=0;try{c.close()}catch(e){}if(st.onLost===c&&st.lostFn)st.lostFn(c)}},2000);
 function takeover(snap,tries=0){
   if(st.isHost||st.left)return;st.taking=true;
   status('방장 자리 이어받는 중…');
-  const p=newPeer(PFX+st.code);
-  p.on('open',()=>{
+  let fin=false;
+  const p=typeof Peer==='undefined'?null:newPeer(PFX+st.code);
+  const take=p=>{
+    if(fin)return;fin=true;clearTimeout(tt);
     const old=st.peer;st.peer=p;st.isHost=true;st.taking=false;st.hc=null;try{if(old&&old!==p)old.destroy()}catch(e){}
     H.players=(Array.isArray(snap.players)?snap.players:[]).filter(x=>x&&typeof x.id==='string').slice(0,16).map(x=>({id:clean(x.id).slice(0,16),nm:clean(x.nm).slice(0,20)||'누군가',av:Math.abs(parseInt(x.av,10)||0)%AVN,ph:validPh(x.ph)?x.ph:''}));
     if(!H.players.some(x=>x.id===myId))H.players.unshift({id:myId,nm:st.nm,av:myAv,ph:myPh});
@@ -527,8 +574,12 @@ function takeover(snap,tries=0){
     H.max=Math.max(2,Math.min(12,+snap.max||8));H.chat=(Array.isArray(snap.chat)?snap.chat:[]).slice(-40);H.conns=new Map();H.lastAct=new Map();
     if(!H.game)H.players=H.players.filter(x=>x.id===myId);
     hostConns(p);status('');sysChat(st.nm+' 님이 새 방장이야');broadcast(true);
-  });
-  p.on('error',e=>{if(st.isHost)return;if(e.type==='unavailable-id'&&tries<30&&!st.left){try{p.destroy()}catch(x){}setTimeout(()=>takeover(snap,tries+1),2000);return}st.taking=false;status('방장 이어받기 실패 ('+e.type+')')});
+  };
+  const solo=()=>{if(fin||st.left)return;try{p&&p.destroy()}catch(x){}take(null)};
+  const tt=setTimeout(solo,9000);
+  if(!p)return solo();
+  p.on('open',()=>take(p));
+  p.on('error',e=>{if(st.isHost||fin)return;if(e.type==='unavailable-id'&&tries<30&&!st.left){fin=true;clearTimeout(tt);try{p.destroy()}catch(x){}setTimeout(()=>takeover(snap,tries+1),2000);return}solo()});
   p.on('disconnected',()=>{if(!st.left&&st.isHost)setTimeout(()=>{try{p.reconnect()}catch(x){}},1500)});
 }
 
@@ -577,42 +628,74 @@ function newPeer(id){return id?new Peer(id,{config:ICE,debug:0}):new Peer({confi
 function needLib(){if(typeof Peer==='undefined'){$('offNote').hidden=false;status('연결 모듈을 못 불러왔어.');return true}return false}
 function nick(){const v=clean($('nm').value).trim().slice(0,20);if(!v){$('nm').focus();status('닉네임부터 써줘!');return null}try{localStorage.setItem('nk-nm',v)}catch(e){}return v}
 
+function becomeHost(code,nm,p){
+  st.peer=p;st.isHost=true;st.code=code;st.nm=nm;st.left=false;
+  H.players=[{id:myId,nm,av:myAv,ph:myPh}];H.max=+$('mx').value||8;H.game=null;H.album={};H.conns=new Map();
+  history.replaceState(null,'','#'+code);status('');
+  H.chat=[];H.lastAct=new Map();hostConns(p);
+  broadcast();
+}
+async function fbRoom(nm){
+  status('직통 서버가 막혀서 우회 방 만드는 중…');
+  try{await fbInit()}catch(e){status('방을 못 만들었어. 인터넷 연결을 확인해줘.');return}
+  let code='';
+  for(let t=0;t<6&&!code;t++){const c=rnd(4);try{const r=await roomRef(c).get();const d=r.exists?r.data():null;if(!d||Date.now()-(+d.at||0)>ROOM_TTL)code=c}catch(e){status('방을 못 만들었어 (우회 서버 접속 실패).');return}}
+  if(!code){status('방을 못 만들었어. 다시 해봐.');return}
+  becomeHost(code,nm,null);
+}
 function createRoom(tries=0){
-  const nm=nick();if(!nm||needLib())return;
+  const nm=nick();if(!nm)return;
+  if(typeof Peer==='undefined')return fbRoom(nm);
   const code=rnd(4);status('방 만드는 중…');
-  const p=newPeer(PFX+code);
-  p.on('open',()=>{
-    st.peer=p;st.isHost=true;st.code=code;st.nm=nm;st.left=false;
-    H.players=[{id:myId,nm,av:myAv,ph:myPh}];H.max=+$('mx').value||8;H.game=null;H.album={};H.conns=new Map();
-    history.replaceState(null,'','#'+code);status('');
-    H.chat=[];H.lastAct=new Map();hostConns(p);
-    broadcast();
-  });
+  const p=newPeer(PFX+code);let opened=false,gave=false;
+  const giveUp=()=>{if(opened||gave)return;gave=true;try{p.destroy()}catch(x){}fbRoom(nm)};
+  const to=setTimeout(giveUp,8000);
+  p.on('open',()=>{if(gave)return;opened=true;clearTimeout(to);becomeHost(code,nm,p)});
   p.on('error',e=>{
-    if(e.type==='unavailable-id'&&tries<4){p.destroy();return createRoom(tries+1)}
-    if(st.isHost&&(e.type==='network'||e.type==='server-error'||e.type==='socket-error')){status('신호 서버 연결이 끊겨서 다시 붙는 중…');try{p.reconnect()}catch(x){}return}
-    if(!st.isHost)status('방을 못 만들었어 ('+e.type+'). 잠깐 뒤에 다시 해봐.');
+    if(gave)return;
+    if(e.type==='unavailable-id'&&tries<4&&!opened){gave=true;clearTimeout(to);p.destroy();return createRoom(tries+1)}
+    if(st.isHost&&opened&&(e.type==='network'||e.type==='server-error'||e.type==='socket-error')){status('신호 서버 연결이 끊겨서 다시 붙는 중…');try{p.reconnect()}catch(x){}return}
+    if(!opened){clearTimeout(to);giveUp()}
   });
   p.on('disconnected',()=>{if(!st.left)setTimeout(()=>{try{p.reconnect()}catch(x){}},1500)});
 }
 function joinRoom(code){
-  const nm=nick();if(!nm||needLib())return;
+  const nm=nick();if(!nm)return;
   st.code=code;st.nm=nm;st.isHost=false;st.left=false;status('연결 중…');
-  const go=()=>{
-    const c=st.peer.connect(PFX+code,{reliable:true,serialization:'json'});
+  const live=()=>st.hc&&st.hc.open;
+  function lost(c){if(c._lost)return;c._lost=1;if(st.left||st.hc!==c||st.isHost||st.taking)return;if(st.backup&&st.v&&st.v.succ===myId){status('방장이 나갔어. 내가 이어받을게!');setTimeout(()=>{if(!st.isHost&&!st.left&&!live())takeover(st.backup)},2500);return}status('방장 연결이 끊겼어. 다시 연결 중…');if(st.retry++<40)setTimeout(go,2500)}
+  const wire=c=>{
     st.hc=c;
-    const to=setTimeout(()=>{if(!c.open){status('연결이 안 돼. 코드가 맞는지, 방장이 방을 열어놨는지 확인해줘.')}},12000);
-    c.on('open',()=>{clearTimeout(to);st.retry=0;status('');history.replaceState(null,'','#'+code);c.send({type:'hello',id:myId,nm,av:myAv,ph:myPh})});
+    c.on('open',()=>{clearTimeout(st.jto);st.retry=0;status('');history.replaceState(null,'','#'+code);c.send({type:'hello',id:myId,nm,av:myAv,ph:myPh})});
     c.on('data',d=>{st.lastHeard=Date.now();onMsg(d)});
-    st.onLost=c;st.lostFn=lost;c.on('close',()=>lost(c));function lost(c){if(c._lost)return;c._lost=1;if(st.left||st.hc!==c||st.isHost||st.taking)return;if(st.backup&&st.v&&st.v.succ===myId){status('방장이 나갔어. 내가 이어받을게!');setTimeout(()=>{if(!st.isHost&&!st.left&&!(st.hc&&st.hc.open))takeover(st.backup)},2500);return}status('방장 연결이 끊겼어. 다시 연결 중…');if(st.retry++<40)setTimeout(go,2500)}
+    st.onLost=c;st.lostFn=lost;c.on('close',()=>lost(c));
     c.on('error',()=>{});
   };
+  const fbGo=async()=>{
+    if(st.left||st.isHost||live()||st.fbTry)return;st.fbTry=1;
+    let d=null;
+    try{await fbInit();const r=await roomRef(code).get();d=r.exists?r.data():null}catch(e){st.fbTry=0;status('연결이 안 돼. 와이파이를 바꾸거나 데이터로 해봐.');return}
+    st.fbTry=0;
+    if(st.left||st.isHost||live())return;
+    if(!d||typeof d.h!=='string'||d.h===myId||Date.now()-(+d.at||0)>ROOM_TTL){status(st.v?'방장이 안 보여. 다시 연결 중…':'그 코드의 방이 없어. 코드를 다시 확인해줘.');if(st.v&&st.retry++<40)setTimeout(go,3000);return}
+    fbListen(code);const c=FbConn(d.h);wire(c);c.open=true;c.emit('open');
+  };
+  function go(){
+    clearTimeout(st.jto);
+    if(st.left||st.isHost||live())return;
+    if(!st.peer||st.peer.destroyed||!st.peer.open)return fbGo();
+    const c=st.peer.connect(PFX+code,{reliable:true,serialization:'json'});wire(c);
+    st.jto=setTimeout(()=>{if(!c.open&&st.hc===c){c._lost=1;try{c.close()}catch(e){}status('직통 연결이 막혀서 우회 연결 중…');fbGo()}},6000);
+  }
   if(st.peer&&!st.peer.destroyed&&st.peer.open)return go();
+  if(typeof Peer==='undefined')return fbGo();
   const p=newPeer();st.peer=p;
-  p.on('open',go);
+  const pto=setTimeout(()=>{if(!p.open&&!live()){status('우회 연결 중…');fbGo()}},6000);
+  p.on('open',()=>{clearTimeout(pto);if(!live())go()});
   p.on('error',e=>{
-    if(e.type==='peer-unavailable'){status(st.v?'방장이 안 보여. 다시 연결 중…':'그 코드의 방이 없어. 코드를 다시 확인해줘.');if(st.v&&!st.isHost&&!st.taking&&st.retry++<40)setTimeout(go,3000);return}
-    status('연결 오류 ('+e.type+')');
+    if(live())return;
+    if(e.type==='peer-unavailable'){clearTimeout(st.jto);if(st.hc&&!st.hc._fb)st.hc._lost=1;return fbGo()}
+    clearTimeout(pto);fbGo();
   });
   p.on('disconnected',()=>{if(!st.left)setTimeout(()=>{try{p.reconnect()}catch(x){}},1500)});
 }
@@ -620,7 +703,7 @@ $('create').onclick=()=>createRoom();
 $('join').onclick=()=>{const c=clean($('codeIn').value).toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length!==4){status('코드 4자리를 확인해줘.');return}joinRoom(c)};
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click()});
 $('codeIn').addEventListener('input',()=>{const c=$('codeIn'),p=c.selectionStart,u=c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(u!==c.value){c.value=u;try{c.setSelectionRange(Math.min(p,u.length),Math.min(p,u.length))}catch(e){}}});
-$('leave').onclick=()=>{st.chat=[];st.unread=0;st.backup=null;st.lastSub=null;renderChat();st.left=true;try{st.peer&&st.peer.destroy()}catch(e){}st.peer=null;st.hc=null;st.v=null;st.task=null;st.isHost=false;history.replaceState(null,'',location.pathname);status('');show('home')};
+$('leave').onclick=()=>{if(st.isHost&&R.db&&st.code)roomRef(st.code).set({h:myId,at:0}).catch(()=>{});fbDrop();fbStop();st.chat=[];st.unread=0;st.backup=null;st.lastSub=null;renderChat();st.left=true;try{st.peer&&st.peer.destroy()}catch(e){}st.peer=null;st.hc=null;st.v=null;st.task=null;st.isHost=false;history.replaceState(null,'',location.pathname);status('');show('home')};
 $('share').onclick=async()=>{
   const url=location.origin+location.pathname+'#'+st.code;
   try{await navigator.clipboard.writeText(url);status('초대 링크 복사됨! 카톡에 붙여넣기 ㄱㄱ')}
@@ -636,7 +719,7 @@ function onMsg(d){
   if(d.type==='react'){flyReact(d.e,d.by);return}
   if(d.type==='backup'&&d.snap&&typeof d.snap==='object'){st.backup=d.snap;return}
   if(d.type==='takeover'&&d.snap&&typeof d.snap==='object'){st.backup=d.snap;takeover(d.snap);return}
-  if(d.type==='full'){st.left=true;try{st.peer&&st.peer.destroy()}catch(e){}st.peer=null;st.hc=null;st.v=null;show('home');status('방이 꽉 찼어! 방장한테 인원 늘려달라고 해.');return}
+  if(d.type==='full'){st.left=true;fbStop();try{st.peer&&st.peer.destroy()}catch(e){}st.peer=null;st.hc=null;st.v=null;show('home');status('방이 꽉 찼어! 방장한테 인원 늘려달라고 해.');return}
   if(d.type!=='state')return;
   const prev=st.v;st.v=d;
   if(prev?.game?.id!==d.game?.id){st.done={};st.task=null;st.revKey=''}
@@ -821,7 +904,7 @@ $('htoBtn').onclick=()=>{
   if(!amHost())return;const id=$('hto').value,c=H.conns.get(id);if(!c||!c.open)return;
   const nm=(H.players.find(x=>x.id===id)||{}).nm||'누군가';sysChat(nm+' 님한테 방장 넘김');
   try{c.send({type:'takeover',snap:snapshot()})}catch(e){return}
-  setTimeout(()=>{st.isHost=false;const p=st.peer;st.peer=null;try{p&&p.destroy()}catch(e){}H.conns=new Map();status('방장 넘겼어! 다시 연결 중…');joinRoom(st.code)},700);
+  setTimeout(()=>{st.isHost=false;fbDrop();const p=st.peer;st.peer=null;try{p&&p.destroy()}catch(e){}H.conns=new Map();status('방장 넘겼어! 다시 연결 중…');joinRoom(st.code)},700);
 };
 $('mx').onchange=()=>{if(!amHost())return;H.max=+$('mx').value||8;broadcast()};
 addEventListener('beforeunload',e=>{if(st.isHost&&st.v?.game){e.preventDefault();e.returnValue=''}});
