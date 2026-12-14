@@ -65,6 +65,9 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
 #toast.on{opacity:1;transform:translateX(-50%)}
 .list{max-height:none}
 .note{font-size:12px;opacity:.6;line-height:1.7}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;margin:2px 3px 2px 0;background:rgba(255,90,90,.15);border:1px solid rgba(255,90,90,.45)}
+.chip.lo{background:rgba(255,211,106,.12);border-color:rgba(255,211,106,.45)}
+.sc{font-family:Orbitron;font-weight:900;font-size:20px;min-width:44px;text-align:center}
 .top10{font-size:13px;line-height:1.9}
 </style></head><body>
 <div class="wrap">
@@ -72,7 +75,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
  <div id="gate" class="gate"><div class="big">🔐</div><h1>관리자 패널</h1><div class="sub" id="gmsg">불러오는 중…</div></div>
  <div id="main" hidden>
   <h1>관리자 패널</h1><div class="sub">오량 아케이드 · 낙서 서바이벌 · 마검 키우기 통합 관리</div>
-  <div class="tabs"><button class="on" data-t="dash">📊 대시보드</button><button data-t="users">👥 유저</button><button data-t="notice">📢 공지</button><button data-t="rules">🛡 상태</button></div>
+  <div class="tabs"><button class="on" data-t="dash">📊 대시보드</button><button data-t="users">👥 유저</button><button data-t="notice">📢 공지</button><button data-t="hack">🚨 핵 관리</button><button data-t="rules">🛡 상태</button></div>
   <section id="t-dash"></section>
   <section id="t-users" hidden>
    <div class="search"><input id="q" placeholder="닉네임·이름·UID 검색"><select id="sort"><option value="recent">최근 접속순</option><option value="surv">서바이벌 기록순</option><option value="mg">마검 스테이지순</option><option value="ban">정지된 계정만</option></select><button class="btn" id="reload">🔄 새로고침</button></div>
@@ -82,6 +85,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
   <section id="t-notice" hidden>
    <div class="panel"><h3>📢 아케이드 공지</h3><div class="note">오량 아케이드 메인 위쪽에 띠로 떠. 비우고 저장하면 내려가.</div><textarea id="ntext" maxlength="200" placeholder="예) 오늘 밤 10시에 마검 키우기 점검해요!"></textarea><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><select id="ncol"><option value="info">💬 일반</option><option value="event">🎉 이벤트</option><option value="warn">⚠️ 점검·주의</option></select><button class="btn p" id="nsave">공지 올리기</button><button class="btn" id="nclear">공지 내리기</button><span id="nstat" class="sub"></span></div></div>
   </section>
+  <section id="t-hack" hidden></section>
   <section id="t-rules" hidden></section>
  </div>
 </div>
@@ -101,7 +105,7 @@ const banOn=b=>!!(b&&(!b.until||b.until>Date.now()));
 const dKey=()=>{const d=new Date(Date.now()+9*3600e3);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
 
 /* tabs */
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['dash','users','notice','rules'].forEach(k=>$('t-'+k).hidden=k!==b.dataset.t);if(b.dataset.t==='rules')rules();if(b.dataset.t==='notice')loadNotice()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['dash','users','notice','hack','rules'].forEach(k=>$('t-'+k).hidden=k!==b.dataset.t);if(b.dataset.t==='rules')rules();if(b.dataset.t==='hack')hack();if(b.dataset.t==='notice')loadNotice()});
 
 /* firebase */
 const FB_CFG={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',storageBucket:'oryang-survivor.firebasestorage.app',messagingSenderId:'473275415662',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};
@@ -117,7 +121,8 @@ function onUser(u){ME=u||null;$('login').textContent=u?'로그아웃':'G 로그�
  $('gate').hidden=true;$('main').hidden=false;loadAll()}
 
 /* data */
-async function loadAll(){$('t-dash').innerHTML='<div class="sub">불러오는 중…</div>';try{const qs=await db.collection('users').get();U=[];qs.forEach(d=>{const v=d.data();v.uid=d.id;const mg=v.mg||null;v._last=Math.max(+v.at||0,+v.mgAt||0,mg&&+mg.last||0);v._sv=(v.best&&+v.best.t)||0;v._mg=mg?Math.max(+mg.best||1,+mg.max||1):0;v._name=String(v.nick||(mg&&mg.nick)||v.name||'(이름 없음)');U.push(v)});dash();drawUsers()}catch(e){$('t-dash').innerHTML='';$('t-dash').appendChild(el('div','panel bad','유저 목록을 못 불러왔어: '+((e&&e.code)||e)))}}
+async function loadAll(){return loadAll2()}
+async function loadAll2(){$('t-dash').innerHTML='<div class="sub">불러오는 중…</div>';try{const qs=await db.collection('users').get();U=[];qs.forEach(d=>{const v=d.data();v.uid=d.id;const mg=v.mg||null;v._last=Math.max(+v.at||0,+v.mgAt||0,mg&&+mg.last||0);v._sv=(v.best&&+v.best.t)||0;v._mg=mg?Math.max(+mg.best||1,+mg.max||1):0;v._name=String(v.nick||(mg&&mg.nick)||v.name||'(이름 없음)');U.push(v)});dash();drawUsers()}catch(e){$('t-dash').innerHTML='';$('t-dash').appendChild(el('div','panel bad','유저 목록을 못 불러왔어: '+((e&&e.code)||e)))}}
 async function dash(){const box=$('t-dash');box.innerHTML='';const now=Date.now(),day=86400e3;
  const act1=U.filter(u=>now-u._last<day).length,act7=U.filter(u=>now-u._last<7*day).length,mgp=U.filter(u=>u._mg>0).length,bans=U.filter(u=>banOn(u.ban)).length,games=U.reduce((a,u)=>a+(+u.games||0),0);
  let dly='-';try{const qs=await db.collection('daily').doc(String(dKey())).collection('runs').get();dly=qs.size}catch(e){}
@@ -147,6 +152,27 @@ function fillDet(u,det,row){const kv=el('div','kv');const mg=u.mg||{};[['UID',u.
  if(u.mg){const a=el('div','act');a.appendChild(el('span','t','🧹 마검 기록'));const rb=el('button','btn r','기록 초기화');rb.onclick=()=>{const v=prompt(u._name+'의 마검 기록을 완전히 지워. 되돌릴 수 없어.\n확인하려면 "초기화"를 입력해줘');if(v!=='초기화')return;ref.update({mg:firebase.firestore.FieldValue.delete(),mgReset:Date.now()}).then(()=>{db.collection('mgrank').doc(u.uid).delete().catch(()=>{});done('마검 기록 초기화: '+u._name)}).catch(fail)};a.append(rb,el('span','note','치트 의심 계정용 · 랭킹에서도 빠짐'));acts.appendChild(a)}
  det.appendChild(acts);
  const raw=el('details');raw.appendChild(el('summary','note','원본 데이터 보기'));const pre=el('pre');const c=Object.assign({},u);delete c._last;delete c._sv;delete c._mg;delete c._name;pre.textContent=JSON.stringify(c,null,1).slice(0,20000);raw.appendChild(pre);det.appendChild(raw)}
+
+/* ---- hack management ---- */
+const SALT='mg\u00b7oryang\u00b7arcade\u00b7v1';
+function sig(str){let h1=0x811c9dc5,h2=0x1b873593;const t=str+SALT;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=Math.imul(h2^c,2246822519)^(h2>>>13)}return (h1>>>0).toString(36)+'.'+(h2>>>0).toString(36)}
+function canon(v){if(Array.isArray(v))return '['+v.map(canon).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';return JSON.stringify(v===undefined?null:v)}
+const FL={tamper:[5,'마검 저장 파일 변조 감지'],csig:[5,'마검 클라우드 기록 직접 수정'],num:[5,'마검 숫자 깨짐(NaN·음수)'],enh:[3,'강화 시도보다 강화 단계가 높음'],lv:[3,'능력치가 최대치 초과'],speed:[2,'플레이 시간 대비 스테이지가 너무 높음'],inv:[2,'뽑기 횟수보다 장비가 많음'],pet:[2,'소환 횟수보다 동료가 많음'],gem:[2,'💎가 비정상적으로 많음'],svt:[5,'서바이벌 생존 시간 불가능(50분 초과)'],svk:[4,'서바이벌 시간 대비 처치 수 비정상'],svg:[2,'서바이벌 판수 0인데 기록 있음'],svi:[2,'서바이벌 잉크 비정상']};
+function flags(u){const r=[];const m=u.mg;if(m){const t=m.tot||{},hrs=((+t.play||0)+(+t.off||0))/3600,b=Math.max(+m.best||1,+m.max||1);if(m.tamper)r.push('tamper');if(u.mgSig&&u.mgSig!==sig(canon(m)))r.push('csig');if(![m.gold,m.gem,m.stage,m.max].every(v=>typeof v==='number'&&isFinite(v)&&v>=0))r.push('num');if((m.enh|0)>(+t.enh||0)+(t.legacy?30:0))r.push('enh');if(m.lv&&((m.lv.crit|0)>90||(m.lv.spd|0)>85))r.push('lv');if(t.play!==undefined&&b>150+600*hrs+(+t.legacy||0))r.push('speed');let it=0;for(const k in (m.inv||{}))for(const n of m.inv[k])it+=n|0;if(t.gacha!==undefined&&it>(+t.gacha||0)+(+t.boss||0)+30+(t.legacy?200:0))r.push('inv');let pc=0;for(const k in (m.pets||{}))pc+=m.pets[k]|0;if(t.pg!==undefined&&pc>(+t.pg||0)+5)r.push('pet');if((+m.gem||0)>5e6)r.push('gem')}
+ const sb=u.best||{};if(+sb.t>3000)r.push('svt');if(+sb.k>(+sb.t||0)*60+1000)r.push('svk');if(+sb.t>0&&!(+u.games))r.push('svg');if((+u.inkE||0)>1e6)r.push('svi');return r}
+const okMap=()=>{try{return JSON.parse(localStorage.getItem('arc-ok')||'{}')}catch(e){return {}}};
+function hack(){const box=$('t-hack');box.innerHTML='';const ok=okMap();const p=el('div','panel');p.appendChild(el('h3',null,'🚨 핵·치트 의심 계정'));p.appendChild(el('div','note','게임 저장 데이터를 자동으로 검사해. 점수가 높을수록 확실해. 오탐이면 “정상 처리”로 빼두면 같은 이유로는 다시 안 떠.'));
+ const sh=el('label','note');const cb=el('input');cb.type='checkbox';sh.append(cb,document.createTextNode(' 정상 처리한 계정도 보기'));p.appendChild(sh);const list=el('div');p.appendChild(list);box.appendChild(p);
+ const draw=()=>{list.innerHTML='';const L=U.map(u=>{const f=flags(u);return {u:u,f:f,s:f.reduce((a,k)=>a+FL[k][0],0),key:f.join(',')}}).filter(x=>x.f.length&&(cb.checked||ok[x.u.uid]!==x.key)).sort((a,b)=>b.s-a.s);
+  if(!L.length){list.appendChild(el('div','empty note','🎉 의심 계정 없음'));return}
+  L.forEach(x=>{const u=x.u,r=el('div','u open');const top=el('div','top');top.append(el('div','sc '+(x.s>=5?'bad':''),String(x.s)),(()=>{const nm=el('div','nm');const b=el('b',null,u._name);if(banOn(u.ban))b.appendChild(el('span','badge b-ban','정지 중'));if(ok[u.uid]===x.key)b.appendChild(el('span','badge b-on','정상 처리됨'));nm.append(b,el('span',null,ago(u._last)+' · ⚔️ '+(u._sv?mmss(u._sv):'-')+' · 🗡️ '+(u._mg||'-')));return nm})());r.appendChild(top);
+   const det=el('div','det');const cs=el('div');x.f.forEach(k=>cs.appendChild(el('span','chip'+(FL[k][0]<3?' lo':''),FL[k][1])));det.appendChild(cs);
+   const a=el('div','act');a.style.marginTop='8px';const ref=db.collection('users').doc(u.uid);const fin=m=>{toast(m);loadAll().then(()=>hack())};const fail=e=>toast('실패: '+((e&&e.code)||e));
+   const ban=(ms,lab)=>{const bt=el('button','btn r',lab);bt.onclick=()=>{if(!confirm(u._name+' '+lab+'?'))return;ref.set({ban:{until:ms?Date.now()+ms:0,reason:'치트 의심: '+x.f.map(k=>FL[k][1]).join(', ').slice(0,80),at:Date.now()}},{merge:true}).then(()=>fin(lab+' 완료: '+u._name)).catch(fail)};return bt};
+   if(!banOn(u.ban))a.append(ban(604800e3,'7일 정지'),ban(0,'영구 정지'));
+   if(u.mg){const rb=el('button','btn r','마검 초기화');rb.onclick=()=>{if(prompt(u._name+' 마검 기록을 지울까? "초기화" 입력')!=='초기화')return;ref.update({mg:firebase.firestore.FieldValue.delete(),mgSig:firebase.firestore.FieldValue.delete(),mgReset:Date.now()}).then(()=>{db.collection('mgrank').doc(u.uid).delete().catch(()=>{});fin('마검 초기화: '+u._name)}).catch(fail)};a.appendChild(rb)}
+   const okb=el('button','btn g','정상 처리');okb.onclick=()=>{const o=okMap();o[u.uid]=x.key;localStorage.setItem('arc-ok',JSON.stringify(o));toast('정상 처리: '+u._name);hack()};a.appendChild(okb);det.appendChild(a);r.appendChild(det);list.appendChild(r)})};
+ cb.onchange=draw;draw()}
 /* notice */
 async function loadNotice(){$('nstat').textContent='불러오는 중…';try{const d=await db.collection('arcade').doc('notice').get();const v=d.exists?d.data():{};$('ntext').value=v.text||'';$('ncol').value=v.kind||'info';$('nstat').textContent=v.text?'현재 공지 올라가 있음 ('+ago(v.at)+')':'올라간 공지 없음'}catch(e){$('nstat').innerHTML='<span class="bad">공지 저장소 권한 없음 — 🛡 상태 탭 참고</span>'}}
 $('nsave').onclick=()=>{const t=$('ntext').value.trim();if(!t){toast('공지 내용을 적어줘');return}db.collection('arcade').doc('notice').set({text:t.slice(0,200),kind:$('ncol').value,at:Date.now()}).then(()=>{toast('공지 올림');loadNotice()}).catch(e=>toast('실패: '+((e&&e.code)||e)+' — 보안 규칙 필요'))};
