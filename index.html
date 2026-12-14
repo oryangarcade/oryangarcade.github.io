@@ -52,6 +52,7 @@ h2 b{font-family:'Black Han Sans';font-weight:400;letter-spacing:1px;color:#fff;
 .cab h3{margin:0;font-family:'Black Han Sans';font-weight:400;font-size:26px;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 .cab p{margin:6px 0 10px;font-size:13px;line-height:1.55;opacity:.8}
 .cab .ch{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.cab .by{font-size:12px;opacity:.65;margin-top:2px}
 .cab .ch span{font-size:11px;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .play{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:14px;border:none;font-family:'Black Han Sans';font-size:18px;letter-spacing:1px;cursor:pointer;text-decoration:none;color:#100818;background:var(--c);box-shadow:0 0 20px var(--c),inset 0 -3px 0 rgba(0,0,0,.25)}
 .play:active{transform:translateY(2px)}
@@ -115,7 +116,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 <div class="wrap">
  <header><a class="brand" href="./"><span class="bm"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="oaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#oaG)" stroke-width="12" stroke-linecap="round"/><path d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></span><span class="mini-logo">ORYANG ARCADE</span></a><div class="sp"></div><a class="btn" id="admBtn" href="admin/" hidden>🛠 관리자</a><button class="btn" id="login">G 구글 로그인</button></header>
  <div class="sign"><div class="en">ORYANG <span>ARCADE</span></div><div class="ko">오량 아케이드</div><div class="sub">설치 없이, 링크 하나로. 친구들이랑 하는 웹게임 오락실 🕹️</div>
-  <div class="ins"><span class="chip">🎮 게임 3개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div></div>
+  <div class="ins"><span class="chip" id="gcnt">🎮 게임 3개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div></div>
  <div id="notice" hidden></div>
  <div class="prof" id="prof"><div class="av" id="av">?</div><div style="flex:1;min-width:0"><div class="nm" id="pnm">-</div><div class="st" id="pst"></div></div></div>
 
@@ -125,6 +126,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
   <div class="cab" style="--c:#ff7a3a"><div class="th"><span class="tag">액션 · 뱀서류</span><img src="assets/survivor.webp" alt="낙서 서바이벌 화면"></div><div class="bd"><h3>낙서 서바이벌</h3><p>공책 낙서들이 몰려온다. 피하고, 레벨업하고, 증강 골라서 끝까지 버텨라. 신 스킨·일일 도전·친구 협동까지.</p><div class="my" id="mySurv"></div><div class="ch"><span>⚔️ 생존</span><span>🃏 증강·진화</span><span>🏆 일일 랭킹</span></div><a class="play" href="survivor/">⚔️ 플레이</a></div></div>
   <div class="cab" style="--c:#ff3a6a"><div class="th"><span class="tag">방치형 RPG</span><img src="assets/magum.webp" alt="마검 키우기 화면"></div><div class="bd"><h3>마검 키우기</h3><p>떠다니는 마검이 알아서 사냥한다. 강화 도박, 동료, 장비 뽑기, 20월드 10000스테이지 끝의 천계까지.</p><div class="my" id="myMg"></div><div class="ch"><span>🗡️ 자동 사냥</span><span>🔨 강화 +30</span><span>💤 방치 보상</span></div><a class="play" href="magum/">🗡️ 플레이</a></div></div>
  </div>
+ <div id="fwrap" hidden><h2>FRIENDS <b>친구 게임</b></h2><div class="games" id="fgames"></div></div>
 
  <h2>RANKING <b>랭킹</b></h2>
  <div class="rb" id="rb" style="--c:#ff3a6a"><div class="tabs"><button class="on" data-r="mg">🗡️ 마검 키우기</button><button data-r="sv">⚔️ 서바이벌 오늘의 도전</button></div><div class="rl" id="rl"></div></div>
@@ -190,5 +192,17 @@ function rank(){if(FB.err){msg('랭킹을 불러오지 못했어');return}if(!FB
  else{const k=String(dKey());FB.db.collection('daily').doc(k).collection('runs').orderBy('t','desc').limit(30).get().then(qs=>{l.innerHTML='';let i=0;qs.forEach(d=>{const v=d.data();if(!dOk(v)||i>=20)return;i++;l.appendChild(row(i,String(v.n||'?').slice(0,12),(v.k|0)+'처치','⏱ '+mmss(v.t),d.id===me))});if(!i)msg('오늘 아직 아무도 도전 안 했어.<br>서바이벌 메뉴에서 일일 도전 ㄱㄱ')}).catch(e=>msg('서바이벌 랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')'))}}
 rank();initFB();
 })();
+</script>
+<script>
+/* 친구 게임: friends.json 에 항목만 추가하면 카드가 생김 */
+(async()=>{try{const r=await fetch('friends.json',{cache:'no-cache'});if(!r.ok)return;const L=await r.json();if(!Array.isArray(L)||!L.length)return;
+const box=document.getElementById('fgames'),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};let n=0;
+for(const g of L){if(!g||!g.name||!/^https:\/\//.test(g.url||''))continue;n++;
+ const c=E('div','cab');c.style.setProperty('--c',/^#[0-9a-f]{3,8}$/i.test(g.color||'')?g.color:'#3affe0');
+ const th=E('div','th');th.appendChild(E('span','tag',g.tag||'친구 게임'));if(g.img){const im=E('img');im.src=g.img;im.alt=g.name+' 화면';im.loading='lazy';th.appendChild(im)}else{th.style.background='linear-gradient(135deg,#2a1450,#0d3a3a)'}c.appendChild(th);
+ const bd=E('div','bd');bd.appendChild(E('h3',null,g.name));if(g.by)bd.appendChild(E('div','by','만든 사람 · '+g.by));if(g.desc)bd.appendChild(E('p',null,g.desc));
+ if(Array.isArray(g.chips)&&g.chips.length){const ch=E('div','ch');g.chips.slice(0,4).forEach(t=>ch.appendChild(E('span',null,t)));bd.appendChild(ch)}
+ const a=E('a','play',g.btn||'▶ 플레이');a.href=g.url;bd.appendChild(a);c.appendChild(bd);box.appendChild(c)}
+if(n){document.getElementById('fwrap').hidden=false;const k=document.getElementById('gcnt');if(k)k.textContent='🎮 게임 '+(3+n)+'개'}}catch(e){}})();
 </script>
 </body></html>
