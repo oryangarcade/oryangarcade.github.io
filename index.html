@@ -74,14 +74,18 @@ h2 b{font-family:'Black Han Sans';font-weight:400;letter-spacing:1px;color:#fff;
 footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1.8}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:30;background:rgba(30,20,56,.96);border:1px solid #5a4a9a;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translateX(-50%)}
+#notice{margin:16px auto 0;max-width:720px;padding:12px 16px;border-radius:16px;font-weight:700;font-size:14px;line-height:1.6;text-align:center;background:rgba(90,180,255,.15);border:1px solid rgba(90,180,255,.5);box-shadow:0 0 20px rgba(90,180,255,.25)}
+#notice.event{background:rgba(255,211,106,.15);border-color:rgba(255,211,106,.6);box-shadow:0 0 20px rgba(255,211,106,.3)}
+#notice.warn{background:rgba(255,90,90,.15);border-color:rgba(255,90,90,.6);box-shadow:0 0 20px rgba(255,90,90,.3)}
 .ins{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
 .ins .chip{font-size:13px;padding:6px 12px}
 </style></head><body>
 <canvas id="bg"></canvas>
 <div class="wrap">
- <header><div class="mini-logo">ORYANG ARCADE</div><div class="sp"></div><button class="btn" id="login">G 구글 로그인</button></header>
+ <header><div class="mini-logo">ORYANG ARCADE</div><div class="sp"></div><a class="btn" id="admBtn" href="admin/" hidden>🛠 관리자</a><button class="btn" id="login">G 구글 로그인</button></header>
  <div class="sign"><div class="en">ORYANG <span>ARCADE</span></div><div class="ko">오량 아케이드</div><div class="sub">설치 없이, 링크 하나로. 친구들이랑 하는 웹게임 오락실 🕹️</div>
   <div class="ins"><span class="chip">🎮 게임 3개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div></div>
+ <div id="notice" hidden></div>
  <div class="prof" id="prof"><div class="av" id="av">?</div><div style="flex:1;min-width:0"><div class="nm" id="pnm">-</div><div class="st" id="pst"></div></div></div>
 
  <h2>GAMES <b>게임</b></h2>
@@ -130,10 +134,10 @@ $('joinB').onclick=join;ci.addEventListener('keydown',e=>{if(e.key==='Enter')joi
 const FB_CFG={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',storageBucket:'oryang-survivor.firebasestorage.app',messagingSenderId:'473275415662',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};
 const FB={ready:false,user:null,db:null,auth:null,err:false};
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
-async function initFB(){try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await loadJS(b+'firebase-app-compat.js');await loadJS(b+'firebase-auth-compat.js');await loadJS(b+'firebase-firestore-compat.js');firebase.initializeApp(FB_CFG);FB.auth=firebase.auth();FB.db=firebase.firestore();FB.ready=true;FB.auth.getRedirectResult().catch(()=>{});FB.auth.onAuthStateChanged(onUser)}catch(e){FB.err=true;rank()}}
+async function initFB(){try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await loadJS(b+'firebase-app-compat.js');await loadJS(b+'firebase-auth-compat.js');await loadJS(b+'firebase-firestore-compat.js');firebase.initializeApp(FB_CFG);FB.auth=firebase.auth();FB.db=firebase.firestore();FB.ready=true;FB.db.collection('arcade').doc('notice').get().then(d=>{const v=d.exists?d.data():{};if(v.text){const n=$('notice');n.textContent=({info:'💬 ',event:'🎉 ',warn:'⚠️ '}[v.kind]||'💬 ')+v.text;n.className=v.kind||'info';n.hidden=false}}).catch(()=>{});FB.auth.getRedirectResult().catch(()=>{});FB.auth.onAuthStateChanged(onUser)}catch(e){FB.err=true;rank()}}
 function login(){if(FB.user){FB.auth.signOut();toast('로그아웃 했어');return}if(!FB.ready){toast(FB.err?'로그인을 불러오지 못했어':'로그인 준비 중…');return}const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});FB.auth.signInWithPopup(pv).catch(e=>{const c=(e&&e.code)||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')FB.auth.signInWithRedirect(pv);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('로그인 실패 '+c)})}
 $('login').onclick=login;
-async function onUser(u){FB.user=u||null;const b=$('login');b.textContent=u?'로그아웃':'G 구글 로그인';b.classList.toggle('on',!!u);$('prof').classList.toggle('on',!!u);$('mySurv').textContent='';$('myMg').textContent='';
+async function onUser(u){FB.user=u||null;$('admBtn').hidden=!(u&&u.emailVerified&&String(u.email||'').toLowerCase()==='bluehaetae12@gmail.com');const b=$('login');b.textContent=u?'로그아웃':'G 구글 로그인';b.classList.toggle('on',!!u);$('prof').classList.toggle('on',!!u);$('mySurv').textContent='';$('myMg').textContent='';
  if(u){let d={};try{const s=await FB.db.collection('users').doc(u.uid).get();d=s.exists?s.data():{}}catch(e){}
   const mg=d.mg||null,nick=d.nick||(mg&&mg.nick)||(u.displayName||'플레이어').split(' ')[0];$('pnm').textContent=nick;$('av').textContent=(nick||'?').slice(0,1);
   const st=$('pst');st.replaceChildren();const chip=t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;st.appendChild(c)};
