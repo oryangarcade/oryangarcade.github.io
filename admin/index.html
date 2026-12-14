@@ -95,6 +95,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
 'use strict';
 const $=id=>document.getElementById(id);
 const ADMIN='bluehaetae12@gmail.com';
+const SUBS=['gosudalcong@gmail.com']; // 부관리자: 공지만
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 const UN=['','만','억','조','경','해','자','양','구','간','정','재','극','항하사','아승기','나유타','불가사의','무량대수'];
 function fmt(n){n=+n||0;if(n>=1e72)return n.toExponential(2).replace('e+','e');n=Math.floor(n);if(n<10000)return n.toLocaleString();let i=0;while(n>=1e4&&i<UN.length-1){n/=1e4;i++}let s=n>=100?String(Math.floor(n)):n>=10?n.toFixed(1):n.toFixed(2);if(s.indexOf('.')>=0){while(s.slice(-1)==='0')s=s.slice(0,-1);if(s.slice(-1)==='.')s=s.slice(0,-1)}return s+UN[i]}
@@ -112,13 +113,19 @@ const FB_CFG={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryan
 let db,auth,ME=null,U=[];
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
 const isAdm=u=>!!(u&&u.emailVerified&&String(u.email||'').toLowerCase()===ADMIN);
+const isSub=u=>!!(u&&u.emailVerified&&SUBS.includes(String(u.email||'').toLowerCase()));
 function login(){if(ME){auth.signOut();return}const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});auth.signInWithPopup(pv).catch(e=>{const c=(e&&e.code)||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(pv);else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')toast('로그인 실패 '+c)})}
 $('login').onclick=login;
 (async()=>{try{const b='https://www.gstatic.com/firebasejs/10.12.2/';await loadJS(b+'firebase-app-compat.js');await loadJS(b+'firebase-auth-compat.js');await loadJS(b+'firebase-firestore-compat.js');firebase.initializeApp(FB_CFG);auth=firebase.auth();db=firebase.firestore();auth.getRedirectResult().catch(()=>{});auth.onAuthStateChanged(onUser)}catch(e){$('gmsg').textContent='Firebase를 불러오지 못했어'}})();
 function onUser(u){ME=u||null;$('login').textContent=u?'로그아웃':'G 로그인';$('who').textContent=u?(u.email||''):'';
  if(!u){$('main').hidden=true;$('gate').hidden=false;$('gmsg').textContent='관리자 계정으로 로그인해줘';return}
- if(!isAdm(u)){$('main').hidden=true;$('gate').hidden=false;$('gmsg').textContent='관리자만 들어올 수 있어 ('+(u.email||'')+')';return}
- $('gate').hidden=true;$('main').hidden=false;loadAll()}
+ const sub=!isAdm(u)&&isSub(u);
+ if(!isAdm(u)&&!sub){$('main').hidden=true;$('gate').hidden=false;$('gmsg').textContent='관리자만 들어올 수 있어 ('+(u.email||'')+')';return}
+ document.querySelector('.b-adm').textContent=sub?'부관리자':'ADMIN';
+ document.querySelectorAll('.tabs button').forEach(b=>b.hidden=sub&&b.dataset.t!=='notice');
+ $('gate').hidden=true;$('main').hidden=false;
+ if(sub){document.querySelector('.tabs button[data-t=notice]').click();return}
+ loadAll()}
 
 /* data */
 async function loadAll(){return loadAll2()}
