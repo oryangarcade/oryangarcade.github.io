@@ -164,7 +164,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 @keyframes bpulse{50%{transform:scale(1.06)}}@keyframes bblink{50%{opacity:0}}
 </style>
 </head><body>
-<div id="boot" aria-hidden="true"><div class="bl"></div><div class="bt">ORYANG <span>ARCADE</span></div><div class="bk">오량 아케이드</div><div class="bb"><i id="bootBar"></i></div><div class="bm2" id="bootMsg">LOADING<b>_</b></div></div>
+<div id="boot" aria-hidden="true"><div class="bb"><i id="bootBar"></i></div><div class="bm2" id="bootMsg">LOADING<b>_</b></div></div>
 <script>
 (function(){var b=document.getElementById('boot');
  if(sessionStorage.getItem('oa-boot')){b.remove();return}
@@ -173,10 +173,10 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
  var M=['동전 넣는 중','게임기 켜는 중','귀신 깨우는 중','마검 가는 중','INSERT COIN'];
  var iv=setInterval(function(){p=Math.min(loaded?100:90,p+(loaded?14:Math.random()*9));bar.style.width=p+'%';
   msg.firstChild.nodeValue=(p>=100?'READY':M[Math.min(M.length-1,Math.floor(p/22))])+' ';
-  if(p>=100&&Date.now()-t0>1300){clearInterval(iv);setTimeout(function(){b.classList.add('out');setTimeout(function(){b.remove()},700)},250)}},90);
+  if(p>=100&&Date.now()-t0>1000){clearInterval(iv);setTimeout(function(){b.classList.add('out');dispatchEvent(new Event('oaboot'));setTimeout(function(){b.remove()},700)},200)}},90);
  addEventListener('load',function(){loaded=true});
  setTimeout(function(){loaded=true},4000);
- document.addEventListener('DOMContentLoaded',function(){var sv=document.querySelector('.bm svg');if(sv&&b.isConnected){var c=sv.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(function(e){e.id='boot'+e.id});c.querySelectorAll('[fill^="url(#"],[stroke^="url(#"]').forEach(function(e){['fill','stroke'].forEach(function(a){var v=e.getAttribute(a);if(v&&v.indexOf('url(#')==0)e.setAttribute(a,'url(#boot'+v.slice(5))})});b.querySelector('.bl').appendChild(c)}});
+
  b.addEventListener('click',function(){loaded=true;p=100});
 })();
 </script>
@@ -206,7 +206,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 <script>
 (function(){
 'use strict';
-(function(){const it=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('oaIntro')==='1'}catch(e){}if(seen){it.remove();return}try{sessionStorage.setItem('oaIntro','1')}catch(e){}requestAnimationFrame(()=>it.classList.add('go'));const end=()=>{if(it.classList.contains('out'))return;it.classList.add('out');setTimeout(()=>it.remove(),700)};it.addEventListener('click',end);setTimeout(end,3000)})();
+(function(){const it=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('oaIntro')==='1'}catch(e){}if(seen){it.remove();return}try{sessionStorage.setItem('oaIntro','1')}catch(e){}const start=()=>{requestAnimationFrame(()=>it.classList.add('go'));setTimeout(end,3000)};const end=()=>{if(it.classList.contains('out'))return;it.classList.add('out');setTimeout(()=>it.remove(),700)};it.addEventListener('click',end);const bt=document.getElementById('boot');if(bt&&!bt.classList.contains('out'))addEventListener('oaboot',start,{once:true});else start()})();
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2000)}
 const UN=['','만','억','조','경','해','자','양','구','간','정','재','극','항하사','아승기','나유타','불가사의','무량대수'];
