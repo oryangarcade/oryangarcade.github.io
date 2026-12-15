@@ -75,7 +75,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
  <div id="gate" class="gate"><div class="big">🔐</div><h1>관리자 패널</h1><div class="sub" id="gmsg">불러오는 중…</div></div>
  <div id="main" hidden>
   <h1>관리자 패널</h1><div class="sub">오량 아케이드 · 낙서 서바이벌 · 마검 키우기 통합 관리</div>
-  <div class="tabs"><button class="on" data-t="dash">📊 대시보드</button><button data-t="users">👥 유저</button><button data-t="notice">📢 공지</button><button data-t="hack">🚨 핵 관리</button><button data-t="rules">🛡 상태</button></div>
+  <div class="tabs"><button class="on" data-t="dash">📊 대시보드</button><button data-t="users">👥 유저</button><button data-t="notice">📢 공지</button><button data-t="hack">🚨 핵 관리</button><button data-t="visit">📈 방문자</button><button data-t="rules">🛡 상태</button></div>
   <section id="t-dash"></section>
   <section id="t-users" hidden>
    <div class="search"><input id="q" placeholder="닉네임·이름·UID 검색"><select id="sort"><option value="recent">최근 접속순</option><option value="surv">서바이벌 기록순</option><option value="mg">마검 스테이지순</option><option value="ban">정지된 계정만</option></select><button class="btn" id="reload">🔄 새로고침</button></div>
@@ -86,6 +86,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
    <div class="panel"><h3>📢 아케이드 공지</h3><div class="note">오량 아케이드 메인 위쪽에 띠로 떠. 비우고 저장하면 내려가.</div><textarea id="ntext" maxlength="200" placeholder="예) 오늘 밤 10시에 마검 키우기 점검해요!"></textarea><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><select id="ncol"><option value="info">💬 일반</option><option value="event">🎉 이벤트</option><option value="warn">⚠️ 점검·주의</option></select><button class="btn p" id="nsave">공지 올리기</button><button class="btn" id="nclear">공지 내리기</button><span id="nstat" class="sub"></span></div></div>
   </section>
   <section id="t-hack" hidden></section>
+  <section id="t-visit" hidden></section>
   <section id="t-rules" hidden></section>
  </div>
 </div>
@@ -106,7 +107,26 @@ const banOn=b=>!!(b&&(!b.until||b.until>Date.now()));
 const dKey=()=>{const d=new Date(Date.now()+9*3600e3);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
 
 /* tabs */
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['dash','users','notice','hack','rules'].forEach(k=>$('t-'+k).hidden=k!==b.dataset.t);if(b.dataset.t==='rules')rules();if(b.dataset.t==='hack')hack();if(b.dataset.t==='notice')loadNotice()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['dash','users','notice','hack','visit','rules'].forEach(k=>$('t-'+k).hidden=k!==b.dataset.t);if(b.dataset.t==='rules')rules();if(b.dataset.t==='visit')visit();if(b.dataset.t==='hack')hack();if(b.dataset.t==='notice')loadNotice()});
+
+/* 방문자 통계: stats/{YYYYMMDD} (KST) — v 방문, u 오늘 처음 온 사람, vp/vph/vs/vm/vy 페이지별 */
+const esc=x=>String(x).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]);
+async function visit(){const el=$('t-visit');el.innerHTML='<div class="sub">불러오는 중…</div>';
+ try{const days=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()+9*3600e3-i*864e5);days.push(String(d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()))}
+ const snaps=await Promise.all(days.map(k=>db.collection('stats').doc(k).get()));const R=snaps.map((s,i)=>Object.assign({k:days[i]},s.exists?s.data():{}));
+ const n=x=>+x||0,T=R[R.length-1],Y=R[R.length-2],sum=f=>R.reduce((a,r)=>a+n(r[f]),0);const mx=Math.max(1,...R.map(r=>n(r.v)));
+ const PG=[['vp','🏠 메인','#ff3ad0'],['vph','✏️ 끄적폰','#ffd36a'],['vs','⚔️ 서바이벌','#3affe0'],['vm','🗡️ 마검','#b48cff'],['vy','🔦 야자','#ff6b6b']];
+ const card=(t,v,sub)=>'<div class="panel" style="flex:1;min-width:130px;margin:0"><div class="sub">'+t+'</div><div style="font-size:30px;font-weight:900">'+v+'</div><div class="sub">'+(sub||'')+'</div></div>';
+ const diff=(a,b)=>{const d=n(a)-n(b);return d===0?'어제랑 같음':(d>0?'▲ ':'▼ ')+Math.abs(d)+' (어제 대비)'};
+ let h='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+card('오늘 방문자',n(T.u),diff(T.u,Y.u))+card('오늘 페이지 방문',n(T.v),diff(T.v,Y.v))+card('14일 방문자',sum('u'),'하루 평균 '+Math.round(sum('u')/14))+'</div>';
+ h+='<div class="panel"><h3>📊 최근 14일</h3><div style="display:flex;align-items:flex-end;gap:6px;height:180px;padding-top:16px">';
+ R.forEach(r=>{let st='';PG.forEach(p=>{const v=n(r[p[0]]);if(v)st+='<div title="'+p[1]+' '+v+'" style="height:'+(v/mx*150)+'px;background:'+p[2]+'"></div>'});
+  h+='<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="font-size:11px;font-weight:800">'+(n(r.u)||'')+'</div><div style="width:100%;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden">'+st+'</div><div class="sub" style="font-size:10px">'+r.k.slice(4,6)+'/'+r.k.slice(6)+'</div></div>'});
+ h+='</div><div class="sub" style="margin-top:8px">막대 위 숫자 = 그날 방문자 수 · 색 = 어느 게임 페이지인지 · '+PG.map(p=>'<span style="color:'+p[2]+'">■</span> '+p[1]).join(' ')+'</div></div>';
+ h+='<div class="panel"><h3>🎮 게임별 (14일 합계)</h3>';const tot=Math.max(1,...PG.map(p=>sum(p[0])));
+ PG.forEach(p=>{const v=sum(p[0]);h+='<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><div style="width:90px;font-size:13px">'+p[1]+'</div><div style="flex:1;height:14px;background:rgba(255,255,255,.06);border-radius:7px;overflow:hidden"><div style="height:100%;width:'+(v/tot*100)+'%;background:'+p[2]+'"></div></div><div style="width:50px;text-align:right;font-weight:800">'+v+'</div></div>'});
+ h+='<div class="sub">한 사람이 같은 날 같은 페이지를 여러 번 열어도 1번만 세. 개인정보는 안 모음.</div></div>';el.innerHTML=h}
+ catch(e){el.innerHTML='<div class="panel">못 불러왔어: '+esc(e.message||e)+'<div class="sub">Firestore 규칙에 stats가 있는지 확인</div></div>'}}
 
 /* firebase */
 const FB_CFG={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',storageBucket:'oryang-survivor.firebasestorage.app',messagingSenderId:'473275415662',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};

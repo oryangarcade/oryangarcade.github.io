@@ -55,6 +55,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#ddd;font
 #runB{right:26px;bottom:40px}#lightB{right:110px;bottom:24px;width:56px;height:56px;font-size:22px}#hideB{right:30px;bottom:130px;display:none;font-size:13px}#crouchB{right:190px;bottom:24px;width:56px;height:56px;font-size:13px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="/assets/track.js" defer></script>
 </head><body>
 <a id="oaMark" href="../" title="오량 아케이드로"><img src="../assets/mark.svg" alt="오량 아케이드" width="26" height="26"></a>
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="hideOv"></div>
@@ -553,7 +554,7 @@ function drawScare(t){
 }
 function die(){if(S.state!=='play')return;S.state='dead';S.deadT=0;noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();sfx.scream();bgmTo(0,.3);$('fx').style.display='block';
   ['hud','mob','prompt','hideOv','note','mini','bigmap','pauseB'].forEach(i=>$(i).style.display='none');$('msg').style.opacity=0;msgT=0;if(navigator.vibrate)navigator.vibrate([200,60,300])}
-function win(){S.state='win';bgmTo(.12,3);noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();submitRank();tone({f:392,dur:1,vol:.1,type:'triangle'});tone({f:523,dur:1.4,vol:.1,type:'triangle',delay:.25});
+function win(){S.state='win';bgmTo(.12,3);noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();try{const o=JSON.parse(localStorage.getItem('oa-yaja')||'{}');o.esc=(o.esc|0)+1;const t=Math.round(S.t);if(!o[DF]||t<o[DF])o[DF]=t;localStorage.setItem('oa-yaja',JSON.stringify(o))}catch(e){}submitRank();tone({f:392,dur:1,vol:.1,type:'triangle'});tone({f:523,dur:1.4,vol:.1,type:'triangle',delay:.25});
   $('winT').innerHTML='['+D().nm+'] 탈출 시간 '+fmt(S.t)+' · 쪽지 '+P.notes+'/4<br>…근데 정문 밖에서도 맨발 소리가 들린 것 같다.';$('win').style.display='flex';['hud','mob','prompt','hideOv','mini','bigmap','pauseB'].forEach(i=>$(i).style.display='none')}
 const fmt=t=>Math.floor(t/60)+'분 '+String(Math.floor(t%60)).padStart(2,'0')+'초';
 

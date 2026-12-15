@@ -61,6 +61,22 @@ h2 b{font-family:'Black Han Sans';font-weight:400;letter-spacing:1px;color:#fff;
 .cab .ch span{font-size:11px;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
 .cab .more{display:block;width:100%;margin:0 0 8px;padding:9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:700 13px inherit;font-family:inherit;cursor:pointer}
 .cab .more:hover{background:rgba(255,255,255,.12);border-color:var(--c)}
+#ach{position:fixed;inset:0;z-index:61;background:rgba(5,3,11,.82);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+#ach.on{display:flex}
+#ach .box{position:relative;width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:22px;background:#120a22;border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 2px #ffd36a,0 0 40px rgba(255,211,106,.35);padding:22px}
+#ach .x{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
+#ach h2{margin:0 0 4px;font-family:'Black Han Sans';font-weight:400;font-size:28px;text-align:left}
+#ach .lv{display:flex;align-items:center;gap:14px;margin:10px 0 6px}
+#ach .lv b{font-family:'Black Han Sans';font-size:40px;color:#ffd36a;text-shadow:0 0 16px rgba(255,211,106,.5)}
+#ach .lv .tt{font-size:15px;font-weight:800}#ach .lv small{display:block;opacity:.6;font-size:12px;font-weight:400}
+#ach .xb{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 16px}#ach .xb i{display:block;height:100%;background:linear-gradient(90deg,#ffd36a,#ff3ad0)}
+#ach .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+#ach .bd{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+#ach .bd .ic{font-size:26px;width:36px;text-align:center}#ach .bd .t{font-size:13px;font-weight:800}#ach .bd .d{font-size:11px;opacity:.6;line-height:1.4}
+#ach .bd.on{background:linear-gradient(135deg,rgba(255,211,106,.16),rgba(255,58,208,.08));border-color:rgba(255,211,106,.55)}
+#ach .bd:not(.on){filter:grayscale(1);opacity:.45}
+#ach .note{font-size:12px;opacity:.6;margin-top:12px}
+.prof .lvl{font-size:12px;color:#ffd36a;font-weight:800;margin:2px 0 4px}
 #gd{position:fixed;inset:0;z-index:60;background:rgba(5,3,11,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
 #gd.on{display:flex}
 #gd .box{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:22px;background:#120a22;border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 2px var(--c),0 0 40px var(--c);--c:#ff3ad0}
@@ -133,15 +149,16 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 #notice.warn{background:rgba(255,90,90,.15);border-color:rgba(255,90,90,.6);box-shadow:0 0 20px rgba(255,90,90,.3)}
 .ins{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
 .ins .chip{font-size:13px;padding:6px 12px}
-</style></head><body>
+</style><script src="/assets/track.js" defer></script>
+</head><body>
 <div id="intro" aria-hidden="true"><div class="burst"></div><svg viewBox="0 0 100 100"><defs><linearGradient id="iG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path class="ring" pathLength="100" d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#iG)" stroke-width="12" stroke-linecap="round"/><path class="tri" d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg><div class="wm"><span style="animation-delay:0.95s">O</span><span style="animation-delay:1.01s">R</span><span style="animation-delay:1.07s">Y</span><span style="animation-delay:1.13s">A</span><span style="animation-delay:1.19s">N</span><span style="animation-delay:1.25s">G</span><span class="gap"></span><span style="animation-delay:1.37s">A</span><span style="animation-delay:1.43s">R</span><span style="animation-delay:1.49s">C</span><span style="animation-delay:1.55s">A</span><span style="animation-delay:1.61s">D</span><span style="animation-delay:1.67s">E</span></div><div class="line"></div><div class="ko">오량 아케이드</div><div class="flash"></div><div class="skip">탭해서 건너뛰기</div></div>
 <canvas id="bg"></canvas>
 <div class="wrap">
- <header><a class="brand" href="./"><span class="bm"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="oaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#oaG)" stroke-width="12" stroke-linecap="round"/><path d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></span><span class="mini-logo">ORYANG ARCADE</span></a><div class="sp"></div><a class="btn" id="admBtn" href="admin/" hidden>🛠 관리자</a><button class="btn" id="login">G 구글 로그인</button></header>
+ <header><a class="brand" href="./"><span class="bm"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="oaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#oaG)" stroke-width="12" stroke-linecap="round"/><path d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></span><span class="mini-logo">ORYANG ARCADE</span></a><div class="sp"></div><button class="btn" id="achBtn">🏅 <span id="achLv">Lv.1</span></button><a class="btn" id="admBtn" href="admin/" hidden>🛠 관리자</a><button class="btn" id="login">G 구글 로그인</button></header>
  <div class="sign"><div class="en">ORYANG <span>ARCADE</span></div><div class="ko">오량 아케이드</div><div class="sub">설치 없이, 링크 하나로. 친구들이랑 하는 웹게임 오락실 🕹️</div>
   <div class="ins"><span class="chip" id="gcnt">🎮 게임 4개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div></div>
  <div id="notice" hidden></div>
- <div class="prof" id="prof"><div class="av" id="av">?</div><div style="flex:1;min-width:0"><div class="nm" id="pnm">-</div><div class="st" id="pst"></div></div></div>
+ <div class="prof" id="prof"><div class="av" id="av">?</div><div style="flex:1;min-width:0"><div class="nm" id="pnm">-</div><div class="lvl" id="plv"></div><div class="st" id="pst"></div></div></div>
 
  <h2>GAMES <b>게임</b></h2>
  <div class="games">
@@ -200,7 +217,9 @@ async function onUser(u){FB.user=u||null;$('admBtn').hidden=!(u&&u.emailVerified
   const st=$('pst');st.replaceChildren();const chip=t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;st.appendChild(c)};
   const sb=d.best||{};if(sb.t){chip('⚔️ 서바이벌 최고 '+mmss(sb.t)+' · '+(sb.k|0)+'처치');$('mySurv').textContent='내 최고 기록 '+mmss(sb.t)+' · '+(sb.k|0)+'처치'}else chip('⚔️ 서바이벌 기록 없음');
   if(mg){const bst=Math.max(mg.best||1,mg.max||1);chip('🗡️ 마검 최고 STAGE '+bst+(mg.re?' · 환생 '+mg.re:'')+(mg.enh?' · +'+mg.enh:''));$('myMg').textContent='내 최고 STAGE '+bst+(mg.won?' · 👑 천계 정복':'')}else chip('🗡️ 마검 기록 없음');
-  if(d.games)chip('🎮 서바이벌 '+d.games+'판')}
+  if(d.games)chip('🎮 서바이벌 '+d.games+'판');
+  ACC.cloud=d;window.__oaUser=1;try{const y=await FB.db.collection('yarank').doc(u.uid).get();ACC.ya=y.exists?y.data():null}catch(e){}achRender()}
+ else{ACC.cloud=null;ACC.ya=null;window.__oaUser=0;achRender()}
  rank()}
 /* ---- ranking ---- */
 let RT='mg',YD='n';
@@ -216,6 +235,50 @@ function rank(){if(FB.err){msg('랭킹을 불러오지 못했어');return}if(!FB
  else{const k=String(dKey());FB.db.collection('daily').doc(k).collection('runs').orderBy('t','desc').limit(30).get().then(qs=>{l.innerHTML='';let i=0;qs.forEach(d=>{const v=d.data();if(!dOk(v)||i>=20)return;i++;l.appendChild(row(i,String(v.n||'?').slice(0,12),(v.k|0)+'처치','⏱ '+mmss(v.t),d.id===me))});if(!i)msg('오늘 아직 아무도 도전 안 했어.<br>서바이벌 메뉴에서 일일 도전 ㄱㄱ')}).catch(e=>msg('서바이벌 랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')'))}}
 rank();initFB();
 })();
+</script>
+<div id="ach" role="dialog" aria-modal="true"><div class="box"><button class="x" aria-label="닫기">✕</button><h2>🏅 내 업적</h2><div class="lv"><b id="aLv">1</b><div class="tt"><span id="aTt">뉴비</span><small id="aXp">0 XP</small></div></div><div class="xb"><i id="aBar"></i></div><div class="gr" id="aGr"></div><div class="note" id="aNote"></div></div></div>
+<script>
+/* ===== 통합 업적·레벨: 이 기기 기록 + 로그인하면 클라우드 기록까지 합쳐서 계산 ===== */
+const ACH=[
+ ['first','🎮','첫 발걸음','아무 게임이나 하나 들어가 보기',10,c=>c.vis>=1],
+ ['all','🌈','올라운더','오량 아케이드 게임 4개 다 해보기',40,c=>c.vis>=4],
+ ['ph1','✏️','끄적이','끄적폰 한 판 끝까지 하기',20,c=>c.ph>=1],
+ ['ph10','🎨','낙서 장인','끄적폰 10판',50,c=>c.ph>=10],
+ ['sv5','⚔️','생존자','낙서 서바이벌 5분 버티기',20,c=>c.svT>=300],
+ ['sv15','🛡️','불사신','낙서 서바이벌 15분 버티기',60,c=>c.svT>=900],
+ ['sv30','🔁','서바이벌 중독','낙서 서바이벌 30판',30,c=>c.svG>=30],
+ ['mg100','🗡️','마검 입문','마검 키우기 STAGE 100',15,c=>c.mg>=100],
+ ['mg1k','🔥','마검 숙련','마검 키우기 STAGE 1000',40,c=>c.mg>=1000],
+ ['mg5k','⚡','마검 달인','마검 키우기 STAGE 5000',80,c=>c.mg>=5000],
+ ['re','👻','다시 태어남','마검 키우기 첫 환생',30,c=>c.re>=1],
+ ['enh','⚒️','강화의 신','마검 +20 강화 성공',40,c=>c.enh>=20],
+ ['won','👑','천계 정복','마검 키우기 최종 보스 처치',150,c=>c.won],
+ ['ye','🔦','야자 탈출','오량고 야자 탈출 성공 (난이도 상관없이)',30,c=>c.ya>=1],
+ ['yn','🚪','정문 돌파','야자 탈출 보통 이상 성공',40,c=>c.yN||c.yH],
+ ['yh','💀','공포 면역','야자 탈출 어려움 성공',80,c=>c.yH],
+ ['yf','⏱️','스피드러너','야자 탈출 보통을 5분 안에',60,c=>c.yN&&c.yN<=300],
+ ['night','🌙','올빼미','밤 12시~4시에 접속',15,c=>c.night],
+ ['reg','📅','단골손님','서로 다른 7일 동안 접속',30,c=>c.days>=7]];
+const TITLES=[[1,'뉴비'],[3,'단골'],[5,'오락실 고수'],[7,'고인물'],[9,'오량 레전드']];
+const ACC={cloud:null,ya:null};
+function lj(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function achCtx(){const a=lj('oa-ach')||{},ph=lj('oa-phone')||{},ya=lj('oa-yaja')||{},mgL=lj('magum1')||{},d=ACC.cloud||{},mgC=d.mg||{},yr=ACC.ya||{};
+ const vis=Object.keys(a.vis||{}).filter(k=>['vph','vs','vm','vy'].includes(k)).length;
+ const sb=d.best||{};
+ const mn=(...v)=>{v=v.filter(x=>+x>0);return v.length?Math.min(...v):0};
+ return {vis,ph:ph.games|0,svT:+sb.t||0,svG:+d.games||0,mg:Math.max(mgL.best||0,mgL.max||0,mgC.best||0,mgC.max||0),re:Math.max(mgL.re|0,mgC.re|0),enh:Math.max(mgL.enh|0,mgC.enh|0),won:!!(mgL.won||mgC.won),
+  ya:(ya.esc|0)+((yr.e||yr.n||yr.h)?1:0),yN:mn(ya.n,yr.n),yH:mn(ya.h,yr.h),night:!!a.night,days:(a.days||[]).length}}
+function achCalc(){const c=achCtx();let xp=0,n=0;const got=ACH.map(b=>{const ok=!!b[5](c);if(ok){xp+=b[4];n++}return ok});const lv=1+Math.floor(Math.sqrt(xp/15));const cur=15*(lv-1)*(lv-1),nxt=15*lv*lv;let tt='뉴비';TITLES.forEach(t=>{if(lv>=t[0])tt=t[1]});return {xp,lv,tt,got,n,cur,nxt}}
+function achRender(){const r=achCalc();document.getElementById('achLv').textContent='Lv.'+r.lv;const pl=document.getElementById('plv');if(pl)pl.textContent='Lv.'+r.lv+' '+r.tt+' · 업적 '+r.n+'/'+ACH.length;return r}
+function achOpen(){const r=achRender();document.getElementById('aLv').textContent=r.lv;document.getElementById('aTt').firstChild.textContent=r.tt;document.getElementById('aXp').textContent=r.xp+' XP · 다음 레벨까지 '+(r.nxt-r.xp)+' XP';
+ document.getElementById('aBar').style.width=Math.min(100,(r.xp-r.cur)/(r.nxt-r.cur)*100)+'%';const g=document.getElementById('aGr');g.replaceChildren();
+ ACH.forEach((b,i)=>{const d=document.createElement('div');d.className='bd'+(r.got[i]?' on':'');const ic=document.createElement('div');ic.className='ic';ic.textContent=b[1];const tx=document.createElement('div');const t=document.createElement('div');t.className='t';t.textContent=b[2]+' · '+b[4]+'XP';const de=document.createElement('div');de.className='d';de.textContent=b[3];tx.append(t,de);d.append(ic,tx);g.appendChild(d)});
+ document.getElementById('aNote').textContent=window.__oaUser?'이 기기 기록 + 클라우드 기록을 합쳐서 계산했어.':'지금은 이 기기 기록만 보여. 구글 로그인하면 다른 기기에서 한 기록도 합쳐져.';document.getElementById('ach').classList.add('on')}
+document.getElementById('achBtn').onclick=achOpen;
+document.querySelector('#ach .x').onclick=()=>document.getElementById('ach').classList.remove('on');
+document.getElementById('ach').addEventListener('click',e=>{if(e.target.id==='ach')e.currentTarget.classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('ach').classList.remove('on')});
+achRender();
 </script>
 <div id="gd" role="dialog" aria-modal="true"><div class="box"><button class="x" aria-label="닫기">✕</button><div class="hero"></div><div class="in"></div></div></div>
 <script>
