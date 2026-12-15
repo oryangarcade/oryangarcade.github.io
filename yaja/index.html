@@ -430,7 +430,7 @@ function update(dt){
     if(!Mo.active)activateMonster();if(Mo.active){Mo.lastSeen={x:P.x,y:P.y};if(Mo.mode!=='chase')Mo.mode='hunt'}}}
   for(const it of items){if(it.got||Math.hypot(it.x-P.x,it.y-P.y)>.45)continue;it.got=true;
     if(it.k==='bat'){P.bat=Math.min(100,P.bat+45);sfx.pick();say('건전지를 주웠다. 🔦 충전',2.2)}else{P.notes++;sfx.paper();showNote(it);{const k=keys.filter(k=>!k.got&&!k.marked).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(k){k.marked=true;setTimeout(()=>say('쪽지 뒤에 열쇠 위치가 그려져 있다! 🗺 지도 확인 (M)',4),800)}}$('notesN').textContent='📄 '+P.notes+' / 4'}}
-  if(P.keys===3&&Math.hypot(exitC.fx+.5-P.x,exitC.fy+.5-P.y)<.8){win();return}
+  {const ed=Math.hypot(exitC.fx+.5-P.x,exitC.fy+.5-P.y);if(ed<1.05){if(P.keys===3){win();return}if(!S.lockT||S.t-S.lockT>4){S.lockT=S.t;burst({f:300,q:2,dur:.15,vol:.25,type:'lowpass'});burst({f:900,q:6,dur:.08,vol:.15,delay:.12});say('🔒 비상구가 잠겨 있다. 열쇠가 더 필요해 ('+P.keys+'/3)',3)}}}
   S.evT-=dt;if(S.evT<=0){S.evT=rnd(20,36);if(!Mo.active)activateMonster();else{const r=Math.random();if(r<.25)sfx.bell();else if(r<.45)sfx.slam();else if(r<.62)sfx.whisper(rnd(-1,1));else if(r<.78)sfx.giggle(rnd(-1,1));else if(Mo.mode!=='chase')fakeSight()}}
   if(S.fake){S.fake.t-=dt;if(S.fake.t<=0||Math.hypot(S.fake.x-P.x,S.fake.y-P.y)<5){if(S.fake.t>0)sfx.whisper(0);S.fake=null}}
   reveal();S.mT=(S.mT||0)+dt;if(S.mT>.1){S.mT=0;drawMap($('mini'),false);if(mapOpen)drawMap($('bm'),true)}
