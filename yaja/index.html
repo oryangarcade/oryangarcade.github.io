@@ -323,8 +323,11 @@ function reset(){
 }
 
 /* ================= 사운드 ================= */
-let AC=null,master,droneG,heartT=0,NB=null;
+let AC=null,master,droneG,heartT=0,NB=null,bgmG=null,bgmBuf=null,bgmSrc=null;
+function startBgm(){if(!AC||!bgmBuf||bgmSrc)return;bgmSrc=AC.createBufferSource();bgmSrc.buffer=bgmBuf;bgmSrc.loop=true;bgmSrc.connect(bgmG);bgmSrc.start();bgmG.gain.cancelScheduledValues(AC.currentTime);bgmG.gain.setValueAtTime(0,AC.currentTime);bgmG.gain.linearRampToValueAtTime(.42,AC.currentTime+4)}
+function bgmTo(v,sec){if(!bgmG)return;const n=AC.currentTime;bgmG.gain.cancelScheduledValues(n);bgmG.gain.setValueAtTime(bgmG.gain.value,n);bgmG.gain.linearRampToValueAtTime(v,n+sec)}
 function initAudio(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
+  bgmG=AC.createGain();bgmG.gain.value=0;bgmG.connect(master);fetch('bgm.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{bgmBuf=buf;if(S&&S.state==='play')startBgm()}).catch(()=>{});
   droneG=AC.createGain();droneG.gain.value=.05;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;droneG.connect(lp);lp.connect(master);
   for(const f of [55,58.3,82.4]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.start();o.connect(droneG)}
   const ns=AC.createBufferSource();ns.buffer=noiseBuf(2);ns.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=400;bp.Q.value=.6;const ng=AC.createGain();ng.gain.value=.025;ns.connect(bp);bp.connect(ng);ng.connect(master);ns.start()}
@@ -469,7 +472,7 @@ function updMonster(dt){
   M.wailT-=dt;if(M.wailT<=0&&d<14&&M.mode!=='chase'){M.wailT=rnd(7,13);sfx.wail(Math.min(.09,.5/(1+d*.4)),pan)}
   heartT-=dt;if(d<11&&heartT<=0){const v=Math.max(0,1-d/11);sfx.heart(.15+v*.35);heartT=1.25-v*.85}
   if(P.hid&&d<2&&!M.sawHide){S.nearT-=dt;if(S.nearT<=0){S.nearT=3;sfx.breath()}}
-  S.dread=Math.max(0,1-d/9);if(droneG)droneG.gain.value=.05+S.dread*.08;
+  S.dread=Math.max(0,1-d/9);if(droneG)droneG.gain.value=.05+S.dread*.08;if(bgmG&&bgmSrc&&S.state==='play'){const tg=.42*(1-Math.min(.8,S.dread*.9+(M.mode==='chase'?.25:0)));bgmG.gain.value+=(tg-bgmG.gain.value)*.03}
   if(d<.4&&(!P.hid||M.sawHide))die();
 }
 
@@ -517,9 +520,9 @@ function drawScare(t){
   for(let i=0;i<60;i++){f.fillStyle='rgba(255,255,255,'+Math.random()*.15+')';f.fillRect(Math.random()*w,Math.random()*h,Math.random()*w*.3,1)}
   if(t<.06){f.fillStyle='rgba(255,255,255,.45)';f.fillRect(0,0,w,h)}
 }
-function die(){if(S.state!=='play')return;S.state='dead';S.deadT=0;document.exitPointerLock&&document.exitPointerLock();sfx.scream();$('fx').style.display='block';
+function die(){if(S.state!=='play')return;S.state='dead';S.deadT=0;document.exitPointerLock&&document.exitPointerLock();sfx.scream();bgmTo(0,.3);$('fx').style.display='block';
   ['hud','mob','prompt','hideOv','note','mini','bigmap'].forEach(i=>$(i).style.display='none');$('msg').style.opacity=0;msgT=0;if(navigator.vibrate)navigator.vibrate([200,60,300])}
-function win(){S.state='win';document.exitPointerLock&&document.exitPointerLock();tone({f:392,dur:1,vol:.1,type:'triangle'});tone({f:523,dur:1.4,vol:.1,type:'triangle',delay:.25});
+function win(){S.state='win';bgmTo(.12,3);document.exitPointerLock&&document.exitPointerLock();tone({f:392,dur:1,vol:.1,type:'triangle'});tone({f:523,dur:1.4,vol:.1,type:'triangle',delay:.25});
   $('winT').innerHTML='탈출 시간 '+fmt(S.t)+' · 쪽지 '+P.notes+'/4<br>…근데 정문 밖에서도 맨발 소리가 들린 것 같다.';$('win').style.display='flex';['hud','mob','prompt','hideOv','mini','bigmap'].forEach(i=>$(i).style.display='none')}
 const fmt=t=>Math.floor(t/60)+'분 '+String(Math.floor(t%60)).padStart(2,'0')+'초';
 
@@ -529,7 +532,7 @@ function frame(){if(composer)composer.render();else renderer.render(scene,camera
 function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!S)return;
   if(S.state==='play'){update(dt);if(S.state==='play'){sync();frame()}}
   else if(S.state==='dead'){S.deadT+=dt;if(S.deadT<1.6)drawScare(S.deadT/1.6);else if(!S.shown){S.shown=1;$('fx').style.display='none';$('overT').innerHTML='버틴 시간 '+fmt(S.t)+' · 열쇠 '+P.keys+'/3<br>그건 소리를 듣고 온다. 너무 뛰지 마.';$('over').style.display='flex'}}}
-function begin(){initAudio();AC.resume&&AC.resume();reset();['title','over','win'].forEach(i=>$(i).style.display='none');$('hud').style.display='block';$('mini').style.display='block';$('keys').textContent='🔑 0 / 3';$('notesN').textContent='📄 0 / 4';$('hideOv').style.display='none';$('crS').style.display='none';$('crouchB').style.background='';if(touch)$('mob').style.display='block';
+function begin(){initAudio();AC.resume&&AC.resume();reset();if(bgmSrc)bgmTo(.42,2);else startBgm();['title','over','win'].forEach(i=>$(i).style.display='none');$('hud').style.display='block';$('mini').style.display='block';$('keys').textContent='🔑 0 / 3';$('notesN').textContent='📄 0 / 4';$('hideOv').style.display='none';$('crS').style.display='none';$('crouchB').style.background='';if(touch)$('mob').style.display='block';
   say('야자 끝… 근데 왜 아무도 없지. 교실에서 열쇠 3개를 찾자.',4.5);if(!touch&&$('gl').requestPointerLock)$('gl').requestPointerLock()}
 $('oaMark').addEventListener('click',e=>{if(S&&S.state==='play'&&!confirm('게임을 나가고 오량 아케이드로 갈까?'))e.preventDefault()});
 $('go').onclick=begin;$('re1').onclick=begin;$('re2').onclick=begin;
