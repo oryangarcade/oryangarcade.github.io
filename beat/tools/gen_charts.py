@@ -20,11 +20,18 @@ CFG = {
     'h': dict(fill=.66, cap=6.2, jump=.12, hold=.10, gap=1, minhold=.32),
     'x': dict(fill=.90, cap=9.0, jump=.20, hold=.10, gap=1, minhold=.3),
 }
-PAIRS = {
-    'n': [(0, 3), (1, 2), (0, 2), (1, 3)],
-    'h': [(0, 3), (1, 2), (0, 2), (1, 3), (0, 1), (2, 3)],
-    'x': [(0, 3), (1, 2), (0, 2), (1, 3), (0, 1), (2, 3)],
-}
+KEYMUL = {4: 1.0, 6: 1.12, 8: 1.25}   # 키 수가 늘면 노트 수 상한도 조금 올림
+
+
+def pairs_for(K, d):
+    P = [(i, K - 1 - i) for i in range(K // 2)]
+    for i in range(0, K - 2, 2):
+        P += [(i, i + 2), (K - 1 - i - 2, K - 1 - i)]
+    if d != 'n':
+        P += [(i, i + 1) for i in range(0, K - 1, 2)]
+    return [tuple(sorted(p)) for p in P]
+
+
 BIAS = 0.0  # 온셋 검출 지연 보정(초) — calibrate() 로 측정
 
 
@@ -79,7 +86,7 @@ def local_norm(x, win):
     return x / (m + 1e-6)
 
 
-def build(A, bpm, off, d, rng):
+def build(A, bpm, off, d, rng, km=1.0):
     c = CFG[d]
     step = 60 / bpm / 4
     dur = A['dur']
@@ -100,7 +107,7 @@ def build(A, bpm, off, d, rng):
     rm = np.convolve(A['rms'], np.ones(40) / 40, mode='same')
     thr = np.median(rm[rm > np.percentile(rm, 20)]) * .25
     active = (rm[sidx] > thr) & (t_slot > 1.8) & (t_slot < dur - 1.5)
-    K = int(min(c['fill'] * active.sum(), c['cap'] * max(1, active.sum() * step)))
+    K = int(min(c['fill'] * km * active.sum(), c['cap'] * km * max(1, active.sum() * step)))
     order = np.argsort(-score)
     occ = np.zeros(nslot, bool)
     chosen = []
@@ -139,10 +146,10 @@ def sustain_len(A, t0, step):
     return (j - i0) * FT
 
 
-def make_chart(A, bpm, off, d, seed):
+def make_chart(A, bpm, off, d, seed, keys=4):
     rng = np.random.default_rng(seed)
     c = CFG[d]
-    B = build(A, bpm, off, d, rng)
+    B = build(A, bpm, off, d, rng, KEYMUL[keys])
     ch, step, T = B['chosen'], B['step'], B['t_slot']
     # --- 롱노트 후보 ---
     holds = {}  # slot -> 끝 슬롯
@@ -171,12 +178,12 @@ def make_chart(A, bpm, off, d, seed):
         taken.append((k, e))
     holds = {k: e for k, e in taken}
     # --- 레인 배정 ---
-    cm = np.percentile(B['cent'], [25, 50, 75])
+    cs = np.sort(B['cent'][ch]) if len(ch) else np.array([0.0])
     notes = []
-    lane_free = [-1] * 4      # 이 슬롯 이후부터 레인 사용 가능
+    lane_free = [-1] * keys      # 이 슬롯 이후부터 레인 사용 가능
     last_lane, last_slot, hand_run, last_hand = -1, -99, 0, -1
     jumps_done = 0
-    jump_target = int(len(ch) * c['jump'])
+    jump_target = int(len(ch) * c['jump'] * keys / 4)
     # 동시치기 후보: 박 위의 강한 노트
     jcand = set()
     if c['jump'] > 0:
@@ -188,25 +195,25 @@ def make_chart(A, bpm, off, d, seed):
             jcand.add(k)
     for k in ch:
         t_ms = int(round(T[k] * 1000))
-        hold_active = any(lane_free[l] > k for l in range(4))
-        free = [l for l in range(4) if lane_free[l] <= k]
+        hold_active = any(lane_free[l] > k for l in range(keys))
+        free = [l for l in range(keys) if lane_free[l] <= k]
         if not free: continue
         # 센터로이드 → 선호 레인
         cv = B['cent'][k]
-        pref = 0 if cv < cm[0] else 1 if cv < cm[1] else 2 if cv < cm[2] else 3
-        if rng.random() < .5: pref = 3 - pref
+        pref = min(keys - 1, int(np.searchsorted(cs, cv) / len(cs) * keys))
+        if rng.random() < .5: pref = keys - 1 - pref
         gapk = k - last_slot
         best, bs = None, -1e9
         for l in free:
-            s = rng.random() * 1.2 - abs(l - pref) * .35
+            s = rng.random() * 1.2 - abs(l - pref) * .35 * (4 / keys)
             if l == last_lane: s -= 3.0 if gapk <= 2 else (1.0 if gapk <= 4 else .2)
-            hnd = l // 2
+            hnd = 0 if l < keys / 2 else 1
             if gapk <= 2:
                 if hnd != last_hand: s += .7
                 elif hand_run >= 2: s -= 1.5
             if best is None or s > bs: best, bs = l, s
         lane = best
-        hnd = lane // 2
+        hnd = 0 if lane < keys / 2 else 1
         hand_run = hand_run + 1 if hnd == last_hand else 1
         last_hand, last_lane, last_slot = hnd, lane, k
         if k in holds:
@@ -218,7 +225,7 @@ def make_chart(A, bpm, off, d, seed):
             lane_free[lane] = k + 1
         # 동시치기 (홀드 중에는 금지 → 최대 2키)
         if k in jcand and k not in holds and not hold_active:
-            pairs = [p for p in PAIRS[d] if lane in p and all(lane_free[o] <= k for o in p if o != lane)]
+            pairs = [p for p in pairs_for(keys, d) if lane in p and all(lane_free[o] <= k for o in p if o != lane)]
             if pairs:
                 p = pairs[int(rng.integers(len(pairs)))]
                 o = p[0] if p[1] == lane else p[1]
@@ -266,21 +273,25 @@ def main():
         A = analyze(os.path.join(ROOT, 'songs', s['id'] + '.mp3'), s.get('bpm'))
         bpm, off = fit_grid(A, s.get('bpm'))
         seed = int(hashlib.md5(s['id'].encode()).hexdigest()[:8], 16)
-        out, effs = {}, {}
-        for d in DIFS:
-            nt = make_chart(A, bpm, off, d, seed + DIFS.index(d))
-            out[d] = nt; effs[d] = level(nt, A['dur'], d)
-        # 레벨: eff → 1~20, 난이도 사이 최소 +1 보장
-        lv, prev = {}, 0
-        rng_ = {'e': (1, 7), 'n': (4, 11), 'h': (8, 16), 'x': (12, 20)}
-        for d in DIFS:
-            v = int(round(.4 + effs[d] * 2.0))
-            v = max(rng_[d][0], min(rng_[d][1], v))
-            v = max(v, prev + 1) if d != 'e' else v
-            lv[d] = min(20, v); prev = lv[d]
-        s['bpm'] = int(round(bpm)); s['lv'] = lv
-        s['cnt'] = {d: len(out[d]) + sum(1 for n in out[d] if len(n) > 2) for d in DIFS}
-        json.dump({'id': s['id'], 'bpm': round(bpm, 3), 'off': round(off * 1000), 'notes': out},
+        outs, lvs, cnts = {}, {}, {}
+        for K in (4, 6, 8):
+            out, effs = {}, {}
+            for d in DIFS:
+                nt = make_chart(A, bpm, off, d, seed + DIFS.index(d) * 7 + K * 1000, K)
+                out[d] = nt; effs[d] = level(nt, A['dur'], d)
+            lv, prev = {}, 0
+            rng_ = {'e': (1, 7), 'n': (4, 11), 'h': (8, 16), 'x': (12, 20)}
+            for d in DIFS:
+                v = int(round(.4 + effs[d] * 2.0)) + {4: 0, 6: 1, 8: 2}[K]
+                v = max(rng_[d][0], min(rng_[d][1], v))
+                v = max(v, prev + 1) if d != 'e' else v
+                lv[d] = min(20, v); prev = lv[d]
+            outs[K], lvs[K] = out, lv
+            cnts[K] = {d: len(out[d]) + sum(1 for n in out[d] if len(n) > 2) for d in DIFS}
+        out, lv = outs[4], lvs[4]
+        s['bpm'] = int(round(bpm)); s['lv'] = lv; s['cnt'] = cnts[4]
+        s['lvk'] = {'6': lvs[6], '8': lvs[8]}; s['cntk'] = {'6': cnts[6], '8': cnts[8]}
+        json.dump({'id': s['id'], 'bpm': round(bpm, 3), 'off': round(off * 1000), 'notes': out, 'k6': outs[6], 'k8': outs[8]},
                   open(os.path.join(ROOT, 'charts', s['id'] + '.json'), 'w'), separators=(',', ':'))
         print(s['id'], s['title'][:18].ljust(18), 'bpm %.1f off %dms' % (bpm, off * 1000),
               ' '.join('%s:%d(L%d,%.1f/s,H%d)' % (d, len(out[d]), lv[d], len(out[d]) / A['dur'], sum(1 for n in out[d] if len(n) > 2)) for d in DIFS))

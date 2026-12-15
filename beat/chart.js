@@ -188,7 +188,7 @@ function make(A, bpm, off, keys, seed) {
   DIFS.forEach((d, i) => {
     const nt = makeOne(A, bpm, off, d, K, rng((seed || 12345) + i * 977 + K));
     charts[d] = nt;
-    let v = Math.round(.4 + effLevel(nt) * 2.0 / (KEYMUL[K] > 1 ? 1.1 : 1)); v = Math.max(LVR[d][0], Math.min(LVR[d][1], v));
+    let v = Math.round(.4 + effLevel(nt) * 2.0) + (K === 6 ? 1 : K === 8 ? 2 : 0); v = Math.max(LVR[d][0], Math.min(LVR[d][1], v));
     if (d !== 'e') v = Math.max(v, prev + 1); lv[d] = Math.min(20, v); prev = lv[d];
     cnt[d] = nt.length + nt.filter(n => n.length > 2).length;
   });
