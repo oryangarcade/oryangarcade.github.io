@@ -168,7 +168,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
   <div class="cab" data-g="phone" style="--c:#c8ff3a"><div class="th"><span class="tag">파티 · 2~10명</span><img src="assets/phone.webp" alt="오량끄적폰 화면"></div><div class="bd"><h3>오량끄적폰</h3><p>문장 쓰고, 그리고, 맞히다 보면 완전 딴 그림이 되는 그림 전화 게임. 방 만들고 카톡에 링크만 뿌리면 끝.</p><div class="ch"><span>✏️ 그림</span><span>👥 실시간 멀티</span><span>🔓 로그인 필요 없음</span></div><button class="more" data-g="phone">ℹ️ 자세히 보기</button><a class="play" href="phone/">✏️ 방 만들러 가기</a><div class="join"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="joinB">코드로 입장</button></div></div></div>
   <div class="cab" data-g="survivor" style="--c:#ff7a3a"><div class="th"><span class="tag">액션 · 뱀서류</span><img src="assets/survivor.webp" alt="낙서 서바이벌 화면"></div><div class="bd"><h3>낙서 서바이벌</h3><p>공책 낙서들이 몰려온다. 피하고, 레벨업하고, 증강 골라서 끝까지 버텨라. 신 스킨·일일 도전·친구 협동까지.</p><div class="my" id="mySurv"></div><div class="ch"><span>⚔️ 생존</span><span>🃏 증강·진화</span><span>🏆 일일 랭킹</span></div><button class="more" data-g="survivor">ℹ️ 자세히 보기</button><a class="play" href="survivor/">⚔️ 플레이</a></div></div>
   <div class="cab" data-g="magum" style="--c:#ff3a6a"><div class="th"><span class="tag">방치형 RPG</span><img src="assets/magum.webp" alt="마검 키우기 화면"></div><div class="bd"><h3>마검 키우기</h3><p>떠다니는 마검이 알아서 사냥한다. 강화 도박, 동료, 장비 뽑기, 20월드 10000스테이지 끝의 천계까지.</p><div class="my" id="myMg"></div><div class="ch"><span>🗡️ 자동 사냥</span><span>🔨 강화 +30</span><span>💤 방치 보상</span></div><button class="more" data-g="magum">ℹ️ 자세히 보기</button><a class="play" href="magum/">🗡️ 플레이</a></div></div>
-  <div class="cab" data-g="yaja" style="--c:#d01818"><div class="th"><span class="tag">공포 · 1인칭 3D</span><img src="assets/yaja.webp" alt="오량고 야자 탈출 화면" loading="lazy"></div><div class="bd"><h3>오량고 야자 탈출</h3><p>야자 끝난 밤, 문이 전부 잠긴 학교. 열쇠 3개를 찾아 나가야 하는데… 복도 끝에서 맨발 소리가 들린다.</p><div class="ch"><span>🔦 손전등</span><span>🚪 사물함 숨기</span><span>🎧 이어폰 추천</span></div><button class="more" data-g="yaja">ℹ️ 자세히 보기</button><a class="play" href="yaja/">🔦 들어가기</a></div></div>
+  <div class="cab" data-g="yaja" style="--c:#d01818"><div class="th"><span class="tag">공포 · 1인칭 3D</span><img src="assets/yaja.webp" alt="오량고 야자 탈출 화면" loading="lazy"></div><div class="bd"><h3>오량고 야자 탈출</h3><p>야자 끝난 밤, 문이 전부 잠긴 학교. 열쇠 3개를 찾아 나가야 하는데… 복도 끝에서 맨발 소리가 들린다.</p><div class="ch"><span>🔦 손전등</span><span>🚪 사물함 숨기</span><span>🎧 이어폰 추천</span></div><button class="more" data-g="yaja">ℹ️ 자세히 보기</button><a class="play" href="yaja/">🔦 들어가기</a></div></div><div class="cab" data-g="beat" style="--c:#3affe0"><div class="th"><span class="tag">리듬 · 화살표 4키</span><img src="assets/beat.webp" alt="오량 비트 화면" loading="lazy"></div><div class="bd"><h3>오량 비트</h3><p>떨어지는 화살표를 박자에 맞춰 딱! 24곡 기본 수록, 내 노래(mp3)를 넣으면 채보가 자동으로 만들어진다.</p><div class="ch"><span>🎵 24곡</span><span>⬅️⬇️⬆️➡️ 4키</span><span>📱 폰 터치 OK</span></div><button class="more" data-g="beat">ℹ️ 자세히 보기</button><a class="play" href="beat/">🎵 플레이</a></div></div>
  </div>
 
  <h2>RANKING <b>랭킹</b></h2>
@@ -244,7 +244,7 @@ rank();initFB();
 /* ===== 통합 업적·레벨: 이 기기 기록 + 로그인하면 클라우드 기록까지 합쳐서 계산 ===== */
 const ACH=[
  ['first','🎮','첫 발걸음','아무 게임이나 하나 들어가 보기',10,c=>c.vis>=1],
- ['all','🌈','올라운더','오량 아케이드 게임 4개 다 해보기',40,c=>c.vis>=4],
+ ['all','🌈','올라운더','오량 아케이드 게임 5개 다 해보기',40,c=>c.vis>=5],
  ['ph1','✏️','끄적이','끄적폰 한 판 끝까지 하기',20,c=>c.ph>=1],
  ['ph10','🎨','낙서 장인','끄적폰 10판',50,c=>c.ph>=10],
  ['sv5','⚔️','생존자','낙서 서바이벌 5분 버티기',20,c=>c.svT>=300],
@@ -260,17 +260,20 @@ const ACH=[
  ['yn','🚪','정문 돌파','야자 탈출 보통 이상 성공',40,c=>c.yN||c.yH],
  ['yh','💀','공포 면역','야자 탈출 어려움 성공',80,c=>c.yH],
  ['yf','⏱️','스피드러너','야자 탈출 보통을 5분 안에',60,c=>c.yN&&c.yN<=300],
+ ['bt1','🎵','첫 비트','오량 비트 한 곡 클리어',15,c=>c.bt>=1],
+ ['bts','🌟','S랭크','오량 비트에서 S 이상 받기',40,c=>c.btS>=1],
+ ['btfc','💯','풀콤보','오량 비트 MISS 없이 클리어',50,c=>c.btFC],
  ['night','🌙','올빼미','밤 12시~4시에 접속',15,c=>c.night],
  ['reg','📅','단골손님','서로 다른 7일 동안 접속',30,c=>c.days>=7]];
 const TITLES=[[1,'뉴비'],[3,'단골'],[5,'오락실 고수'],[7,'고인물'],[9,'오량 레전드']];
 const ACC={cloud:null,ya:null};
 function lj(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
-function achCtx(){const a=lj('oa-ach')||{},ph=lj('oa-phone')||{},ya=lj('oa-yaja')||{},mgL=lj('magum1')||{},d=ACC.cloud||{},mgC=d.mg||{},yr=ACC.ya||{};
- const vis=Object.keys(a.vis||{}).filter(k=>['vph','vs','vm','vy'].includes(k)).length;
+function achCtx(){const a=lj('oa-ach')||{},ph=lj('oa-phone')||{},bt=lj('oa-beat')||{},ya=lj('oa-yaja')||{},mgL=lj('magum1')||{},d=ACC.cloud||{},mgC=d.mg||{},yr=ACC.ya||{};
+ const vis=Object.keys(a.vis||{}).filter(k=>['vph','vs','vm','vy','vb'].includes(k)).length;
  const sb=d.best||{};
  const mn=(...v)=>{v=v.filter(x=>+x>0);return v.length?Math.min(...v):0};
  return {vis,ph:ph.games|0,svT:+sb.t||0,svG:+d.games||0,mg:Math.max(mgL.best||0,mgL.max||0,mgC.best||0,mgC.max||0),re:Math.max(mgL.re|0,mgC.re|0),enh:Math.max(mgL.enh|0,mgC.enh|0),won:!!(mgL.won||mgC.won),
-  ya:(ya.esc|0)+((yr.e||yr.n||yr.h)?1:0),yN:mn(ya.n,yr.n),yH:mn(ya.h,yr.h),night:!!a.night,days:(a.days||[]).length}}
+  ya:(ya.esc|0)+((yr.e||yr.n||yr.h)?1:0),yN:mn(ya.n,yr.n),yH:mn(ya.h,yr.h),night:!!a.night,bt:bt.plays|0,btS:bt.s|0,btFC:!!bt.fc,days:(a.days||[]).length}}
 function achCalc(){const c=achCtx();let xp=0,n=0;const got=ACH.map(b=>{const ok=!!b[5](c);if(ok){xp+=b[4];n++}return ok});const lv=1+Math.floor(Math.sqrt(xp/15));const cur=15*(lv-1)*(lv-1),nxt=15*lv*lv;let tt='뉴비';TITLES.forEach(t=>{if(lv>=t[0])tt=t[1]});return {xp,lv,tt,got,n,cur,nxt}}
 function achRender(){const r=achCalc();document.getElementById('achLv').textContent='Lv.'+r.lv;const pl=document.getElementById('plv');if(pl)pl.textContent='Lv.'+r.lv+' '+r.tt+' · 업적 '+r.n+'/'+ACH.length;return r}
 function achOpen(){const r=achRender();document.getElementById('aLv').textContent=r.lv;document.getElementById('aTt').firstChild.textContent=r.tt;document.getElementById('aXp').textContent=r.xp+' XP · 다음 레벨까지 '+(r.nxt-r.xp)+' XP';
@@ -298,6 +301,10 @@ const GD={
   desc:'야자가 끝났는데 학교 문이 전부 잠겼다. 손전등 하나 들고 어두운 복도와 교실을 뒤져 열쇠 3개를 찾아 비상구로 나가야 한다. 근데 이 학교, 우리만 있는 게 아니다. 그건 소리를 듣고 온다.',
   feat:['실시간 손전등 그림자와 3D 학교 (복도·교실·사물함·칠판)','뛰면 들킨다: 앉아서 살금살금, 사물함에 숨기','스태미나·손전등 배터리 관리, 건전지 줍기','쪽지 4개로 밝혀지는 학교 이야기 + 열쇠 위치 힌트','가본 곳만 밝혀지는 지도, 매판 바뀌는 열쇠 위치'],
   info:[['인원','1인'],['로그인','필요 없음'],['기기','PC 추천 (폰도 가능, 화질 옵션)'],['조작','WASD 이동 · 마우스 시점 · Shift 달리기 · C 앉기 · F 손전등 · E 숨기 · M 지도']]},
+ beat:{name:'오량 비트',tag:'리듬 · 화살표 4키',color:'#3affe0',img:'assets/beat.webp',by:'오량인',url:'beat/',btn:'🎵 플레이',
+  desc:'펌프처럼 위에서 떨어지는 화살표를 박자에 맞춰 누르는 리듬 게임. 곡마다 쉬움·보통·어려움 채보가 있고, 내 폰이나 PC에 있는 노래를 넣으면 박자를 분석해서 채보를 자동으로 만들어 준다.',
+  feat:['기본 수록곡 24곡 (쉬움·보통·어려움)','내 노래 넣기: mp3 고르면 채보 자동 생성 (파일은 업로드 안 됨)','PERFECT·GREAT·GOOD 판정, 콤보, SS~D 등급','곡·난이도별 최고 기록 저장','노트 속도·싱크 조절'],
+  info:[['인원','1인'],['로그인','필요 없음'],['기기','PC·폰 모두 (폰은 화면 4칸 터치)'],['조작','← ↓ ↑ → 또는 D F J K · ESC 일시정지']]},
  magum:{name:'마검 키우기',tag:'방치형 RPG',color:'#ff3a6a',img:'assets/magum.webp',by:'오량인',url:'magum/',btn:'🗡️ 플레이',
   desc:'떠다니는 마검이 알아서 사냥하는 방치형 RPG. 창을 꺼놔도 그동안 사냥한 만큼 보상이 쌓인다. 강화로 마검을 키우되, 높이 갈수록 검이 깨질 확률도 올라간다.',
   feat:['강화 +30까지, 실패 시 일정 확률로 파괴','동료(펫)·장비 뽑기·대장간','퀘스트와 업적','20개 월드 10000스테이지, 마지막은 천계의 최종 보스','꺼놔도 쌓이는 방치 보상, 전투력 랭킹'],

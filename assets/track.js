@@ -2,7 +2,7 @@
 (function () {
   try {
     var P = location.pathname.replace(/index\.html$/, '');
-    var page = P === '/' ? 'vp' : P.indexOf('/phone') === 0 ? 'vph' : P.indexOf('/survivor') === 0 ? 'vs' : P.indexOf('/magum') === 0 ? 'vm' : P.indexOf('/yaja') === 0 ? 'vy' : null;
+    var page = P === '/' ? 'vp' : P.indexOf('/phone') === 0 ? 'vph' : P.indexOf('/survivor') === 0 ? 'vs' : P.indexOf('/magum') === 0 ? 'vm' : P.indexOf('/yaja') === 0 ? 'vy' : P.indexOf('/beat') === 0 ? 'vb' : null;
     if (!page) return;
     var kst = new Date(Date.now() + 9 * 3600e3);
     var day = String(kst.getUTCFullYear() * 10000 + (kst.getUTCMonth() + 1) * 100 + kst.getUTCDate());
@@ -18,6 +18,7 @@
     if (hr < 4) A.night = 1;
     localStorage.setItem('oa-ach', JSON.stringify(A));
 
+    if (page === 'vb') return; // 통계 규칙에 아직 없음
     // 방문 통계: 하루에 페이지당 한 번만 셈 (새로고침 폭탄 방지)
     var seenKey = 'oa-st-' + day;
     var seen = {};
