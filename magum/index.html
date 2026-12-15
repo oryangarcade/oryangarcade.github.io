@@ -110,6 +110,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0912;color:#f2ecff;
 .sect small{font-family:'Noto Sans KR';font-size:11px;opacity:.6;margin-left:6px}
 .qbar{height:7px;border-radius:7px;background:#17132a;overflow:hidden;margin:5px 0 3px}
 .qbar i{display:block;height:100%;background:linear-gradient(90deg,#7affc0,#5ab4ff)}
+.ur.q-ready{background:linear-gradient(90deg,#4a3a10,#2e2448);border-color:#ffd36a;box-shadow:0 0 12px rgba(255,211,106,.35)}
+.ur.q-ready .tx b{color:#ffe08a}.ur.q-ready .qbar i{background:linear-gradient(90deg,#ffd36a,#ffb02e)}
+.ur.q-ready .bb{animation:qpulse 1.2s ease-in-out infinite}
+@keyframes qpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.qall:disabled{opacity:.45;filter:saturate(.3)}
+.qall:not(:disabled){box-shadow:0 0 16px rgba(255,211,106,.5)}
+.ur.q-done{opacity:.45;background:#1d1834;border-color:#2a2448}.ur.q-done .qbar i{background:#5a5a72}
 .rk{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:#272044;margin-bottom:5px;border:1px solid #352d5c}
 .rk.me{border-color:#5ab4ff;background:#1e2c56}
 .rn{width:28px;text-align:center;font-weight:900;font-size:16px}
@@ -140,5 +147,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0912;color:#f2ecff;
 <div id="ban"></div>
 <div id="ov"></div>
 <div id="toast"></div>
-<script src="game.js"></script>
+<script src="game.js?v=20261215a"></script>
 </body></html>
