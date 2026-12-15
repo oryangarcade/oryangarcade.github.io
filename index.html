@@ -152,7 +152,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
  </div>
 
  <h2>RANKING <b>랭킹</b></h2>
- <div class="rb" id="rb" style="--c:#ff3a6a"><div class="tabs"><button class="on" data-r="mg">🗡️ 마검 키우기</button><button data-r="sv">⚔️ 서바이벌 오늘의 도전</button></div><div class="rl" id="rl"></div></div>
+ <div class="rb" id="rb" style="--c:#ff3a6a"><div class="tabs"><button class="on" data-r="mg">🗡️ 마검 키우기</button><button data-r="sv">⚔️ 서바이벌 오늘의 도전</button><button data-r="ya">👻 야자 탈출</button></div><div class="rl" id="rl"></div></div>
 
  <footer>오량 아케이드 · oryangarcade.github.io<br>기록은 구글 계정에 저장되고, 각 게임에서 정한 닉네임으로 랭킹에 올라가요.</footer>
 </div>
@@ -203,8 +203,8 @@ async function onUser(u){FB.user=u||null;$('admBtn').hidden=!(u&&u.emailVerified
   if(d.games)chip('🎮 서바이벌 '+d.games+'판')}
  rank()}
 /* ---- ranking ---- */
-let RT='mg';
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{RT=b.dataset.r;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('rb').style.setProperty('--c',RT==='mg'?'#ff3a6a':'#ff7a3a');rank()});
+let RT='mg',YD='n';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{RT=b.dataset.r;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('rb').style.setProperty('--c',RT==='mg'?'#ff3a6a':RT==='ya'?'#d01818':'#ff7a3a');rank()});
 function msg(t){const l=$('rl');l.innerHTML='';const d=document.createElement('div');d.className='empty';d.innerHTML=t;l.appendChild(d)}
 function row(i,name,sub,val,me){const r=document.createElement('div');r.className='row'+(me?' me':'');const n=document.createElement('div');n.className='n';n.textContent=i===1?'🥇':i===2?'🥈':i===3?'🥉':i;const x=document.createElement('div');x.className='x';const b=document.createElement('b');b.textContent=name;const s=document.createElement('span');s.textContent=sub;x.append(b,s);const v=document.createElement('div');v.className='v';v.textContent=val;r.append(n,x,v);return r}
 const dKey=()=>{const d=new Date(Date.now()+9*3600e3);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
@@ -212,6 +212,7 @@ const dOk=v=>v&&+v.t>=0&&+v.t<=3000&&+v.k>=0&&+v.k<=(+v.t)*60+1000;
 function rank(){if(FB.err){msg('랭킹을 불러오지 못했어');return}if(!FB.ready){msg('불러오는 중…');return}if(!FB.user){msg('랭킹은 로그인하면 볼 수 있어.<br><br>');const b=document.createElement('button');b.className='btn';b.textContent='G 구글 로그인';b.onclick=login;$('rl').firstChild.appendChild(b);return}
  msg('불러오는 중…');const me=FB.user.uid,l=$('rl');
  if(RT==='mg'){FB.db.collection('mgrank').orderBy('best','desc').limit(20).get().then(qs=>{l.innerHTML='';let i=0;qs.forEach(d=>{const v=d.data();i++;l.appendChild(row(i,String(v.nick||'마검사').slice(0,10),'환생 '+(v.re|0)+' · +'+(v.enh|0)+' 마검 · 전투력 '+fmt(v.pw||0),'STAGE '+(v.best|0),d.id===me))});if(!i)msg('아직 아무도 없어. 마검 키우기 1등 먹자!')}).catch(e=>msg('마검 랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')'))}
+ else if(RT==='ya'){const nm={e:'쉬움',n:'보통',h:'어려움'};FB.db.collection('yarank').orderBy(YD,'asc').limit(20).get().then(qs=>{l.innerHTML='';const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;justify-content:center;margin:0 0 10px';['e','n','h'].forEach(k=>{const b=document.createElement('button');b.className='btn'+(k===YD?' on':'');b.style.cssText='padding:5px 12px;font-size:12px';b.textContent=nm[k];b.onclick=()=>{YD=k;rank()};bar.appendChild(b)});l.appendChild(bar);let i=0;qs.forEach(d=>{const v=d.data(),t=+v[YD];if(!(t>=20))return;i++;l.appendChild(row(i,String(v.nick||'?').slice(0,12),nm[YD]+' 탈출','⏱ '+mmss(t),d.id===me))});if(!i){const e=document.createElement('div');e.className='empty';e.innerHTML='아직 '+nm[YD]+' 탈출한 사람이 없어.<br>오량고 야자 탈출 1등 먹자!';l.appendChild(e)}}).catch(e=>msg('야자 탈출 랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')'))}
  else{const k=String(dKey());FB.db.collection('daily').doc(k).collection('runs').orderBy('t','desc').limit(30).get().then(qs=>{l.innerHTML='';let i=0;qs.forEach(d=>{const v=d.data();if(!dOk(v)||i>=20)return;i++;l.appendChild(row(i,String(v.n||'?').slice(0,12),(v.k|0)+'처치','⏱ '+mmss(v.t),d.id===me))});if(!i)msg('오늘 아직 아무도 도전 안 했어.<br>서바이벌 메뉴에서 일일 도전 ㄱㄱ')}).catch(e=>msg('서바이벌 랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')'))}}
 rank();initFB();
 })();

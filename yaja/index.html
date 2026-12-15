@@ -42,6 +42,8 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#ddd;font
 .scr button:hover{background:#5a0c0c}
 .scr .q{margin-top:14px;font-size:13px;color:#888}
 .scr .q button{margin:0 3px;padding:6px 14px;font-size:13px;letter-spacing:0;background:#1a1a1a;border-color:#444}
+.pz{margin-top:18px;display:flex;flex-direction:column;gap:12px;font-size:14px;color:#aaa}.pz label{display:flex;align-items:center;gap:10px;justify-content:space-between;min-width:280px}.pz input{width:160px;accent-color:#a33}
+.pzb{display:flex;gap:8px;margin-top:10px}.pzb button{margin-top:0;padding:9px 16px;font-size:13px;letter-spacing:0;background:#1a1a1a;border-color:#444}
 .scr .q button.on{background:#4a1010;border-color:#a33;color:#fff}
 #over,#win{display:none}
 #over h1{color:#d01010}
@@ -58,17 +60,25 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#ddd;font
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="hideOv"></div>
 <div id="load">LOADING…</div>
 <div id="hud"><div class="row" id="keys">🔑 0 / 3</div><div class="row">🔦 <div class="bar" id="btb"><i></i></div></div><div class="row">🏃 <div class="bar" id="stb"><i></i></div></div><div class="row" id="notesN" style="opacity:.7">📄 0 / 4</div><div class="row" id="crS" style="display:none;color:#9cf">🧎 앉는 중 · 발소리 거의 안 남</div></div>
-<canvas id="mini" width="170" height="170"></canvas><div id="bigmap"><canvas id="bm"></canvas><div class="lg">🟥 나 · 🟩 비상구 · 🟨 열쇠 · ⬜ 쪽지 · 🔋 건전지 · 가본 곳만 보여 · <b>M</b> / 탭해서 닫기</div></div><div id="prompt"></div><div id="msg"></div><div id="note"></div>
+<canvas id="mini" width="170" height="170"></canvas><div id="bigmap"><canvas id="bm"></canvas><div class="lg">🟥 나 · 🟩 비상구 · 🟨 열쇠 · ⬜ 쪽지 · 🔋 건전지 · 가본 곳만 보여 · <b>M</b> / 탭해서 닫기</div></div><div class="scr" id="pause" style="display:none;background:rgba(0,0,0,.82)"><h1 style="color:#ccc;animation:none;font-size:40px">일시정지</h1>
+<div class="pz"><label>마우스 감도 <input type="range" id="sens" min="0.3" max="2.5" step="0.05"></label><label>소리 크기 <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+<div class="q">화질 <button data-q="0">낮음</button><button data-q="1">높음</button></div></div>
+<button id="resume">계속하기</button><div class="pzb"><button id="restart">처음부터</button><button id="toLobby">오량 아케이드로 나가기</button></div></div>
+<div class="mb" id="pauseB" style="right:174px;top:14px;width:44px;height:44px;font-size:16px;display:none">⏸</div>
+<div id="prompt"></div><div id="msg"></div><div id="note"></div>
 <div id="mob"><div id="joy"><i></i></div><div class="mb" id="runB">달리기</div><div class="mb" id="lightB">🔦</div><div class="mb" id="hideB">숨기</div><div class="mb" id="crouchB">앉기</div><div class="mb" id="mapB">🗺</div></div>
 <div class="scr" id="title"><h1>오량고 야자 탈출</h1>
-<p>야자가 끝났는데 학교 문이 전부 잠겼다.<br>교실 어딘가에 흩어진 <b style="color:#d8c060">열쇠 3개</b>를 찾아 <b style="color:#60d080">초록 비상구</b>로 나가.<br><br>…근데 이 학교, 우리만 있는 게 아닌 것 같다.</p>
-<div class="ctl" id="ctlPC"><b>WASD</b> 이동 · <b>마우스</b> 둘러보기 · <b>Shift</b> 달리기 · <b>C</b> 앉기 · <b>F</b> 손전등 · <b>E</b> 사물함에 숨기 · <b>M</b> 지도<br>뛰면 소리가 난다. 앉으면 발소리가 거의 안 난다. 끝까지 뛰면 숨이 차서 헐떡인다.</div>
+<p>야자가 끝났는데 학교 문이 전부 잠겼다.<br>교실 어딘가에 흩어진 <b style="color:#d8c060">열쇠 <span id="nkT">3</span>개</b>를 찾아 <b style="color:#60d080">초록 비상구</b>로 나가.<br><br>…근데 이 학교, 우리만 있는 게 아닌 것 같다.</p>
+<div class="ctl" id="ctlPC"><b>WASD</b> 이동 · <b>마우스</b> 둘러보기 · <b>Shift</b> 달리기 · <b>C</b> 앉기 · <b>F</b> 손전등 · <b>E</b> 사물함에 숨기 · <b>M</b> 지도 · <b>Esc</b> 일시정지<br>뛰면 소리가 난다. 앉으면 발소리가 거의 안 난다. 끝까지 뛰면 숨이 차서 헐떡인다.</div>
 <div class="ctl" id="ctlM" style="display:none">왼쪽 조이스틱 이동 · 오른쪽 드래그로 둘러보기<br>[앉기]로 살금살금 · 사물함 앞에서 [숨기] · 🗺 지도</div>
+<div class="q" id="dsel">난이도 <button data-d="e">쉬움</button><button data-d="n">보통</button><button data-d="h">어려움</button></div>
+<div class="q" id="dinfo" style="margin-top:6px;font-size:12px;color:#777"></div>
 <div class="q">화질 <button data-q="0">낮음</button><button data-q="1">높음</button></div>
+<p id="rkTitle" style="color:#b9a560;font-size:12px"></p>
 <p style="color:#a44;font-size:13px">🎧 이어폰 끼고, 불 끄고 하는 거 추천</p>
 <button id="go">들어가기</button></div>
 <div class="scr" id="over"><h1>잡혔다</h1><p id="overT"></p><button id="re1">다시 하기</button></div>
-<div class="scr" id="win"><h1>탈출 성공</h1><p id="winT"></p><button id="re2">다시 하기</button></div>
+<div class="scr" id="win"><h1>탈출 성공</h1><p id="winT"></p><p id="winRank" style="color:#e8c860"></p><button id="re2">다시 하기</button></div>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -82,9 +92,16 @@ const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 if(touch){$('ctlPC').style.display='none';$('ctlM').style.display='block'}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const CS=2,WH=3; // 한 칸 2m, 천장 3m
+const DIFFS={e:{nm:'쉬움',nk:3,chase:2.25,hunt:1.6,wander:1,sight:.8,hear:.75,bat:.3,freeze:1.6,ev:[35,45],info:'귀신이 느리고 잘 못 알아채. 공포게임 처음이면 이거'},
+ n:{nm:'보통',nk:3,chase:2.65,hunt:1.9,wander:1.1,sight:1,hear:1,bat:.42,freeze:1.1,ev:[25,35],info:'적당히 무서운 기본 난이도'},
+ h:{nm:'어려움',nk:4,chase:3.05,hunt:2.25,wander:1.3,sight:1.15,hear:1.25,bat:.55,freeze:.7,ev:[15,25],info:'열쇠 4개 · 귀신이 빠르고 예민해 · 배터리도 빨리 닳아'}};
+let SENS=+(localStorage.getItem('oy-sens')||1),VOL=+(localStorage.getItem('oy-vol')||.9);
+let DF=(()=>{try{return localStorage.getItem('oy-d')||'n'}catch(e){return 'n'}})();if(!DIFFS[DF])DF='n';const D=()=>DIFFS[DF];
+function setD(d){DF=d;try{localStorage.setItem('oy-d',d)}catch(e){}document.querySelectorAll('#dsel button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));$('dinfo').textContent=D().info;const t=$('nkT');if(t)t.textContent=D().nk}
+document.querySelectorAll('#dsel button').forEach(b=>b.onclick=()=>setD(b.dataset.d));setD(DF);
 let Q=+(localStorage.getItem('oy-q')??(touch?0:1));
-function setQ(q){Q=q;try{localStorage.setItem('oy-q',q)}catch(e){}document.querySelectorAll('.q button').forEach(b=>b.classList.toggle('on',+b.dataset.q===Q));applyQ()}
-document.querySelectorAll('.q button').forEach(b=>b.onclick=()=>setQ(+b.dataset.q));
+function setQ(q){Q=q;try{localStorage.setItem('oy-q',q)}catch(e){}document.querySelectorAll('.q button[data-q]').forEach(b=>b.classList.toggle('on',+b.dataset.q===Q));applyQ()}
+document.querySelectorAll('.q button[data-q]').forEach(b=>b.onclick=()=>setQ(+b.dataset.q));
 
 /* ================= 텍스처 (절차 생성 + 노멀맵) ================= */
 function cvs(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true});return c}
@@ -172,7 +189,7 @@ function genMap(){
   tex2[idx(exitC.x,exitC.y)]=3;
   const roomCells=[],allCells=[];
   for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){if(map[idx(x,y)]||dist[idx(x,y)]<0)continue;allCells.push([x,y]);const inRoom=!HR.some(r=>y===r||y===r+1)&&!(x<=3||x>=45);if(inRoom&&dist[idx(x,y)]>10)roomCells.push([x,y])}
-  keys=[];for(let k=0;k<3;k++){let bc=null,bs=-1;for(const c of roomCells){let m=dist[idx(c[0],c[1])]*.3;for(const q of keys)m=Math.min(m,Math.hypot(c[0]+.5-q.x,c[1]+.5-q.y));if(Math.hypot(c[0]-exitC.fx,c[1]-exitC.fy)<6)m*=.3;m+=Math.random()*4;if(m>bs){bs=m;bc=c}}keys.push({x:bc[0]+.5,y:bc[1]+.5,got:false})}
+  keys=[];for(let k=0;k<D().nk;k++){let bc=null,bs=-1;for(const c of roomCells){let m=dist[idx(c[0],c[1])]*.3;for(const q of keys)m=Math.min(m,Math.hypot(c[0]+.5-q.x,c[1]+.5-q.y));if(Math.hypot(c[0]-exitC.fx,c[1]-exitC.fy)<6)m*=.3;m+=Math.random()*4;if(m>bs){bs=m;bc=c}}keys.push({x:bc[0]+.5,y:bc[1]+.5,got:false})}
   items=[];const pick=()=>{for(let g=0;g<200;g++){const c=allCells[(Math.random()*allCells.length)|0];if(dist[idx(c[0],c[1])]>5&&!items.some(i=>Math.hypot(i.x-c[0],i.y-c[1])<4))return c}return allCells[0]};
   for(let k=0;k<5;k++){const c=pick();items.push({k:'bat',x:c[0]+.5,y:c[1]+.5})}
   const NOTES=['3학년 2반 걔, 야자 끝나고 안 나왔대.\n경비 아저씨는 그날 학교에 아무도 없었다는데.','복도에서 맨발 소리 들리면 절대 뛰지 마.\n걔는 뛰는 소리 좋아해. 웅크리고 기어가면 몰라.','사물함에 들어가 있으면 그냥 지나간대.\n근데 숨는 거 보이면… 문 열어.','정문 열쇠 세 개로 나눠서 교실에 숨겨놨어.\n가까이 가면 딸랑거리는 소리가 나.'];
@@ -319,14 +336,14 @@ function reset(){
   for(const [a,dx,dy] of [[0,1,0],[Math.PI/2,0,1]])if(!solid(start.x+dx,start.y+dy)){P.a=a;break}
   const dist=bfs(2,2);let bc=null,bd=-1;for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const v=dist[idx(x,y)];if(v>bd&&Math.hypot(x-exitC.fx,y-exitC.fy)>4){bd=v;bc=[x,y]}}
   Mo={x:bc[0]+.5,y:bc[1]+.5,rx:bc[0]+.5,ry:bc[1]+.5,snapT:0,frame:0,active:false,mode:'wander',path:[],pathT:0,lastSeen:null,lostT:0,stepT:0,farT:0,tgt:null,freezeT:0,sawHide:false,wailT:4};
-  seen=new Uint8Array(N*N);mapOpen=false;$('bigmap').style.display='none';S={t:0,state:'play',dip:0,dipT:0,dipD:0,dipA:0,shake:0,dread:0,evT:rnd(25,35),deadT:0,fake:null,nearT:0};
+  seen=new Uint8Array(N*N);mapOpen=false;$('bigmap').style.display='none';S={t:0,state:'play',dip:0,dipT:0,dipD:0,dipA:0,shake:0,dread:0,evT:rnd(D().ev[0],D().ev[1]),deadT:0,fake:null,nearT:0};
 }
 
 /* ================= 사운드 ================= */
 let AC=null,master,droneG,heartT=0,NB=null,bgmG=null,bgmBuf=null,bgmSrc=null;
 function startBgm(){if(!AC||!bgmBuf||bgmSrc)return;bgmSrc=AC.createBufferSource();bgmSrc.buffer=bgmBuf;bgmSrc.loop=true;bgmSrc.connect(bgmG);bgmSrc.start();bgmG.gain.cancelScheduledValues(AC.currentTime);bgmG.gain.setValueAtTime(0,AC.currentTime);bgmG.gain.linearRampToValueAtTime(.42,AC.currentTime+4)}
 function bgmTo(v,sec){if(!bgmG)return;const n=AC.currentTime;bgmG.gain.cancelScheduledValues(n);bgmG.gain.setValueAtTime(bgmG.gain.value,n);bgmG.gain.linearRampToValueAtTime(v,n+sec)}
-function initAudio(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
+function initAudio(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=VOL;master.connect(AC.destination);
   bgmG=AC.createGain();bgmG.gain.value=0;bgmG.connect(master);fetch('bgm.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(buf=>{bgmBuf=buf;if(S&&S.state==='play')startBgm()}).catch(()=>{});
   droneG=AC.createGain();droneG.gain.value=.05;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;droneG.connect(lp);lp.connect(master);
   for(const f of [55,58.3,82.4]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.start();o.connect(droneG)}
@@ -406,10 +423,24 @@ function drawMap(c,big){const g=c.getContext('2d');let W2,cs,ox,oy;
   const px=ox+P.x*cs,py=oy+P.y*cs,s=Math.max(5,cs*.7);g.save();g.translate(px,py);g.rotate(P.a);g.fillStyle='#ff3b3b';g.beginPath();g.moveTo(s,0);g.lineTo(-s*.6,s*.55);g.lineTo(-s*.3,0);g.lineTo(-s*.6,-s*.55);g.closePath();g.fill();g.restore();
   if(!big)g.restore()}
 
+
+/* ================= 일시정지 ================= */
+let paused=false,noPause=false;
+function pause(){if(!S||S.state!=='play'||paused)return;paused=true;$('pause').style.display='flex';$('sens').value=SENS;$('vol').value=VOL;if(AC&&AC.suspend)AC.suspend();if(document.pointerLockElement){noPause=true;document.exitPointerLock()}}
+function resume(){if(!paused)return;paused=false;$('pause').style.display='none';if(AC&&AC.resume)AC.resume();last=performance.now();if(!touch&&$('gl').requestPointerLock)$('gl').requestPointerLock()}
+document.addEventListener('pointerlockchange',()=>{if(noPause){noPause=false;return}if(!document.pointerLockElement&&S&&S.state==='play'&&!paused&&!mapOpen)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('keydown',e=>{if(e.code==='KeyP'||(e.code==='Escape'&&!document.pointerLockElement&&S&&S.state==='play')){if(mapOpen&&e.code==='Escape'){toggleMap();return}paused?resume():pause()}});
+$('resume').onclick=resume;$('pauseB').addEventListener('click',pause);$('pauseB').addEventListener('touchstart',e=>{e.stopPropagation();pause()},{passive:true});
+$('sens').oninput=e=>{SENS=+e.target.value;try{localStorage.setItem('oy-sens',SENS)}catch(x){}};
+$('vol').oninput=e=>{VOL=+e.target.value;try{localStorage.setItem('oy-vol',VOL)}catch(x){}if(master)master.gain.value=VOL};
+$('restart').onclick=()=>{paused=false;$('pause').style.display='none';if(AC&&AC.resume)AC.resume();begin()};
+$('toLobby').onclick=()=>{location.href='../'};
+
 /* ================= 업데이트 ================= */
 function update(dt){
   S.t+=dt;
-  const ldx=mouseDX*.0022+lookDX*.006,ldy=mouseDY*.0022+lookDY*.005;mouseDX=mouseDY=lookDX=lookDY=0;
+  const ldx=(mouseDX*.0022+lookDX*.006)*SENS,ldy=(mouseDY*.0022+lookDY*.005)*SENS;mouseDX=mouseDY=lookDX=lookDY=0;
   if(!P.hid){P.a+=ldx;if(K.ArrowLeft)P.a-=2.4*dt;if(K.ArrowRight)P.a+=2.4*dt;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-ldy))}
   else{P.a=Math.max(P.ha-.6,Math.min(P.ha+.6,P.a+ldx*.7));P.pitch=Math.max(-.25,Math.min(.25,P.pitch-ldy*.5))}
   let fw=0,st=0;if(!P.hid){if(K.KeyW||K.ArrowUp)fw+=1;if(K.KeyS||K.ArrowDown)fw-=1;if(K.KeyD)st+=1;if(K.KeyA)st-=1;if(touch){fw+=-joy.y;st+=joy.x}}
@@ -424,17 +455,17 @@ function update(dt){
   if(mag>.05){const ca=Math.cos(P.a),sa=Math.sin(P.a);let vx=(ca*fw-sa*st),vy=(sa*fw+ca*st);const l=Math.hypot(vx,vy);vx=vx/l*sp*mag;vy=vy/l*sp*mag;
     const r=.17;if(!solid(P.x+vx+Math.sign(vx)*r,P.y)&&!deskHit(P.x+vx,P.y))P.x+=vx;if(!solid(P.x,P.y+vy+Math.sign(vy)*r)&&!deskHit(P.x,P.y+vy))P.y+=vy;
     P.bob+=dt*(P.run?12:P.crouch?5:8)*mag;P.stepT-=dt*mag;if(P.stepT<=0){if(!P.crouch)sfx.step(P.run);else burst({f:500,q:1,dur:.04,vol:.025});P.stepT=P.run?.3:P.crouch?.7:.5}}
-  if(P.light){P.bat=Math.max(0,P.bat-dt*.42);if(P.bat<=0){P.light=false;say('손전등 배터리가 다 됐다…')}}else P.bat=Math.min(100,P.bat+dt*.05);
+  if(P.light){P.bat=Math.max(0,P.bat-dt*D().bat);if(P.bat<=0){P.light=false;say('손전등 배터리가 다 됐다…')}}else P.bat=Math.min(100,P.bat+dt*.05);
   const low=P.bat<25,chaseNear=Mo.active&&Mo.mode==='chase'&&Math.hypot(Mo.x-P.x,Mo.y-P.y)<6;
   if(S.dipT<=0&&P.light&&Math.random()<(chaseNear?.012:low?.005:.0012)){S.dipD=rnd(.35,.8);S.dipT=S.dipD;S.dipA=low?.6:.4}
   if(S.dipT>0){S.dipT-=dt;const k=1-S.dipT/S.dipD;S.dip=Math.sin(k*Math.PI)*S.dipA}else S.dip=0;
-  for(const k of keys){if(!k.got&&Math.hypot(k.x-P.x,k.y-P.y)<.45){k.got=true;P.keys++;sfx.key();$('keys').textContent='🔑 '+P.keys+' / 3';
-    say(P.keys<3?'열쇠를 주웠다 ('+P.keys+'/3)':'열쇠 3개 다 모았다. 초록 비상구로!');
+  for(const k of keys){if(!k.got&&Math.hypot(k.x-P.x,k.y-P.y)<.45){k.got=true;P.keys++;sfx.key();$('keys').textContent='🔑 '+P.keys+' / '+D().nk;
+    say(P.keys<D().nk?'열쇠를 주웠다 ('+P.keys+'/'+D().nk+')':'열쇠 '+D().nk+'개 다 모았다. 초록 비상구로!');
     if(!Mo.active)activateMonster();if(Mo.active){Mo.lastSeen={x:P.x,y:P.y};if(Mo.mode!=='chase')Mo.mode='hunt'}}}
   for(const it of items){if(it.got||Math.hypot(it.x-P.x,it.y-P.y)>.45)continue;it.got=true;
     if(it.k==='bat'){P.bat=Math.min(100,P.bat+45);sfx.pick();say('건전지를 주웠다. 🔦 충전',2.2)}else{P.notes++;sfx.paper();showNote(it);{const k=keys.filter(k=>!k.got&&!k.marked).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(k){k.marked=true;setTimeout(()=>say('쪽지 뒤에 열쇠 위치가 그려져 있다! 🗺 지도 확인 (M)',4),800)}}$('notesN').textContent='📄 '+P.notes+' / 4'}}
-  {const ed=Math.hypot(exitC.fx+.5-P.x,exitC.fy+.5-P.y);if(ed<1.05){if(P.keys===3){win();return}if(!S.lockT||S.t-S.lockT>4){S.lockT=S.t;burst({f:300,q:2,dur:.15,vol:.25,type:'lowpass'});burst({f:900,q:6,dur:.08,vol:.15,delay:.12});say('🔒 비상구가 잠겨 있다. 열쇠가 더 필요해 ('+P.keys+'/3)',3)}}}
-  S.evT-=dt;if(S.evT<=0){S.evT=rnd(20,36);if(!Mo.active)activateMonster();else{const r=Math.random();if(r<.25)sfx.bell();else if(r<.45)sfx.slam();else if(r<.62)sfx.whisper(rnd(-1,1));else if(r<.78)sfx.giggle(rnd(-1,1));else if(Mo.mode!=='chase')fakeSight()}}
+  {const ed=Math.hypot(exitC.fx+.5-P.x,exitC.fy+.5-P.y);if(ed<1.05){if(P.keys>=D().nk){win();return}if(!S.lockT||S.t-S.lockT>4){S.lockT=S.t;burst({f:300,q:2,dur:.15,vol:.25,type:'lowpass'});burst({f:900,q:6,dur:.08,vol:.15,delay:.12});say('🔒 비상구가 잠겨 있다. 열쇠가 더 필요해 ('+P.keys+'/'+D().nk+')',3)}}}
+  S.evT-=dt;if(S.evT<=0){S.evT=rnd(D().ev[0]-5,D().ev[1]);if(!Mo.active)activateMonster();else{const r=Math.random();if(r<.25)sfx.bell();else if(r<.45)sfx.slam();else if(r<.62)sfx.whisper(rnd(-1,1));else if(r<.78)sfx.giggle(rnd(-1,1));else if(Mo.mode!=='chase')fakeSight()}}
   if(S.fake){S.fake.t-=dt;if(S.fake.t<=0||Math.hypot(S.fake.x-P.x,S.fake.y-P.y)<5){if(S.fake.t>0)sfx.whisper(0);S.fake=null}}
   reveal();S.mT=(S.mT||0)+dt;if(S.mT>.1){S.mT=0;drawMap($('mini'),false);if(mapOpen)drawMap($('bm'),true)}
   S.kcT=(S.kcT||0)-dt;if(S.kcT<=0){let bk=null,bd=99;for(const k of keys)if(!k.got){const d=Math.hypot(k.x-P.x,k.y-P.y);if(d<bd){bd=d;bk=k}}
@@ -453,9 +484,9 @@ function randFloor(){for(;;){const x=1+Math.floor(Math.random()*(N-2)),y=1+Math.
 function updMonster(dt){
   const M=Mo;if(!M.active)return;
   const dx=P.x-M.x,dy=P.y-M.y,d=Math.hypot(dx,dy);
-  const sight=P.light?(P.crouch?6.5:8):(P.crouch?2:3),seeing=!P.hid&&d<sight&&los(M.x,M.y,P.x,P.y);
-  const heard=!P.hid&&((P.run&&d<7)||(P.tired&&d<3.5)||d<(P.crouch?1:1.8));
-  if(seeing||heard){M.lastSeen={x:P.x,y:P.y};M.lostT=0;if(M.mode!=='chase'){M.mode='chase';M.pathT=0;if(seeing){sfx.stinger();S.shake=.5;M.freezeT=1.1;M.frame=1}}}
+  const sight=(P.light?(P.crouch?6.5:8):(P.crouch?2:3))*D().sight,seeing=!P.hid&&d<sight&&los(M.x,M.y,P.x,P.y);
+  const hm=D().hear,heard=!P.hid&&((P.run&&d<7*hm)||(P.tired&&d<3.5*hm)||d<(P.crouch?1:1.8)*hm);
+  if(seeing||heard){M.lastSeen={x:P.x,y:P.y};M.lostT=0;if(M.mode!=='chase'){M.mode='chase';M.pathT=0;if(seeing){sfx.stinger();S.shake=.5;M.freezeT=D().freeze;M.frame=1}}}
   else if(M.mode==='chase'){M.lostT+=dt;if(M.lostT>(P.hid?2:4)&&!M.sawHide)M.mode='hunt'}
   if(M.sawHide){M.mode='chase';M.lastSeen={x:P.x,y:P.y}}
   if(d>16&&M.mode!=='chase'){M.farT+=dt;if(M.farT>30){M.farT=0;M.mode='hunt';M.lastSeen={x:P.x+rnd(-4,4),y:P.y+rnd(-4,4)}}}else M.farT=0;
@@ -465,7 +496,7 @@ function updMonster(dt){
     if(M.mode==='wander'){if(!M.tgt||Math.hypot(M.x-M.tgt[0]-.5,M.y-M.tgt[1]-.5)<1)M.tgt=randFloor();t=M.tgt}
     M.path=cellPath(M.x,M.y,t[0],t[1]);if(M.mode==='chase'&&(seeing||M.sawHide)&&d<1.4)M.path=[[P.x,P.y]]}
   if(M.freezeT>0)M.freezeT-=dt;
-  else{const spd=(M.mode==='chase'?2.65:M.mode==='hunt'?1.9:1.1)*dt/CS*1.8;if(M.path.length){const [tx,ty]=M.path[0];const ex=tx-M.x,ey=ty-M.y,el=Math.hypot(ex,ey);if(el<.08)M.path.shift();else{M.x+=ex/el*Math.min(spd,el);M.y+=ey/el*Math.min(spd,el)}}}
+  else{const spd=(M.mode==='chase'?D().chase:M.mode==='hunt'?D().hunt:D().wander)*dt/CS*1.8;if(M.path.length){const [tx,ty]=M.path[0];const ex=tx-M.x,ey=ty-M.y,el=Math.hypot(ex,ey);if(el<.08)M.path.shift();else{M.x+=ex/el*Math.min(spd,el);M.y+=ey/el*Math.min(spd,el)}}}
   M.snapT-=dt;if(M.snapT<=0){M.snapT=M.mode==='chase'?rnd(.05,.11):rnd(.12,.28);M.rx=M.x;M.ry=M.y;if(Math.random()<.3)M.frame^=1}
   const ang=Math.atan2(-dy,-dx)-P.a,pan=Math.sin(ang);
   M.stepT-=dt;if(M.stepT<=0&&d<12){M.stepT=M.mode==='chase'?.28:rnd(.55,.9);const v=Math.min(.55,1.3/(1+d*.5));sfx.mstep(v,pan);if(M.mode!=='chase'&&Math.random()<.25)sfx.drag(v,pan)}
@@ -520,21 +551,38 @@ function drawScare(t){
   for(let i=0;i<60;i++){f.fillStyle='rgba(255,255,255,'+Math.random()*.15+')';f.fillRect(Math.random()*w,Math.random()*h,Math.random()*w*.3,1)}
   if(t<.06){f.fillStyle='rgba(255,255,255,.45)';f.fillRect(0,0,w,h)}
 }
-function die(){if(S.state!=='play')return;S.state='dead';S.deadT=0;document.exitPointerLock&&document.exitPointerLock();sfx.scream();bgmTo(0,.3);$('fx').style.display='block';
-  ['hud','mob','prompt','hideOv','note','mini','bigmap'].forEach(i=>$(i).style.display='none');$('msg').style.opacity=0;msgT=0;if(navigator.vibrate)navigator.vibrate([200,60,300])}
-function win(){S.state='win';bgmTo(.12,3);document.exitPointerLock&&document.exitPointerLock();tone({f:392,dur:1,vol:.1,type:'triangle'});tone({f:523,dur:1.4,vol:.1,type:'triangle',delay:.25});
-  $('winT').innerHTML='탈출 시간 '+fmt(S.t)+' · 쪽지 '+P.notes+'/4<br>…근데 정문 밖에서도 맨발 소리가 들린 것 같다.';$('win').style.display='flex';['hud','mob','prompt','hideOv','mini','bigmap'].forEach(i=>$(i).style.display='none')}
+function die(){if(S.state!=='play')return;S.state='dead';S.deadT=0;noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();sfx.scream();bgmTo(0,.3);$('fx').style.display='block';
+  ['hud','mob','prompt','hideOv','note','mini','bigmap','pauseB'].forEach(i=>$(i).style.display='none');$('msg').style.opacity=0;msgT=0;if(navigator.vibrate)navigator.vibrate([200,60,300])}
+function win(){S.state='win';bgmTo(.12,3);noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();submitRank();tone({f:392,dur:1,vol:.1,type:'triangle'});tone({f:523,dur:1.4,vol:.1,type:'triangle',delay:.25});
+  $('winT').innerHTML='['+D().nm+'] 탈출 시간 '+fmt(S.t)+' · 쪽지 '+P.notes+'/4<br>…근데 정문 밖에서도 맨발 소리가 들린 것 같다.';$('win').style.display='flex';['hud','mob','prompt','hideOv','mini','bigmap','pauseB'].forEach(i=>$(i).style.display='none')}
 const fmt=t=>Math.floor(t/60)+'분 '+String(Math.floor(t%60)).padStart(2,'0')+'초';
+
+
+/* ================= 랭킹 ================= */
+const FBC={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',storageBucket:'oryang-survivor.firebasestorage.app',messagingSenderId:'473275415662',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};
+const FB={db:null,user:null};
+(async()=>{try{const b='https://www.gstatic.com/firebasejs/10.12.2/';const L=u=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)});
+  await L(b+'firebase-app-compat.js');await L(b+'firebase-auth-compat.js');await L(b+'firebase-firestore-compat.js');if(!firebase.apps.length)firebase.initializeApp(FBC);
+  FB.db=firebase.firestore();firebase.auth().onAuthStateChanged(u=>{FB.user=u;const el=$('rkTitle');if(el)el.textContent=u?'🏆 탈출하면 랭킹에 기록돼':'🏆 오량 아케이드에서 로그인하면 탈출 기록이 랭킹에 올라가'})}catch(e){}})();
+async function submitRank(){const el=$('winRank');if(!el)return;el.textContent='';
+  if(!FB.user||!FB.db){el.textContent='🏆 오량 아케이드 메인에서 구글 로그인하면 탈출 기록이 랭킹에 올라가!';return}
+  const t=Math.round(S.t),ref=FB.db.collection('yarank').doc(FB.user.uid);
+  try{let nick=(FB.user.displayName||'플레이어').split(' ')[0];try{const u=await FB.db.collection('users').doc(FB.user.uid).get();const d=u.exists?u.data():{};nick=d.nick||(d.mg&&d.mg.nick)||nick}catch(e){}
+    const cur=await ref.get();const old=cur.exists?cur.data()[DF]:null;
+    if(old&&old<=t){el.textContent='🏆 내 '+D().nm+' 최고 기록은 '+fmt(old)+' (이번엔 못 깼어)';return}
+    await ref.set({nick:String(nick).slice(0,12),[DF]:t,at:Date.now()},{merge:true});el.textContent='🏆 '+D().nm+' 신기록 '+fmt(t)+' 랭킹에 올라갔어!'}
+  catch(e){el.textContent='🏆 랭킹 저장 실패 ('+((e&&e.code)||'오류')+')'}}
 
 /* ================= 루프 ================= */
 let last=0;
 function frame(){if(composer)composer.render();else renderer.render(scene,camera)}
 function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!S)return;
-  if(S.state==='play'){update(dt);if(S.state==='play'){sync();frame()}}
+  if(paused){}
+  else if(S.state==='play'){update(dt);if(S.state==='play'){sync();frame()}}
   else if(S.state==='dead'){S.deadT+=dt;if(S.deadT<1.6)drawScare(S.deadT/1.6);else if(!S.shown){S.shown=1;$('fx').style.display='none';$('overT').innerHTML='버틴 시간 '+fmt(S.t)+' · 열쇠 '+P.keys+'/3<br>그건 소리를 듣고 온다. 너무 뛰지 마.';$('over').style.display='flex'}}}
-function begin(){initAudio();AC.resume&&AC.resume();reset();if(bgmSrc)bgmTo(.42,2);else startBgm();['title','over','win'].forEach(i=>$(i).style.display='none');$('hud').style.display='block';$('mini').style.display='block';$('keys').textContent='🔑 0 / 3';$('notesN').textContent='📄 0 / 4';$('hideOv').style.display='none';$('crS').style.display='none';$('crouchB').style.background='';if(touch)$('mob').style.display='block';
-  say('야자 끝… 근데 왜 아무도 없지. 교실에서 열쇠 3개를 찾자.',4.5);if(!touch&&$('gl').requestPointerLock)$('gl').requestPointerLock()}
-$('oaMark').addEventListener('click',e=>{if(S&&S.state==='play'&&!confirm('게임을 나가고 오량 아케이드로 갈까?'))e.preventDefault()});
+function begin(){initAudio();AC.resume&&AC.resume();reset();if(bgmSrc)bgmTo(.42,2);else startBgm();['title','over','win'].forEach(i=>$(i).style.display='none');$('hud').style.display='block';$('mini').style.display='block';$('keys').textContent='🔑 0 / '+D().nk;$('notesN').textContent='📄 0 / 4';$('hideOv').style.display='none';$('crS').style.display='none';$('crouchB').style.background='';if(touch){$('mob').style.display='block';$('pauseB').style.display='grid'}
+  say('야자 끝… 근데 왜 아무도 없지. 교실에서 열쇠 '+D().nk+'개를 찾자.',4.5);if(!touch&&$('gl').requestPointerLock)$('gl').requestPointerLock()}
+$('oaMark').addEventListener('click',e=>{if(S&&S.state==='play'&&!paused){e.preventDefault();pause()}});
 $('go').onclick=begin;$('re1').onclick=begin;$('re2').onclick=begin;
 (async()=>{await loadArt();ghostMats.forEach((m,k)=>{m.map=GT[k];m.emissiveMap=GT[k];m.needsUpdate=true});ghostDepth.forEach((m,k)=>{m.map=GT[k];m.needsUpdate=true});
   buildMats();ghostMesh=makeGhost();fakeMesh=makeGhost();setQ(Q);

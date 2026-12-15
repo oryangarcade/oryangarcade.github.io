@@ -520,7 +520,7 @@ function FbConn(to,rc){
     close(){if(c._dead)return;if(c.open)try{c._out(JSON.stringify({_k:'bye'}))}catch(e){}c._end(true)},
     _out(str){
       if(!R.db||!R.code)return;const s=c.s++,CH=300000,n=Math.max(1,Math.ceil(str.length/CH)),col=roomRef(R.code).collection('m'),b=R.db.batch();
-      for(let i=0;i<n;i++)b.set(col.doc(),{to:c.to,fr:myId,c:c.cid,s,i,n,x:str.slice(i*CH,(i+1)*CH)});
+      for(let i=0;i<n;i++)b.set(col.doc(),{to:c.to,fr:myId,c:c.cid,s,i,n,x:str.slice(i*CH,(i+1)*CH),at:Date.now()});
       c.lastOut=Date.now();b.commit().catch(e=>c.emit('error',e));
     },
     _in(d){
@@ -542,7 +542,8 @@ function fbIn(d){
 }
 setInterval(()=>{const now=Date.now();for(const c of [...R.conns.values()]){if(!c.open)continue;if(now-c.lastIn>45000){c._end(true);continue}if(now-c.lastOut>15000)c._out(JSON.stringify({_k:'kp'}))}},5000);
 setInterval(()=>{if(st.isHost&&!st.left&&st.code&&R.db)roomRef(st.code).set({h:myId,at:Date.now()}).catch(()=>{})},60000);
-function fbHost(){fbInit().then(()=>{if(!st.isHost||st.left||!st.code)return;roomRef(st.code).set({h:myId,at:Date.now()}).catch(()=>{});fbListen(st.code)}).catch(()=>{})}
+function fbSweep(code){try{roomRef(code).collection('m').where('at','<',Date.now()-3600000).limit(200).get().then(q=>{const b=R.db.batch();q.forEach(d=>b.delete(d.ref));if(q.size)b.commit().catch(()=>{})}).catch(()=>{})}catch(e){}}
+function fbHost(){fbInit().then(()=>{if(!st.isHost||st.left||!st.code)return;roomRef(st.code).set({h:myId,at:Date.now()}).catch(()=>{});fbListen(st.code);fbSweep(st.code)}).catch(()=>{})}
 
 /* ---------- network ---------- */
 const st={peer:null,isHost:false,code:'',nm:'',hc:null,v:null,album:null,albumG:'',task:null,done:{},revKey:'',retry:0,left:false,chat:[],unread:0,lastSub:null,lastResend:0,backup:null,taking:false,lastReact:0};
@@ -704,7 +705,7 @@ $('create').onclick=()=>createRoom();
 $('join').onclick=()=>{const c=clean($('codeIn').value).toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length!==4){status('코드 4자리를 확인해줘.');return}joinRoom(c)};
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click()});
 $('codeIn').addEventListener('input',()=>{const c=$('codeIn'),p=c.selectionStart,u=c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(u!==c.value){c.value=u;try{c.setSelectionRange(Math.min(p,u.length),Math.min(p,u.length))}catch(e){}}});
-$('leave').onclick=()=>{if(st.isHost&&R.db&&st.code)roomRef(st.code).set({h:myId,at:0}).catch(()=>{});fbDrop();fbStop();st.chat=[];st.unread=0;st.backup=null;st.lastSub=null;renderChat();st.left=true;try{st.peer&&st.peer.destroy()}catch(e){}st.peer=null;st.hc=null;st.v=null;st.task=null;st.isHost=false;history.replaceState(null,'',location.pathname);status('');show('home')};
+$('leave').onclick=()=>{if(st.isHost&&R.db&&st.code){const c=st.code;roomRef(c).delete().catch(()=>roomRef(c).set({h:myId,at:0}).catch(()=>{}));fbSweep(c)}fbDrop();fbStop();st.chat=[];st.unread=0;st.backup=null;st.lastSub=null;renderChat();st.left=true;try{st.peer&&st.peer.destroy()}catch(e){}st.peer=null;st.hc=null;st.v=null;st.task=null;st.isHost=false;history.replaceState(null,'',location.pathname);status('');show('home')};
 $('share').onclick=async()=>{
   const url=location.origin+location.pathname+'#'+st.code;
   try{await navigator.clipboard.writeText(url);status('초대 링크 복사됨! 카톡에 붙여넣기 ㄱㄱ')}
