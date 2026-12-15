@@ -40,6 +40,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .lv{padding:2px 7px;border-radius:6px;background:#ff3ad0;color:#fff}
 .lv.e{background:#2fd36a}.lv.n{background:#ffb02e}.lv.h{background:#ff3a5c}.lv.x{background:linear-gradient(90deg,#b13aff,#ff3ad0)}
 .song .best{position:absolute;right:10px;top:10px;font:900 20px 'Orbitron';opacity:.9}
+.tabs .bt{padding:7px 18px}.song .del{position:absolute;right:8px;bottom:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,58,92,.15);color:#ff8a9c;border-radius:8px;padding:3px 8px;font:700 11px 'Noto Sans KR';cursor:pointer;display:none}.song.pick .del{display:block}.song.pick .go{width:calc(100% - 64px)}.empty{grid-column:1/-1;text-align:center;opacity:.6;padding:40px 10px;font-size:13px;line-height:1.8}
 .song .go{display:none;margin-top:10px;width:100%;border:none;border-radius:10px;padding:10px;font:900 15px 'Noto Sans KR';color:#07040e;background:linear-gradient(90deg,#3affe0,#7affb0);cursor:pointer}
 .song.pick .go{display:block}
 .set{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;background:rgba(7,4,14,.92);border-top:1px solid rgba(255,255,255,.1);font-size:12px;flex-wrap:wrap;z-index:6}
@@ -59,6 +60,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hint{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:12px;opacity:.5;z-index:4;display:none}
 </style>
 <script src="/assets/track.js" defer></script>
+<script src="chart.js"></script>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -67,8 +69,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="sel" class="scr on">
  <div class="logo">ORYANG <b>BEAT</b></div>
  <div class="sub">← ↓ ↑ → 또는 D F J K · 폰은 화면 4칸 터치</div>
+ <div class="bar tabs" id="tabs"><button class="bt on" data-tab="base">기본곡</button><button class="bt" data-tab="my">내 노래</button></div>
  <div class="bar" id="dif"><button class="bt on" data-d="e">쉬움</button><button class="bt" data-d="n">보통</button><button class="bt" data-d="h">어려움</button><button class="bt" data-d="x">EXPERT</button><button class="bt my" id="myBtn">🎵 내 노래 넣기</button></div>
- <input type="file" id="myFile" accept="audio/*" hidden>
+ <input type="file" id="myFile" accept="audio/*" multiple hidden>
  <div id="list"></div>
  <div class="cr">Music: Alex Morgan · Echoes of Lumen · Nastelbom · AtlasAudio · SolarFlex · prettyjohn1 (Pixabay)</div>
  <div class="set"><label>노트 속도 <input type="range" id="spd" min="2" max="10" step=".5"> <b id="spdV"></b></label><label>싱크 <input type="range" id="ofs" min="-200" max="200" step="10"> <b id="ofsV"></b></label><label>볼륨 <input type="range" id="vol" min="0" max="1" step=".05"></label><label><input type="checkbox" id="hs"> 타격음</label><label>타격음 볼륨 <input type="range" id="hv" min="0" max="1" step=".05"></label><label><input type="checkbox" id="fs"> FAST/SLOW</label></div>
@@ -108,42 +111,55 @@ const DN={e:'EASY',n:'NORMAL',h:'HARD',x:'EXPERT'};
 document.querySelectorAll('#dif [data-d]').forEach(b=>b.onclick=()=>{DIF=b.dataset.d;document.querySelectorAll('#dif [data-d]').forEach(x=>x.classList.toggle('on',x===b));draw()});
 function grade(p){return p>=.97?'SS':p>=.93?'S':p>=.85?'A':p>=.75?'B':p>=.6?'C':'D'}
 const GC={SS:'#3affe0',S:'#ffd36a',A:'#ff3ad0',B:'#7a8bff',C:'#aaa',D:'#666',F:'#ff3a5c'};
-function draw(){const L=$('list');L.replaceChildren();SONGS.forEach(s=>{const d=document.createElement('div');d.className='song'+(pick===s?' pick':'');
+let TAB='base',MY=[];
+document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function setTab(t){TAB=t;pick=null;stopPrev();document.querySelectorAll('#tabs [data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));draw()}
+function view(){return TAB==='my'?MY:SONGS}
+function draw(){const L=$('list');L.replaceChildren();const V=view();
+ if(!V.length){const e=document.createElement('div');e.className='empty';e.innerHTML=TAB==='my'?'아직 넣은 노래가 없어<br>위의 <b>🎵 내 노래 넣기</b>로 mp3를 넣으면 여기에 계속 남아 있어 (이 브라우저에만 저장, 업로드 없음)':'곡을 불러오는 중…';L.appendChild(e);return}
+ V.forEach(s=>{const d=document.createElement('div');d.className='song'+(pick===s?' pick':'');
  const b=BEST[s.id+DIF];
- d.innerHTML='<div class="t"></div><div class="a"></div><div class="m"><span class="lv '+DIF+'">Lv.'+s.lv[DIF]+'</span><span>'+s.bpm+' BPM</span><span>'+Math.floor(s.dur/60)+':'+String(s.dur%60).padStart(2,'0')+'</span><span>'+s.cnt[DIF]+' notes</span></div>'+(b?'<div class="best" style="color:'+GC[b.g]+'">'+b.g+'</div>':'')+'<button class="go">▶ START · '+DN[DIF]+'</button>';
+ d.innerHTML='<div class="t"></div><div class="a"></div><div class="m"><span class="lv '+DIF+'">Lv.'+s.lv[DIF]+'</span><span>'+s.bpm+' BPM</span><span>'+Math.floor(s.dur/60)+':'+String(s.dur%60).padStart(2,'0')+'</span><span>'+s.cnt[DIF]+' notes</span></div>'+(b?'<div class="best" style="color:'+GC[b.g]+'">'+b.g+'</div>':'')+'<button class="go">▶ START · '+DN[DIF]+'</button>'+(s.my?'<button class="del">🗑 삭제</button>':'');
  d.querySelector('.t').textContent=s.title;d.querySelector('.a').textContent=s.artist+(b?' · BEST '+b.s.toLocaleString():'');
- d.onclick=e=>{if(e.target.classList.contains('go')){start(s);return}if(pick!==s){pick=s;draw();preview(s)}};L.appendChild(d)})}
+ d.onclick=e=>{if(e.target.classList.contains('go')){start(s);return}if(e.target.classList.contains('del')){delMy(s);return}if(pick!==s){pick=s;draw();preview(s)}};L.appendChild(d)})}
 fetch('songs.json').then(r=>r.json()).then(d=>{SONGS=d.songs;draw()});
 const BUF={};
 async function getBuf(url){if(BUF[url])return BUF[url];const a=await fetch(url).then(r=>r.arrayBuffer());const b=await new Promise((ok,no)=>ac().decodeAudioData(a,ok,no));BUF[url]=b;return b}
-async function preview(s){stopPrev();try{const b=await getBuf('songs/'+s.id+'.mp3');if(pick!==s||G)return;const src=AC.createBufferSource(),g=AC.createGain();src.buffer=b;src.connect(g);g.connect(gain);const st=Math.min(30,b.duration*.3);g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(.8,AC.currentTime+.4);src.start(0,st,15);prev=src}catch(e){}}
+async function preview(s){stopPrev();try{const b=s.my?await myBuf(s):await getBuf('songs/'+s.id+'.mp3');if(pick!==s||G)return;const src=AC.createBufferSource(),g=AC.createGain();src.buffer=b;src.connect(g);g.connect(gain);const st=Math.min(30,b.duration*.3);g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(.8,AC.currentTime+.4);src.start(0,st,15);prev=src}catch(e){}}
 function stopPrev(){if(prev){try{prev.stop()}catch(e){}prev=null}}
 
-/* ---------- 내 노래 넣기: 브라우저 안에서만 분석 (업로드 없음) ---------- */
-$('myBtn').onclick=()=>{ac();$('myFile').click()};
-$('myFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;show('load');$('loadT').textContent='🎵 '+f.name+' 분석 중…';
- try{const ab=await f.arrayBuffer();const buf=await new Promise((ok,no)=>ac().decodeAudioData(ab,ok,no));const ch=await autoChart(buf);
-  const s={id:'my',title:f.name.replace(/\.[^.]+$/,''),artist:'내 노래',buf,notes:ch,my:true};show(null);start(s)}
- catch(err){$('loadT').textContent='이 파일은 못 읽었어 😢 mp3로 다시 해봐';setTimeout(()=>show('sel'),1800)}};
-async function autoChart(buf){
- const sr=11025,len=Math.floor(buf.duration*sr);
- const band=async(type,f)=>{const oc=new OfflineAudioContext(1,len,sr);const s=oc.createBufferSource();s.buffer=buf;const fl=oc.createBiquadFilter();fl.type=type;fl.frequency.value=f;s.connect(fl);fl.connect(oc.destination);s.start();return (await oc.startRendering()).getChannelData(0)};
- const lo=await band('lowpass',180),mid=await band('bandpass',1200),hi=await band('highpass',4000);
- const hop=256,n=Math.floor(len/hop);const en=a=>{const o=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=i*hop,e=j+hop;j<e;j++)s+=a[j]*a[j];o[i]=Math.sqrt(s/hop)}return o};
- const E=[en(lo),en(mid),en(hi)];const fl=new Float32Array(n);for(let i=1;i<n;i++)for(let b=0;b<3;b++)fl[i]+=Math.max(0,E[b][i]-E[b][i-1])*(b===0?1:b===1?1.6:2.2);
- // 적응형 문턱값
- const dt=hop/sr,gap={e:.42,n:.24,h:.13,x:.095}[DIF],k={e:1.9,n:1.45,h:1.15,x:.95}[DIF],out=[];let last=-9,lastLane=-1;
- for(let i=8;i<n-1;i++){let m=0;const a=Math.max(0,i-40),b=Math.min(n,i+40);for(let j=a;j<b;j++)m+=fl[j];m/=(b-a);
-  const t=i*dt;if(fl[i]>m*k&&fl[i]>=fl[i-1]&&fl[i]>=fl[i+1]&&t-last>=gap&&t>1.5&&t<buf.duration-1.5){
-   const r=[E[0][i],E[1][i]*1.5,E[2][i]*3];let ln=r.indexOf(Math.max(...r));ln=[1,2,0][ln];if(Math.random()<.4)ln=3-ln;if(ln===lastLane&&Math.random()<.6)ln=(ln+1+Math.floor(Math.random()*3))%4;
-   out.push([Math.round(t*1000),ln]);last=t;lastLane=ln}}
- return out}
+/* ---------- 내 노래: 브라우저 안에서만 분석·저장 (IndexedDB, 업로드 없음) ---------- */
+let _db=null;
+function idb(){return _db||(_db=new Promise((ok,no)=>{const r=indexedDB.open('oa-beat-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('meta',{keyPath:'id'});d.createObjectStore('audio')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function tx(st,mode,fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction(st,mode);const r=fn(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
+async function myLoad(){try{const a=await tx('meta','readonly',t=>t.objectStore('meta').getAll());MY=(a||[]).sort((x,y)=>y.added-x.added);if(TAB==='my')draw()}catch(e){MY=[]}}
+let _mb=null;
+async function myBuf(s){if(s.buf)return s.buf;if(_mb&&_mb.id===s.id)return _mb.b;const ab=await tx('audio','readonly',t=>t.objectStore('audio').get(s.id));if(!ab)throw 0;const b=await new Promise((ok,no)=>ac().decodeAudioData(ab.slice(0),ok,no));_mb={id:s.id,b};return b}
+async function delMy(s){if(!confirm('"'+s.title+'" 을(를) 삭제할까? (기록도 같이 지워져)'))return;try{await tx(['meta','audio'],'readwrite',t=>{t.objectStore('meta').delete(s.id);t.objectStore('audio').delete(s.id)})}catch(e){}
+ ['e','n','h','x'].forEach(d=>delete BEST[s.id+d]);LS('oa-beat-best',BEST);MY=MY.filter(m=>m!==s);if(_mb&&_mb.id===s.id)_mb=null;pick=null;stopPrev();draw()}
+$('myBtn').onclick=()=>{ac();if(TAB!=='my')setTab('my');$('myFile').click()};
+$('myFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;let last=null,fail=0;
+ for(let i=0;i<fs.length;i++){const f=fs[i],tag=fs.length>1?' ('+(i+1)+'/'+fs.length+')':'';show('load');
+  try{const ab=await f.arrayBuffer();$('loadT').textContent='🎵 '+f.name+tag+' 읽는 중…';
+   const buf=await new Promise((ok,no)=>ac().decodeAudioData(ab.slice(0),ok,no));
+   const A=await BeatChart.analyze(buf,m=>{$('loadT').textContent='🎵 '+f.name+tag+' · '+m});
+   $('loadT').textContent='🎵 '+f.name+tag+' · 박자 맞추는 중…';await new Promise(r=>setTimeout(r,0));
+   const g=BeatChart.fitGrid(A);$('loadT').textContent='🎵 '+f.name+tag+' · 채보 만드는 중…';await new Promise(r=>setTimeout(r,0));
+   const R=BeatChart.make(A,g.bpm,g.off,4,ab.byteLength);
+   const m={id:'my'+Date.now().toString(36)+i,title:f.name.replace(/\.[^.]+$/,''),artist:'내 노래',bpm:Math.round(g.bpm),off:Math.round(g.off*1000),dur:Math.round(buf.duration),lv:R.lv,cnt:R.cnt,charts:R.charts,added:Date.now(),size:ab.byteLength,my:true};
+   try{await tx(['meta','audio'],'readwrite',t=>{t.objectStore('meta').put(m);t.objectStore('audio').put(ab,m.id)});navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(er){m.buf=buf;m.tmp=1}
+   MY.unshift(m);last=m}
+  catch(err){fail++}}
+ if(fail&&!last){$('loadT').textContent='이 파일은 못 읽었어 😢 mp3로 다시 해봐';setTimeout(()=>{show('sel');draw()},1800);return}
+ show('sel');pick=last;draw();if(last&&last.tmp)alert('저장 공간이 부족해서 이번 한 번만 플레이할 수 있어');if(fail)setTimeout(()=>alert(fail+'개 파일은 못 읽었어'),50);const el=document.querySelector('.song.pick');el&&el.scrollIntoView({block:'center'})};
+
+myLoad();
 
 /* ---------- 게임 ---------- */
 let G=null;
 function show(id){['sel','pause','res','load'].forEach(k=>$(k).classList.toggle('on',k===id));$('oaMark').style.display=(id==='sel'||id==='res')?'flex':'none';$('hint').style.display=id===null?'block':'none'}
 async function start(s){stopPrev();show('load');$('loadT').textContent='불러오는 중…';
- try{const buf=s.buf||await getBuf('songs/'+s.id+'.mp3');const notes=s.notes||(await fetch('charts/'+s.id+'.json').then(r=>r.json())).notes[DIF];
+ try{const buf=s.my?await myBuf(s):await getBuf('songs/'+s.id+'.mp3');const notes=s.my?s.charts[DIF]:(await fetch('charts/'+s.id+'.json').then(r=>r.json())).notes[DIF];
   G={s,buf,notes:notes.map(n=>({t:n[0]/1000,l:n[1],len:(n[2]||0)/1000,h:0})),dif:DIF,score:0,combo:0,maxc:0,cnt:[0,0,0,0],judge:null,jt:0,fx:[],press:[0,0,0,0],down:[0,0,0,0],hold:[null,null,null,null],ni:0,life:80,fast:0,slow:0,devs:[],fs:null,fst:0,shake:0,paused:false,done:false,bpm:s.bpm||120,flash:0};
   G.total=G.notes.reduce((a,n)=>a+(n.len>0?2:1),0);show(null);play(0)}
  catch(e){$('loadT').textContent='불러오기 실패 😢';setTimeout(()=>show('sel'),1500)}}
@@ -188,7 +204,7 @@ function finish(fail){if(G.done)return;G.done=true;if(fail){try{G.src.onended=nu
  const acc=G.score/Math.max(1,G.total),sc=Math.round(acc*1e6),g=fail?'F':grade(acc);
  $('rG').textContent=g;$('rG').style.color=GC[g];$('rG').style.textShadow='0 0 30px '+GC[g];$('rS').textContent=sc.toLocaleString();
  $('rSt').innerHTML='<span style="color:#3affe0">PERFECT</span><span>'+G.cnt[0]+'</span><span style="color:#ffd36a">GREAT</span><span>'+G.cnt[1]+'</span><span style="color:#ff9a3a">GOOD</span><span>'+G.cnt[2]+'</span><span style="color:#ff3a5c">MISS</span><span>'+G.cnt[3]+'</span><span>MAX COMBO</span><span>'+G.maxc+'</span><span style="color:#58b6ff">FAST</span><span>'+G.fast+'</span><span style="color:#ff8a5a">SLOW</span><span>'+G.slow+'</span>';
- let nb='';if(fail)nb='💀 GAME OVER — 라이프가 바닥났어';else if(!G.s.my){const k=G.s.id+G.dif,o=BEST[k];if(!o||sc>o.s){BEST[k]={s:sc,g};LS('oa-beat-best',BEST);nb=o?'🎉 최고 기록 갱신!':'🎉 첫 클리어!'}}else nb='🎵 '+G.s.title;
+ let nb='';if(fail)nb='💀 GAME OVER — 라이프가 바닥났어';else{const k=G.s.id+G.dif,o=BEST[k];if(!o||sc>o.s){BEST[k]={s:sc,g};LS('oa-beat-best',BEST);nb=o?'🎉 최고 기록 갱신!':'🎉 첫 클리어!'}else if(G.s.my)nb='🎵 '+G.s.title}
  $('rNB').textContent=nb;
  if(!fail)try{const o=LS('oa-beat')||{};o.plays=(o.plays|0)+1;if(g==='S'||g==='SS')o.s=(o.s|0)+1;if((G.dif==='h'||G.dif==='x')&&acc>=.6)o.hard=1;if(G.cnt[3]===0)o.fc=1;LS('oa-beat',o)}catch(e){}
  setTimeout(()=>show('res'),600)}
@@ -233,7 +249,7 @@ function loop(now){requestAnimationFrame(loop);const dtf=Math.min(50,now-lastFra
  if(t<0&&!G.paused){cx.textAlign='center';cx.font='900 46px Orbitron';cx.fillStyle='#ffd36a';cx.shadowColor='#ffd36a';cx.shadowBlur=20;cx.fillText('READY',W/2,H*.45);cx.shadowBlur=0}
 }
 requestAnimationFrame(loop);
-window.__b={get G(){return G},start:s=>start(s),songs:()=>SONGS,hit,release,t:songT,setDif:d=>DIF=d};
+window.__b={get G(){return G},my:()=>MY,start:s=>start(s),songs:()=>SONGS,hit,release,t:songT,setDif:d=>DIF=d};
 })();
 </script>
 </body>
