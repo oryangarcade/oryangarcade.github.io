@@ -1,0 +1,48 @@
+{
+ "name": "오량 아케이드",
+ "short_name": "오량 아케이드",
+ "description": "설치 없이 바로 하는 무료 웹게임 모음",
+ "start_url": "/?src=app",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#07040e",
+ "theme_color": "#07040e",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "/favicon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "오량 비트",
+   "url": "/beat/"
+  },
+  {
+   "name": "오량고 야자 탈출",
+   "url": "/yaja/"
+  },
+  {
+   "name": "마검 키우기",
+   "url": "/magum/"
+  },
+  {
+   "name": "오량끄적폰",
+   "url": "/phone/"
+  }
+ ]
+}

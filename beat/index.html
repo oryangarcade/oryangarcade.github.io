@@ -6,8 +6,10 @@
 <title>오량 비트 - 무료 리듬 웹게임 | 오량 아케이드</title>
 <meta name="description" content="펌프처럼 화살표 4개로 즐기는 무료 리듬 웹게임. 24곡 · 4단계 난이도(EXPERT) · 롱노트, 내 노래(mp3) 넣으면 채보 자동 생성. 설치 없이 바로 플레이.">
 <meta property="og:title" content="오량 비트 - 무료 리듬 웹게임">
-<meta property="og:description" content="화살표 4개, 24곡, 내 노래 넣기까지. 오량 아케이드 리듬 게임">
-<meta property="og:image" content="https://oryangarcade.github.io/assets/og.jpg">
+<meta property="og:description" content="좋아하는 노래(mp3)나 뮤비 넣으면 채보가 자동으로! 4K·6K·8K, 롱노트, 온라인 랭킹. 설치 없이 바로">
+<meta property="og:image" content="https://oryangarcade.github.io/assets/og-beat.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://oryangarcade.github.io/assets/og-beat.jpg">
 <meta property="og:site_name" content="오량 아케이드">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -47,6 +49,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tabs .bt{padding:7px 18px}.song .del{position:absolute;right:8px;bottom:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,58,92,.15);color:#ff8a9c;border-radius:8px;padding:3px 8px;font:700 11px 'Noto Sans KR';cursor:pointer;display:none}.song.pick .del{display:block}.song.myc.pick .go{width:calc(100% - 70px)}.song .rk{display:none;margin-top:6px;border:1px solid rgba(255,211,106,.4);background:rgba(255,211,106,.1);color:#ffd36a;border-radius:10px;padding:7px;font:800 13px 'Noto Sans KR';cursor:pointer}.song.pick.base .rk{display:block}.empty{grid-column:1/-1;text-align:center;opacity:.6;padding:40px 10px;font-size:13px;line-height:1.8}
 .song .go{display:none;margin-top:10px;width:100%;border:none;border-radius:10px;padding:10px;font:900 15px 'Noto Sans KR';color:#07040e;background:linear-gradient(90deg,#3affe0,#7affb0);cursor:pointer}
 .song.pick .go{display:block}
+#setBtn{display:none}
+@media(max-width:700px){.set{display:none!important}.set.open{display:flex!important;bottom:52px;border-radius:16px 16px 0 0;max-height:60vh;overflow:auto}#setBtn{display:block;position:fixed;right:12px;bottom:12px;z-index:7;border:none;border-radius:999px;padding:10px 16px;font:900 13px "Noto Sans KR";color:#fff;background:linear-gradient(90deg,#ff3ad0,#a33aff);box-shadow:0 4px 16px rgba(255,58,208,.45)}#setBtn.open{background:#2a1d40}}
 .set{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;background:rgba(7,4,14,.92);border-top:1px solid rgba(255,255,255,.1);font-size:12px;flex-wrap:wrap;z-index:6}
 .set label{display:flex;align-items:center;gap:6px}.set input[type=checkbox]{accent-color:#ff3ad0;width:16px;height:16px}
 .set input[type=range]{width:110px;accent-color:#ff3ad0}
@@ -72,6 +76,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <script src="/assets/track.js" defer></script>
 <script src="chart.js"></script>
 <script src="rank.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#07040e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="오량 아케이드">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
 <video id="mv" muted playsinline preload="auto"></video><canvas id="cv"></canvas>
@@ -86,7 +97,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
  <input type="file" id="myFile" accept="audio/*,video/*,.mp4,.webm,.mov,.m4v" multiple hidden>
  <div id="list"></div>
  <div class="cr">Music: Alex Morgan · Echoes of Lumen · Nastelbom · AtlasAudio · SolarFlex · prettyjohn1 (Pixabay)</div>
- <div class="set"><label>노트 속도 <input type="range" id="spd" min="2" max="10" step=".5"> <b id="spdV"></b></label><label>싱크 <input type="range" id="ofs" min="-300" max="300" step="5"> <b id="ofsV"></b></label><label>볼륨 <input type="range" id="vol" min="0" max="1" step=".05"></label><label><input type="checkbox" id="hs"> 타격음 (킥)</label><label>타격음 볼륨 <input type="range" id="hv" min="0" max="1" step=".05"></label><label><input type="checkbox" id="fs"> FAST/SLOW</label><label><input type="checkbox" id="up"> 위로 스크롤 (프나펑)</label><button class="bt" id="syncBtn">🎯 싱크 자동</button><button class="bt" id="keyBtn">⌨ 키 설정</button></div>
+ <button id="setBtn" aria-label="설정">⚙️ 설정</button><div class="set" id="setBar"><label>노트 속도 <input type="range" id="spd" min="2" max="10" step=".5"> <b id="spdV"></b></label><label>싱크 <input type="range" id="ofs" min="-300" max="300" step="5"> <b id="ofsV"></b></label><label>볼륨 <input type="range" id="vol" min="0" max="1" step=".05"></label><label><input type="checkbox" id="hs"> 타격음 (킥)</label><label>타격음 볼륨 <input type="range" id="hv" min="0" max="1" step=".05"></label><label><input type="checkbox" id="fs"> FAST/SLOW</label><label><input type="checkbox" id="up"> 위로 스크롤 (프나펑)</label><button class="bt" id="syncBtn">🎯 싱크 자동</button><button class="bt" id="keyBtn">⌨ 키 설정</button></div>
 </div>
 <div id="pause" class="scr"><h2>PAUSE</h2><button class="bt on" id="pRes">계속하기</button><button class="bt" id="pRetry">다시 하기</button><button class="bt" id="pQuit">곡 선택</button></div>
 <div id="res" class="scr"><div class="rw"><div class="rl"><div class="g" id="rG">S</div><div class="sc" id="rS">0</div><div class="nb" id="rNB"></div><div class="st" id="rSt"></div></div><div class="rr"><canvas id="rGraph"></canvas></div></div><div class="bar" style="margin:14px 0 4px"><button class="bt on" id="rRetry">다시 하기</button><button class="bt" id="rBack">곡 선택</button><button class="bt my" id="rRank" style="display:none">🏆 랭킹</button></div></div>
@@ -160,7 +171,7 @@ function setTab(t){TAB=t;pick=null;stopPrev();document.querySelectorAll('#tabs [
 function view(){let V=TAB==='my'?MY:SONGS;const q=($('q').value||'').trim().toLowerCase();if(q)V=V.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(q));const so=$('sortSel').value;
  if(so!=='def'){const f={name:(a,b)=>a.title.localeCompare(b.title,'ko'),lvA:(a,b)=>(lvOf(a)||0)-(lvOf(b)||0)||a.bpm-b.bpm,lvD:(a,b)=>(lvOf(b)||0)-(lvOf(a)||0)||b.bpm-a.bpm,bpmA:(a,b)=>a.bpm-b.bpm,bpmD:(a,b)=>b.bpm-a.bpm}[so];V=[...V].sort(f)}return V}
 function draw(){const L=$('list');L.replaceChildren();const V=view();
- if(TAB==='my'&&!$('q').value.trim()){const h=document.createElement('div');h.className='hero';h.innerHTML='<b>🎵 내 mp3 넣기</b><span>'+(MY.length?'노래 더 넣기 · 여러 곡 한 번에 OK':'좋아하는 노래 파일을 골라 봐. 여러 곡 한 번에 OK')+'<br>PC는 여기로 파일 끌어다 놓기도 돼 · 이 기기 브라우저에만 저장, 업로드 없음</span>';h.onclick=()=>{ac();$('myFile').click()};L.appendChild(h);if(!V.length)return}
+ if(TAB==='my'&&!$('q').value.trim()){const h=document.createElement('div');h.className='hero';h.innerHTML='<b>🎵 내 노래·뮤비 넣기</b><span>'+(MY.length?'노래 더 넣기 · 여러 곡 한 번에 OK':'좋아하는 노래 파일을 골라 봐. 여러 곡 한 번에 OK')+'<br>PC는 여기로 파일 끌어다 놓기도 돼 · 이 기기 브라우저에만 저장, 업로드 없음</span>';h.onclick=()=>{ac();$('myFile').click()};L.appendChild(h);if(!V.length)return}
  if(!V.length){const e=document.createElement('div');e.className='empty';e.innerHTML=$('q').value.trim()?'검색 결과가 없어 😶':TAB==='my'?'아직 넣은 노래가 없어<br>위의 <b>🎵 내 노래 넣기</b>로 mp3를 넣으면 여기에 계속 남아 있어 (이 브라우저에만 저장, 업로드 없음)':'곡을 불러오는 중…';L.appendChild(e);return}
  V.forEach(s=>{const d=document.createElement('div');d.className='song'+(s.my?' myc':' base')+(pick===s?' pick':'');
  const b=BEST[bkOf(s)],lv=lvOf(s),cn=cntOf(s);
@@ -202,6 +213,7 @@ $('myFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if
  show('sel');pick=last;draw();if(last&&last.tmp)alert('저장 공간이 부족해서 이번 한 번만 플레이할 수 있어');if(fail)setTimeout(()=>alert(fail+'개 파일은 못 읽었어'),50);const el=document.querySelector('.song.pick');el&&el.scrollIntoView({block:'center'})};
 
 myLoad();
+$('setBtn').onclick=()=>{const o=$('setBar').classList.toggle('open');$('setBtn').classList.toggle('open',o);$('setBtn').textContent=o?'✕ 닫기':'⚙️ 설정'};
 (function(){let n=0;const on=v=>{const h=document.querySelector('.hero');if(h)h.classList.toggle('drag',v)};
  addEventListener('dragenter',e=>{if(G)return;e.preventDefault();n++;on(true)});addEventListener('dragover',e=>{if(!G)e.preventDefault()});
  addEventListener('dragleave',()=>{if(--n<=0){n=0;on(false)}});
@@ -293,7 +305,7 @@ function drawGraph(){const c=$('rGraph'),dpr=Math.min(2,devicePixelRatio||1),w=c
 
 /* ---------- 게임 ---------- */
 let G=null;
-function show(id){['sel','pause','res','load','sync','keys','rank'].forEach(k=>$(k).classList.toggle('on',k===id));$('oaMark').style.display=(id==='sel'||id==='res')?'flex':'none';$('hint').style.display=id===null?'block':'none'}
+function show(id){['sel','pause','res','load','sync','keys','rank'].forEach(k=>$(k).classList.toggle('on',k===id));$('oaMark').style.display=(id==='sel'||id==='res')?'flex':'none';$('setBtn').style.visibility=id==='sel'?'visible':'hidden';if(id!=='sel'){$('setBar').classList.remove('open');$('setBtn').classList.remove('open');$('setBtn').textContent='⚙️ 설정'}$('hint').style.display=id===null?'block':'none'}
 async function start(s){stopPrev();vidOff();if(CFG.hs){ac();loadKick()}show('load');$('loadT').textContent='불러오는 중…';
  try{const buf=s.my?await myBuf(s):await getBuf('songs/'+s.id+'.mp3');if(s.my&&MODE!==4&&!(s.chartsK&&s.chartsK[MODE]))await myModes(s);const notes=s.my?(MODE===4?s.charts:s.chartsK[MODE])[DIF]:(await chartsOf(s))[DIF];
   CL=PAL[MODE];G={s,K:MODE,bk:s.id+DIF+(MODE===4?'':'k'+MODE),cov:cover(s,256),buf,notes:notes.map(n=>({t:n[0]/1000,l:n[1],len:(n[2]||0)/1000,h:0})),dif:DIF,score:0,combo:0,maxc:0,cnt:[0,0,0,0],judge:null,jt:0,fx:[],press:Array(MODE).fill(0),down:Array(MODE).fill(0),hold:Array(MODE).fill(null),hist:[],ni:0,life:80,fast:0,slow:0,devs:[],fs:null,fst:0,shake:0,paused:false,done:false,bpm:s.bpm||120,flash:0,conf:Array(MODE).fill(0),pops:[],zoom:1,lastBar:-1,boff:(s.off||0)/1000};
