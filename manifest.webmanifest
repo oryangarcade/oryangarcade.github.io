@@ -29,6 +29,10 @@
  ],
  "shortcuts": [
   {
+   "name": "STELLA",
+   "url": "/stella/"
+  },
+  {
    "name": "오량 비트",
    "url": "/beat/"
   },
