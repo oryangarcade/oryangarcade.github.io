@@ -40,6 +40,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .lv{padding:2px 7px;border-radius:6px;background:#ff3ad0;color:#fff}
 .lv.e{background:#2fd36a}.lv.n{background:#ffb02e}.lv.h{background:#ff3a5c}.lv.x{background:linear-gradient(90deg,#b13aff,#ff3ad0)}
 .song .best{position:absolute;right:10px;top:8px;font:900 20px 'Orbitron';opacity:.9}
+.hero{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px 14px;border-radius:18px;border:2px dashed rgba(255,211,106,.55);background:linear-gradient(135deg,rgba(255,211,106,.12),rgba(255,58,208,.1));cursor:pointer;text-align:center;transition:transform .12s,border-color .12s}
+.hero:hover,.hero.drag{transform:scale(1.01);border-color:#ffd36a;box-shadow:0 0 24px rgba(255,211,106,.35)}
+.hero b{font:900 20px "Noto Sans KR";color:#ffd36a}.hero span{font-size:12px;opacity:.7;line-height:1.5}
 .tabs .bt{padding:7px 18px}.song .del{position:absolute;right:8px;bottom:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,58,92,.15);color:#ff8a9c;border-radius:8px;padding:3px 8px;font:700 11px 'Noto Sans KR';cursor:pointer;display:none}.song.pick .del{display:block}.song.myc.pick .go{width:calc(100% - 70px)}.song .rk{display:none;margin-top:6px;border:1px solid rgba(255,211,106,.4);background:rgba(255,211,106,.1);color:#ffd36a;border-radius:10px;padding:7px;font:800 13px 'Noto Sans KR';cursor:pointer}.song.pick.base .rk{display:block}.empty{grid-column:1/-1;text-align:center;opacity:.6;padding:40px 10px;font-size:13px;line-height:1.8}
 .song .go{display:none;margin-top:10px;width:100%;border:none;border-radius:10px;padding:10px;font:900 15px 'Noto Sans KR';color:#07040e;background:linear-gradient(90deg,#3affe0,#7affb0);cursor:pointer}
 .song.pick .go{display:block}
@@ -75,8 +78,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 <div id="sel" class="scr on">
  <div class="logo">ORYANG <b>BEAT</b></div>
- <div class="sub" id="sub">← ↓ ↑ → 또는 D F J K · 폰은 화면 4칸 터치</div>
- <div class="bar tabs" id="tabs"><button class="bt on" data-tab="base">기본곡</button><button class="bt" data-tab="my">내 노래</button><span style="width:10px"></span><button class="bt on" data-k="4">4K</button><button class="bt" data-k="6">6K</button><button class="bt" data-k="8">8K</button></div>
+ <div class="sub" id="sub">좋아하는 mp3 넣으면 채보가 자동으로 · ← ↓ ↑ → / D F J K · 폰은 터치</div>
+ <div class="bar tabs" id="tabs"><button class="bt on" data-tab="my">🎵 내 노래</button><button class="bt" data-tab="base">샘플곡</button><span style="width:10px"></span><button class="bt on" data-k="4">4K</button><button class="bt" data-k="6">6K</button><button class="bt" data-k="8">8K</button></div>
  <div class="bar" id="dif"><button class="bt on" data-d="e">쉬움</button><button class="bt" data-d="n">보통</button><button class="bt" data-d="h">어려움</button><button class="bt" data-d="x">EXPERT</button><button class="bt my" id="myBtn">🎵 내 노래 넣기</button></div>
  <div class="bar" id="sbar"><input id="q" type="search" placeholder="🔍 곡 검색"><select id="sortSel"><option value="def">기본순</option><option value="name">이름순</option><option value="lvA">난이도 ↑</option><option value="lvD">난이도 ↓</option><option value="bpmA">BPM ↑</option><option value="bpmD">BPM ↓</option></select></div>
  <input type="file" id="myFile" accept="audio/*" multiple hidden>
@@ -111,7 +114,7 @@ const KB_DEF={4:['KeyD','KeyF','KeyJ','KeyK'],6:['KeyS','KeyD','KeyF','KeyJ','Ke
 let MODE=4,KEYS={};
 const kbOf=()=>(CFG.kb&&CFG.kb[MODE])||KB_DEF[MODE];
 const kn=c=>c.replace(/^Key|^Digit/,'').replace('Semicolon',';').replace('Comma',',').replace('Period','.').replace('Space','␣').replace('Arrow','');
-function rebuildKeys(){KEYS={};kbOf().forEach((c,i)=>KEYS[c]=i);if(MODE===4){KEYS.ArrowLeft=0;KEYS.ArrowDown=1;KEYS.ArrowUp=2;KEYS.ArrowRight=3}$('sub').textContent=(MODE===4?'← ↓ ↑ → 또는 ':'')+kbOf().map(kn).join(' ')+' · 폰은 화면 터치'}
+function rebuildKeys(){KEYS={};kbOf().forEach((c,i)=>KEYS[c]=i);if(MODE===4){KEYS.ArrowLeft=0;KEYS.ArrowDown=1;KEYS.ArrowUp=2;KEYS.ArrowRight=3}$('sub').textContent='좋아하는 mp3 넣으면 채보 자동 생성 · '+(MODE===4?'← ↓ ↑ → / ':'')+kbOf().map(kn).join(' ')+' · 폰은 터치'}
 rebuildKeys();
 const JW=[[32,'PERFECT',1,'#3affe0'],[64,'GREAT',.7,'#ffd36a'],[100,'GOOD',.4,'#ff9a3a']];
 const LIFE_MISS={e:4,n:5,h:6,x:7},LIFE_GAIN=[1.1,.55,0];
@@ -128,7 +131,7 @@ const DN={e:'EASY',n:'NORMAL',h:'HARD',x:'EXPERT'};
 document.querySelectorAll('#dif [data-d]').forEach(b=>b.onclick=()=>{DIF=b.dataset.d;document.querySelectorAll('#dif [data-d]').forEach(x=>x.classList.toggle('on',x===b));draw()});
 function grade(p){return p>=.97?'SS':p>=.93?'S':p>=.85?'A':p>=.75?'B':p>=.6?'C':'D'}
 const GC={SS:'#3affe0',S:'#ffd36a',A:'#ff3ad0',B:'#7a8bff',C:'#aaa',D:'#666',F:'#ff3a5c'};
-let TAB='base',MY=[];
+let TAB='my',MY=[];
 MODE=[4,6,8].includes(CFG.mode)?CFG.mode:4;rebuildKeys();
 document.querySelectorAll('#tabs [data-k]').forEach(b=>{b.classList.toggle('on',+b.dataset.k===MODE);b.onclick=()=>{MODE=+b.dataset.k;CFG.mode=MODE;LS('oa-beat-cfg',CFG);document.querySelectorAll('#tabs [data-k]').forEach(x=>x.classList.toggle('on',x===b));rebuildKeys();pick=null;stopPrev();draw()}});
 const lvOf=(s,d)=>{d=d||DIF;return MODE===4?s.lv[d]:(s.lvk&&s.lvk[MODE]?s.lvk[MODE][d]:null)};
@@ -155,6 +158,7 @@ function setTab(t){TAB=t;pick=null;stopPrev();document.querySelectorAll('#tabs [
 function view(){let V=TAB==='my'?MY:SONGS;const q=($('q').value||'').trim().toLowerCase();if(q)V=V.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(q));const so=$('sortSel').value;
  if(so!=='def'){const f={name:(a,b)=>a.title.localeCompare(b.title,'ko'),lvA:(a,b)=>(lvOf(a)||0)-(lvOf(b)||0)||a.bpm-b.bpm,lvD:(a,b)=>(lvOf(b)||0)-(lvOf(a)||0)||b.bpm-a.bpm,bpmA:(a,b)=>a.bpm-b.bpm,bpmD:(a,b)=>b.bpm-a.bpm}[so];V=[...V].sort(f)}return V}
 function draw(){const L=$('list');L.replaceChildren();const V=view();
+ if(TAB==='my'&&!$('q').value.trim()){const h=document.createElement('div');h.className='hero';h.innerHTML='<b>🎵 내 mp3 넣기</b><span>'+(MY.length?'노래 더 넣기 · 여러 곡 한 번에 OK':'좋아하는 노래 파일을 골라 봐. 여러 곡 한 번에 OK')+'<br>PC는 여기로 파일 끌어다 놓기도 돼 · 이 기기 브라우저에만 저장, 업로드 없음</span>';h.onclick=()=>{ac();$('myFile').click()};L.appendChild(h);if(!V.length)return}
  if(!V.length){const e=document.createElement('div');e.className='empty';e.innerHTML=$('q').value.trim()?'검색 결과가 없어 😶':TAB==='my'?'아직 넣은 노래가 없어<br>위의 <b>🎵 내 노래 넣기</b>로 mp3를 넣으면 여기에 계속 남아 있어 (이 브라우저에만 저장, 업로드 없음)':'곡을 불러오는 중…';L.appendChild(e);return}
  V.forEach(s=>{const d=document.createElement('div');d.className='song'+(s.my?' myc':' base')+(pick===s?' pick':'');
  const b=BEST[bkOf(s)],lv=lvOf(s),cn=cntOf(s);
@@ -196,6 +200,10 @@ $('myFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if
  show('sel');pick=last;draw();if(last&&last.tmp)alert('저장 공간이 부족해서 이번 한 번만 플레이할 수 있어');if(fail)setTimeout(()=>alert(fail+'개 파일은 못 읽었어'),50);const el=document.querySelector('.song.pick');el&&el.scrollIntoView({block:'center'})};
 
 myLoad();
+(function(){let n=0;const on=v=>{const h=document.querySelector('.hero');if(h)h.classList.toggle('drag',v)};
+ addEventListener('dragenter',e=>{if(G)return;e.preventDefault();n++;on(true)});addEventListener('dragover',e=>{if(!G)e.preventDefault()});
+ addEventListener('dragleave',()=>{if(--n<=0){n=0;on(false)}});
+ addEventListener('drop',e=>{if(G)return;e.preventDefault();n=0;on(false);const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/^audio\/|\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.type+' '+f.name));if(!fs.length)return;if(TAB!=='my')setTab('my');ac();$('myFile').onchange({target:{files:fs,value:''}})})})();
 
 /* ---------- 온라인 랭킹 ---------- */
 const RK={s:null,busy:0};
