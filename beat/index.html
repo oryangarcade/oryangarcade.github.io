@@ -387,7 +387,7 @@ function loop(now){requestAnimationFrame(loop);const dtf=Math.min(50,now-lastFra
   else{cx.translate(-x,-L.jy);shape(x,L.jy,L.w*.78,l,'rgba(255,255,255,.06)','rgba(255,255,255,'+(.3+pulse*.4)+')')}
   cx.restore()}
  // 노트
- const body=(l,yh,yt,on)=>{const x=L.x0+L.w*(l+.5),w=L.w*.46;let y0=Math.max(-20,Math.min(yh,yt)),y1=Math.min(H+20,Math.max(yh,yt));if(y1<=y0)return;const yhh=y1;yh=y1;cx.save();cx.globalAlpha=on?.9:.5;const g=cx.createLinearGradient(0,D>0?y0:y1,0,D>0?y1:y0);g.addColorStop(0,CL[l]+'66');g.addColorStop(1,CL[l]);cx.fillStyle=g;cx.shadowColor=CL[l];cx.shadowBlur=on?22:8;cx.fillRect(x-w/2,y0,w,yh-y0);cx.strokeStyle='#fff';cx.globalAlpha=on?.85:.35;cx.lineWidth=2;cx.strokeRect(x-w/2,y0,w,yh-y0);cx.restore()};
+ const body=(l,yh,yt,on)=>{if(!isFinite(yh)||!isFinite(yt))return;const x=L.x0+L.w*(l+.5),w=L.w*.46;let y0=Math.max(-20,Math.min(yh,yt)),y1=Math.min(H+20,Math.max(yh,yt));if(y1<=y0)return;const yhh=y1;yh=y1;cx.save();cx.globalAlpha=on?.9:.5;const g=cx.createLinearGradient(0,D>0?y0:y1,0,D>0?y1:y0);g.addColorStop(0,CL[l]+'66');g.addColorStop(1,CL[l]);cx.fillStyle=g;cx.shadowColor=CL[l];cx.shadowBlur=on?22:8;cx.fillRect(x-w/2,y0,w,yh-y0);cx.strokeStyle='#fff';cx.globalAlpha=on?.85:.35;cx.lineWidth=2;cx.strokeRect(x-w/2,y0,w,yh-y0);cx.restore()};
  for(let l=0;l<G.K;l++){const n=G.hold[l];if(n)body(l,L.jy,Y(n.t+n.len-t),true)}
  for(let i=G.ni;i<G.notes.length;i++){const n=G.notes[i];if(n.h)continue;const y=Y(n.t-t);if(y<-60||y>H+60){if((n.t-t)>0)break;continue}if(n.len>0)body(n.l,y,Y(n.t+n.len-t),false);shape(L.x0+L.w*(n.l+.5),y,L.w*.74,n.l,CL[n.l],CL[n.l])}
  // 이펙트
