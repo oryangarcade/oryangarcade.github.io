@@ -186,7 +186,11 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 <script>
 (function(){
 'use strict';
-(function(){const it=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('oaIntro')==='1'}catch(e){}if(seen){it.remove();return}try{sessionStorage.setItem('oaIntro','1')}catch(e){}requestAnimationFrame(()=>it.classList.add('go'));const end=()=>{if(it.classList.contains('out'))return;it.classList.add('out');setTimeout(()=>it.remove(),700)};it.addEventListener('click',end);setTimeout(end,3000)})();
+(function(){const it=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('oaIntro')==='1'}catch(e){}if(seen){it.remove();return}try{sessionStorage.setItem('oaIntro','1')}catch(e){}const end=()=>{if(it.classList.contains('out'))return;it.classList.add('out');setTimeout(()=>it.remove(),700)};it.addEventListener('click',end);
+ let started=false;const go=()=>{if(started)return;started=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{it.classList.add('go');setTimeout(end,3000)}))};
+ const begin=()=>{Promise.race([document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(go)};
+ if(document.hidden){const f=()=>{if(!document.hidden){removeEventListener('visibilitychange',f);begin()}};addEventListener('visibilitychange',f)}else begin();
+ setTimeout(()=>{if(!started&&!document.hidden)go()},2500);setTimeout(()=>{if(document.body.contains(it)&&!document.hidden)end()},9000)})();
 const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2000)}
 const UN=['','만','억','조','경','해','자','양','구','간','정','재','극','항하사','아승기','나유타','불가사의','무량대수'];
