@@ -53,9 +53,41 @@ function makeCard(c, down, artW) {
   const bot = el('div', 'bot'); bot.append(el('div', 'nm', c.name), el('div', 'ds', c.desc), el('div', 'st', '★'.repeat(rank(c.rarity) + 1)));
   front.append(art, el('div', 'holo'), el('div', 'spark'), bot, el('div', 'glare'), top, el('div', 'frame'));
   flip.append(front, back); tilt.append(flip); root.append(tilt);
-  root.addEventListener('pointermove', e => { const b = root.getBoundingClientRect(); setTilt(root, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); root._hold = performance.now(); });
+  root.addEventListener('pointerdown', e => spinStart(root, e));
+  root.addEventListener('pointermove', e => { if (spinMove(root, e)) return; const b = root.getBoundingClientRect(); setTilt(root, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); root._hold = performance.now(); });
+  ['pointerup', 'pointercancel'].forEach(n => root.addEventListener(n, () => { const sp = root._sp; if (sp && sp.on) { sp.on = 0; sp.last = performance.now(); if (root._dragged) lastSpin = sp.last; } }));
   root.addEventListener('pointerleave', () => root._hold = 0);
   return root;
+}
+/* 드래그로 카드 자유롭게 돌리기 (앞면 공개된 카드만) */
+let lastSpin = 0;
+function spinStart(root, e) {
+  root._dragged = false;
+  if (root.classList.contains('down') || !root.closest('#slot, #mcard, #spread')) return;
+  const sp = root._sp || (root._sp = { ry: 0, rx: 0, v: 0, vx: 0 });
+  sp.on = 1; sp.x = e.clientX; sp.y = e.clientY; sp.mv = 0; sp.last = performance.now();
+  try { root.setPointerCapture(e.pointerId); } catch (_) {}
+}
+function spinMove(root, e) {
+  const sp = root._sp; if (!sp || !sp.on) return false;
+  const dx = e.clientX - sp.x, dy = e.clientY - sp.y; sp.x = e.clientX; sp.y = e.clientY;
+  sp.mv += Math.abs(dx) + Math.abs(dy); if (sp.mv > 8) root._dragged = true;
+  sp.ry += dx * .7; sp.rx = Math.max(-75, Math.min(75, sp.rx - dy * .5)); sp.v = Math.max(-30, Math.min(30, dx * .7)); sp.vx = Math.max(-20, Math.min(20, -dy * .5)); sp.last = performance.now();
+  applySpin(root); return true;
+}
+function applySpin(root) {
+  const sp = root._sp, s = root.style, a = sp.ry * Math.PI / 180;
+  s.setProperty('--ry', sp.ry + 'deg'); s.setProperty('--rx', sp.rx + 'deg');
+  s.setProperty('--px', (50 + Math.sin(a) * 50) + '%'); s.setProperty('--py', (50 - sp.rx / 1.5) + '%');
+}
+function spinStep(root, t) { // true면 돌리는 중이라 기본 흔들림 건너뜀
+  const sp = root._sp; if (!sp) return false;
+  if (sp.on) return true;
+  if (Math.abs(sp.v) > .15 || Math.abs(sp.vx) > .15) { sp.ry += sp.v; sp.v *= .95; sp.rx = Math.max(-75, Math.min(75, sp.rx + sp.vx)); sp.vx *= .88; sp.last = t; applySpin(root); return true; }
+  if (t - sp.last < 2500) return true;
+  const target = Math.round(sp.ry / 360) * 360; sp.ry += (target - sp.ry) * .12; sp.rx *= .85; applySpin(root);
+  if (Math.abs(target - sp.ry) < .5 && Math.abs(sp.rx) < .5) { root._sp = null; root.style.setProperty('--ry', '0deg'); root.style.setProperty('--rx', '0deg'); }
+  return true;
 }
 function setTilt(card, x, y) {
   x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
@@ -77,7 +109,9 @@ function askGyro() {
   (function f(t) {
     requestAnimationFrame(f);
     if (t - last < 33) return; last = t;
-    document.querySelectorAll('#slot .card, #mcard .card').forEach(c => {
+    document.querySelectorAll('#slot .card, #mcard .card, #spread .card').forEach(c => {
+      if (spinStep(c, t)) return;
+      if (c.parentElement.id === 'spread') return;
       if (c._hold && t - c._hold < 1500) return;
       if (gyro) setTilt(c, gyro.x, gyro.y); else setTilt(c, .5 + Math.sin(t / 1100) * .28, .5 + Math.cos(t / 1500) * .22);
     });
@@ -198,7 +232,7 @@ function showCard() {
   spread.replaceChildren(); slot.replaceChildren(); slot.className = ''; tray.replaceChildren(); spread.classList.remove('dim'); state = 'busy';
   pull.done = pull.cards.map(() => false); pull.els = [];
   order = pull.cards.map((c, i) => i).sort((a, b) => rank(pull.cards[a].rarity) - rank(pull.cards[b].rarity)); idx = 0;
-  pull.cards.forEach((c, i) => { const card = makeCard(c, true); pull.els[i] = card; card.addEventListener('click', e => { e.stopPropagation(); tapTop(i); }); });
+  pull.cards.forEach((c, i) => { const card = makeCard(c, true); pull.els[i] = card; card.addEventListener('click', e => { e.stopPropagation(); if (card._dragged) return; tapTop(i); }); });
   for (let k = order.length - 1; k >= 0; k--) {
     const card = pull.els[order[k]], f = k - 2, rest = 'translateY(' + (-k * 4) + 'px) rotate(' + ((k % 2 ? 1 : -1) * k * 1.6) + 'deg)';
     card.style.zIndex = 10 - k; card.style.transform = rest; spread.appendChild(card);
@@ -257,7 +291,7 @@ function sendDown() {
   else setTimeout(() => { if (my === gen) prime(); }, 180);
 }
 revealBox.parentElement.addEventListener('click', e => {
-  if (revealBox.hidden || e.target.closest('.topbar') || !pull || idx >= order.length) return;
+  if (revealBox.hidden || e.target.closest('.topbar') || !pull || idx >= order.length || performance.now() - lastSpin < 300) return;
   tapTop(order[idx]);
 });
 /* 빠르게 넘기기 */
@@ -359,12 +393,12 @@ function drawDex() {
 function detail(c) {
   Snd.init(); Snd.click(); askGyro();
   $('mcard').replaceChildren(makeCard(c, false));
-  $('minfo').textContent = (S.cards[c.id] ? '보유 ' + S.cards[c.id] + '장 · ' : '') + '손가락으로 문지르거나 폰을 기울여 봐';
+  $('minfo').textContent = (S.cards[c.id] ? '보유 ' + S.cards[c.id] + '장 · ' : '') + '드래그하면 카드를 빙글빙글 돌려볼 수 있어 (뒷면까지!)';
   $('modal').hidden = false;
 }
 const closeModal = () => { $('modal').hidden = true; $('mcard').replaceChildren(); };
 $('modal').querySelector('.x').onclick = closeModal;
-$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal' && performance.now() - lastSpin > 300) closeModal(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) closeModal(); else if (!stage.hidden) closeStage(); } });
 
 /* ---- 확률표 (packs.json 값 그대로) ---- */
