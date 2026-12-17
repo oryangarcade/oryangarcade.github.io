@@ -157,7 +157,7 @@ function draw() {
 const stage = $('open'), tearBox = $('tear'), revealBox = $('reveal'), sumBox = $('summary'), slot = $('slot'), cine = $('cine'), tpack = document.querySelector('.tpack'), cut = document.querySelector('.cut i');
 let gen = 0; // 화면을 닫거나 새로 시작하면 진행 중이던 연출을 버림
 function resetStage() {
-  gen++; FX.clear(); cine.hidden = true; slot.replaceChildren(); slot.className = ''; spread.replaceChildren(); spread.classList.remove('dim'); $('flipAll').hidden = true; stage.classList.remove('cine', 'shake', 'frozen', 'glitch');
+  gen++; FX.clear(); cine.hidden = true; slot.replaceChildren(); slot.className = ''; stage.classList.remove('cine', 'shake', 'frozen', 'glitch');
   tearBox.hidden = revealBox.hidden = sumBox.hidden = true; tpack.classList.remove('torn'); cut.style.width = '0';
 }
 function start() {
@@ -190,99 +190,45 @@ async function tear() {
   tearBox.hidden = true; revealBox.hidden = false; showCard();
 }
 
-/* ---- 3) 5장 펼쳐서 골라 뒤집기 ---- */
-let state = 'idle'; // spread | busy | focus
-const spread = $('spread');
-function showCard() { // 찢은 직후: 5장을 뒷면으로 펼치기
-  spread.replaceChildren(); slot.replaceChildren(); slot.className = ''; spread.classList.remove('dim'); state = 'busy';
-  pull.done = pull.cards.map(() => false); pull.els = [];
-  const n = pull.cards.length;
-  pull.cards.forEach((c, i) => {
-    const card = makeCard(c, true); card.dataset.i = i;
-    if (big(c.rarity)) card.classList.add('omen');
-    card.style.setProperty('--d', (i * .09) + 's'); card.classList.add('deal');
-    card.addEventListener('click', e => { e.stopPropagation(); if (state === 'focus') unfocus(); else pick(i); });
-    pull.els.push(card); spread.appendChild(card);
-    setTimeout(() => { Snd.tick(.3 + i * .12); vib(6); }, i * 90);
-  });
-  setCount();
-  $('revHint').textContent = pull.cards.some(c => big(c.rarity)) ? '✨ 뭔가 심상치 않은 카드가 있어… 골라서 탭! ✨' : '원하는 카드를 탭해서 뒤집기';
-  $('flipAll').hidden = false;
-  setTimeout(() => { if (state === 'busy') state = 'spread'; }, n * 90 + 420);
-  // 레전드 이상 예고: 뒷면에서 빛 알갱이가 새어 나옴
-  const my = gen;
-  (function leak() {
-    if (my !== gen || !pull) return;
-    pull.els.forEach((card, i) => { if (!pull.done[i] && big(pull.cards[i].rarity) && card.isConnected && Math.random() < .5) { const [x, y] = center(card); FX.burst(x + (Math.random() - .5) * 40, y + (Math.random() - .5) * 60, RAR[pull.cards[i].rarity].fx, 3, 120); } });
-    setTimeout(leak, 260);
-  })();
+/* ---- 3) 한 장씩 뒤집기 ---- */
+let state = 'idle'; // down | busy | up
+function showCard() {
+  const c = pull.cards[pull.i], card = makeCard(c, true);
+  card.classList.add('enter'); slot.replaceChildren(card); slot.className = ''; state = 'down';
+  $('count').textContent = (pull.preview ? '미리보기 · ' : '') + (pull.i + 1) + ' / ' + pull.cards.length;
+  $('revHint').textContent = big(c.rarity) ? '✨ 심상치 않은 빛… 탭! ✨' : '탭해서 뒤집기';
+  if (big(c.rarity)) { Snd.tick(.9); vib([20, 60, 20]); }
 }
-const setCount = () => { $('count').textContent = (pull.preview ? '미리보기 · ' : '') + pull.done.filter(Boolean).length + ' / ' + pull.cards.length; };
 function center(node) { const b = node.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
-function markNew(card, i) { if (pull.isNew[i] && !card.querySelector('.badge')) card.appendChild(el('span', 'badge', 'NEW')); }
-async function pick(i) {
-  if (state !== 'spread' || pull.done[i]) return;
-  const c = pull.cards[i], card = pull.els[i], my = gen;
-  state = 'busy'; pull.done[i] = true; card.classList.remove('deal', 'omen');
-  if (big(c.rarity)) {
-    // 가운데로 끌어와서 풀 연출
-    const ph = el('div', 'ph'); card.replaceWith(ph); pull.ph = ph;
-    spread.classList.add('dim'); slot.appendChild(card); card.classList.add('focus');
-    await wait(380); if (my !== gen) return;
-    await cinematic(c, card, my); if (my !== gen) return;
-    markNew(card, i); setCount(); state = 'focus'; $('revHint').textContent = '탭해서 계속';
-    return;
+function markNew(card) { if (pull.isNew[pull.i]) card.appendChild(el('span', 'badge', 'NEW')); }
+async function flipCard() {
+  const c = pull.cards[pull.i], card = slot.firstChild, my = gen;
+  if (!card) return;
+  state = 'busy'; card.classList.remove('enter'); $('revHint').textContent = ' ';
+  if (big(c.rarity)) await cinematic(c, card, my);
+  else {
+    card.classList.remove('down'); Snd.flip(); await wait(230); if (my !== gen) return;
+    Snd.rarity(c.rarity); const [x, y] = center(card);
+    FX.burst(x, y, RAR[c.rarity].fx, 8 + rank(c.rarity) * 30, 260 + rank(c.rarity) * 120);
+    if (rank(c.rarity) >= 2) { FX.ring(x, y, RAR[c.rarity].fx[0]); vib(30); }
   }
-  card.classList.remove('down'); Snd.flip(); await wait(230); if (my !== gen) return;
-  Snd.rarity(c.rarity); const [x, y] = center(card);
-  FX.burst(x, y, RAR[c.rarity].fx, 10 + rank(c.rarity) * 34, 260 + rank(c.rarity) * 130);
-  FX.ring(x, y, RAR[c.rarity].fx[0]); if (rank(c.rarity) >= 2) { FX.ring(x, y, RAR[c.rarity].fx[1], 0, 18); vib(30); }
-  card.classList.add('pop'); markNew(card, i); setCount();
-  state = 'spread'; afterPick();
+  if (my !== gen) return;
+  markNew(card); state = 'up';
+  $('revHint').textContent = pull.i < pull.cards.length - 1 ? '탭해서 다음 카드' : '탭해서 결과 보기';
 }
-function unfocus() { // 가운데 카드를 원래 자리로
-  const card = slot.firstChild; cine.hidden = true; stage.classList.remove('cine', 'shake'); FX.clear();
-  if (card && pull.ph) { card.classList.remove('focus'); card.style.removeProperty('--ft'); pull.ph.replaceWith(card); pull.ph = null; card.classList.add('pop'); }
-  spread.classList.remove('dim'); state = 'spread'; afterPick();
-}
-function afterPick() {
-  if (pull.done.every(Boolean)) { $('flipAll').hidden = true; $('revHint').textContent = ' '; state = 'busy'; const my = gen; setTimeout(() => { if (my === gen) summary(); }, 1100); }
-  else $('revHint').textContent = '남은 카드를 탭해서 뒤집기';
-}
-revealBox.parentElement.addEventListener('click', e => {
-  if (revealBox.hidden || e.target.closest('.topbar')) return;
-  if (state === 'focus') unfocus();
-});
-/* 전부 뒤집기: 작은 카드는 촤라락, 레전드 이상은 하나씩 풀 연출 */
-let auto = false;
-$('flipAll').onclick = async e => {
-  e.stopPropagation(); if (auto || state === 'busy' || !pull) return; auto = true; const my = gen;
-  try {
-    for (let i = 0; i < pull.cards.length; i++) {
-      if (my !== gen) return;
-      if (pull.done[i] || big(pull.cards[i].rarity)) continue;
-      while (state !== 'spread') { await wait(50); if (my !== gen) return; }
-      pick(i); await wait(140);
-    }
-    for (let i = 0; i < pull.cards.length; i++) {
-      if (my !== gen || pull.done[i]) continue;
-      while (state !== 'spread') { await wait(50); if (my !== gen) return; }
-      await pick(i); if (my !== gen) return; await wait(1400); if (state === 'focus') unfocus();
-    }
-  } finally { auto = false; }
-};
 async function cinematic(c, card, my) {
   const r = c.rarity, info = RAR[r], nameEl = cine.querySelector('.rname');
   const alive = () => my === gen;
   card.style.setProperty('--ft', '.1s');
   if (r === 'final') {
+    // 화면 멈춤 → 노이즈 → 블랙홀 → 폭발
     stage.classList.add('cine', 'frozen'); vib(200); await wait(1100); if (!alive()) return;
     stage.classList.remove('frozen'); stage.classList.add('glitch'); FX.noise(1100); Snd.glitch(); vib([40, 40, 40, 40, 40, 40, 200]); await wait(1100); if (!alive()) return;
     stage.classList.remove('glitch');
     cine.hidden = false; cine.dataset.r = r; cine.querySelector('.pillar').hidden = true; nameEl.className = 'rname'; nameEl.textContent = '';
     const [x, y] = center(card); FX.hole(x, y, 2600); Snd.suck(); await wait(350); if (!alive()) return;
     slot.className = 'sucked'; await wait(2300); if (!alive()) return;
-    await wait(500); if (!alive()) return;
+    await wait(500); if (!alive()) return; // 정적
     slot.style.transition = 'none'; slot.className = ''; void slot.offsetWidth; slot.style.transition = '';
     card.classList.remove('down'); flash(); Snd.rarity(r); vib([300, 60, 200]);
     cine.querySelector('.pillar').hidden = false;
@@ -290,8 +236,9 @@ async function cinematic(c, card, my) {
   } else {
     stage.classList.add('cine'); cine.hidden = false; cine.dataset.r = r; cine.querySelector('.pillar').hidden = false; nameEl.className = 'rname'; nameEl.textContent = '';
     Snd.pillar(); vib([30, 50, 30, 50, 60]); FX.rise(info.fx, 90 + rank(r) * 20);
-    const [x, y] = center(card); FX.converge(x, y, info.fx, 110); card.classList.add('shiver'); await wait(1100); if (!alive()) return;
-    card.classList.remove('shiver'); card.style.setProperty('--ft', '1.5s'); card.classList.remove('down'); Snd.flip(); FX.rise(info.fx, 60); await wait(850); if (!alive()) return;
+    const [x, y] = center(card); FX.converge(x, y, info.fx, 110); await wait(1100); if (!alive()) return;
+    // 슬로모션 뒤집기
+    card.style.setProperty('--ft', '1.5s'); card.classList.remove('down'); Snd.flip(); FX.rise(info.fx, 60); await wait(850); if (!alive()) return;
   }
   nameEl.textContent = info.n; nameEl.className = 'rname slam';
   await wait(220); if (!alive()) return;
@@ -300,12 +247,25 @@ async function cinematic(c, card, my) {
   const [x, y] = center(card); FX.burst(x, y, info.fx, 120 + rank(r) * 30, 650); FX.ring(x, y, info.fx[0], 0, 24); FX.rise(info.fx, 80);
   await wait(900);
 }
-/* 건너뛰기: 찢기 단계면 바로 찢고, 펼친 뒤면 전부 뒤집기 */
+function next() {
+  const my = gen;
+  cine.hidden = true; stage.classList.remove('cine', 'shake'); FX.clear();
+  if (pull.i >= pull.cards.length - 1) return summary();
+  state = 'busy'; slot.firstChild.classList.add('leave');
+  setTimeout(() => { if (my !== gen) return; pull.i++; showCard(); }, 240);
+}
+revealBox.parentElement.addEventListener('click', e => {
+  if (revealBox.hidden || e.target.closest('.topbar')) return;
+  if (state === 'down') flipCard(); else if (state === 'up') next();
+});
+/* 건너뛰기: 레전드 이상은 연출을 보여주고 멈춤 */
 $('skip').onclick = e => {
-  e.stopPropagation(); if (!pull) return;
-  if (!tearBox.hidden) { tear(); return; }
-  if (state === 'focus') unfocus();
-  $('flipAll').click();
+  e.stopPropagation(); if (!pull || state === 'busy') return;
+  const from = !tearBox.hidden ? 0 : state === 'down' ? pull.i : pull.i + 1;
+  const j = pull.cards.findIndex((c, i) => i >= from && big(c.rarity));
+  resetStage();
+  if (j < 0) return summary();
+  pull.i = j; revealBox.hidden = false; showCard(); flipCard();
 };
 
 /* ---- 결과 ---- */

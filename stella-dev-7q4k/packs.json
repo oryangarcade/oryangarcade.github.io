@@ -1,0 +1,29 @@
+[
+ {
+  "id": "s1",
+  "set": "s1",
+  "name": "황도 12궁",
+  "sub": "1탄 · ZODIAC",
+  "size": 5,
+  "available": true,
+  "rates": {
+   "common": 62,
+   "rare": 25,
+   "epic": 9,
+   "legend": 3,
+   "mystic": 0.9,
+   "divine": 0.09,
+   "final": 0.01
+  },
+  "guarantee": "rare",
+  "pity": {
+   "rarity": "legend",
+   "packs": 50
+  },
+  "colors": [
+   "#2a1b6b",
+   "#7b3fe4",
+   "#ffd36a"
+  ]
+ }
+]
