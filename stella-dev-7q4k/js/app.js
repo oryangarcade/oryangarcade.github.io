@@ -19,14 +19,9 @@ try {
   [CARDS, PACKS] = await Promise.all(['cards.json', 'packs.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); })));
 } catch (e) { toast('카드 데이터를 못 불러왔어. 새로고침 해줘'); return; }
 const BASE = PACKS.find(p => p.available);
-/* 같은 황도 12궁 시리즈, 팩 등급만 3종: 무료(시간 충전) · 일반(⭐150) · 프리미엄(⭐600, 확률 UP) */
-const SHOP = [
-  Object.assign({}, BASE, { id: 'free', pk: BASE.id, sub: '무료팩 · 4분마다 1개 충전', cost: 0 }),
-  Object.assign({}, BASE, { id: 'neb', pk: BASE.id, sub: '일반팩 · 레어 1장 확정', cost: 150 }),
-  Object.assign({}, BASE, { id: 'gal', pk: 'gal', sub: '프리미엄팩 · 에픽 1장 확정', cost: 600, guarantee: 'epic', pity: { rarity: 'legend', packs: 20 },
-    rates: { common: 25, rare: 42, epic: 22, legend: 8, mystic: 2.5, divine: .45, final: .05 }, colors: ['#2a0f3a', '#c8640f', '#ffe9a0'] })
-];
-let PACK = SHOP[0];
+/* 시리즈당 팩 1종. 무료팩이 있으면 무료로, 없으면 별코인으로 */
+const COST = 150;
+let PACK = BASE;
 const pk = () => PACK.pk || PACK.id;
 const byId = {}; CARDS.forEach(c => byId[c.id] = c);
 
@@ -145,15 +140,6 @@ function refresh() {
 }
 const packCanvases = [document.querySelector('#pack canvas'), ...document.querySelectorAll('.tp canvas')];
 const paintPacks = () => packCanvases.forEach(c => Art.pack(c, PACK));
-function setPack(i) {
-  PACK = SHOP[(i + SHOP.length) % SHOP.length]; S.sel = SHOP.indexOf(PACK); save();
-  $('packName').textContent = PACK.name; $('packSub').textContent = PACK.sub;
-  document.querySelectorAll('#packDots i').forEach((d, k) => d.classList.toggle('on', k === S.sel));
-  paintPacks(); refresh(); hud(); drawRates();
-}
-$('pPrev').onclick = () => { if (busy) return; Snd.init(); Snd.click(); setPack(SHOP.indexOf(PACK) - 1); };
-$('pNext').onclick = () => { if (busy) return; Snd.init(); Snd.click(); setPack(SHOP.indexOf(PACK) + 1); };
-PACK = SHOP[S.sel | 0] || SHOP[0];
 $('packName').textContent = PACK.name; $('packSub').textContent = PACK.sub;
 paintPacks(); if (document.fonts) document.fonts.load('900 86px Cinzel').then(() => document.fonts.ready).then(paintPacks).catch(() => {});
 refresh();
@@ -180,7 +166,7 @@ function chargeLoop(t) {
 function endCharge() { cancelAnimationFrame(chargeRaf); chargeRaf = 0; holding = false; charge = 0; wrap.classList.remove('charging'); wrap.style.setProperty('--p', 0); if (chargeSnd) { chargeSnd.stop(); chargeSnd = null; } }
 function press() {
   if (busy || holding) return;
-  if (!PREVIEW && !canBuy()) { Snd.init(); Snd.click(); toast(PACK.cost ? '별코인이 부족해! 러시나 탐사로 모아 와 ⭐' : '무료팩 충전 중이야. 다음 팩까지 ' + fmtT(FREE_MS - (Date.now() - S.ft))); wrap.classList.remove('nope'); void wrap.offsetWidth; wrap.classList.add('nope'); return; }
+  if (!PREVIEW && !canBuy()) { Snd.init(); Snd.click(); toast('별코인이 부족해! 러시나 탐사로 모아 와 ⭐ (무료팩까지 ' + fmtT(FREE_MS - (Date.now() - S.ft)) + ')'); wrap.classList.remove('nope'); void wrap.offsetWidth; wrap.classList.add('nope'); return; }
   Snd.init(); askGyro(); holding = true; wrap.classList.add('charging');
   if (!chargeSnd) chargeSnd = Snd.charge();
   if (!chargeRaf) { prevT = performance.now(); chargeRaf = requestAnimationFrame(chargeLoop); }
@@ -201,7 +187,7 @@ function draw() {
     r.cards[4] = l[Math.random() * l.length | 0];
     return { cards: r.cards, isNew: r.cards.map(() => false), i: 0, preview: true };
   }
-  if (PACK.cost) S.coins -= PACK.cost; else { tickFree(); if (S.fp >= FREE_MAX) S.ft = Date.now(); S.fp--; }
+  tickFree(); if (S.fp > 0) { if (S.fp >= FREE_MAX) S.ft = Date.now(); S.fp--; } else S.coins -= COST;
   const r = Gacha.openPack(PACK, CARDS, S.pity[pk()] || 0);
   let dup = 0;
   const isNew = r.cards.map(c => { const n = !S.cards[c.id]; if (!n) dup += DUP[rank(c.rarity)]; S.cards[c.id] = (S.cards[c.id] || 0) + 1; return n; });
@@ -217,7 +203,7 @@ function resetStage() {
   tearBox.hidden = revealBox.hidden = sumBox.hidden = true; tpack.classList.remove('torn'); cut.style.width = '0';
 }
 function start() {
-  if (!PREVIEW && !canBuy()) { toast(PACK.cost ? '별코인이 부족해! 러시나 탐사로 모아 와 ⭐' : '무료팩 충전 중이야. 다음 팩까지 ' + fmtT(FREE_MS - (Date.now() - S.ft))); busy = false; return; }
+  if (!PREVIEW && !canBuy()) { toast('별코인이 부족해! 러시나 탐사로 모아 와 ⭐ (무료팩까지 ' + fmtT(FREE_MS - (Date.now() - S.ft)) + ')'); busy = false; return; }
   busy = true; pull = draw(); resetStage();
   stage.hidden = false; tearBox.hidden = false; $('skip').hidden = false; $('count').textContent = pull.preview ? '미리보기 (기록 안 됨)' : PACK.name;
   Snd.tick(1); vib(40); flash();
@@ -375,7 +361,7 @@ function summary() {
   $('count').textContent = pull.preview ? '미리보기 (기록 안 됨)' : '';
   $('sumTitle').textContent = pull.byPity ? '🌟 천장 보상 포함!' : fresh ? '새 카드 ' + fresh + '장!' : '획득한 카드';
   $('sumDup').textContent = pull.dup ? '중복 카드 보상 ⭐ +' + pull.dup.toLocaleString() : '';
-  $('again').textContent = PACK.cost ? '한 팩 더 ✨ (⭐ ' + PACK.cost + ')' : '무료팩 또 까기 🎁 (' + S.fp + ')';
+  tickFree(); $('again').textContent = S.fp > 0 ? '한 팩 더 ✨ (무료 ' + S.fp + ')' : '한 팩 더 ✨ (⭐ ' + COST + ')';
   if (!pull.preview) setTimeout(checkMs, 900);
   const g = $('sumGrid'); g.replaceChildren();
   pull.cards.forEach((c, i) => {
@@ -429,7 +415,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hid
 
 /* ---- 확률표 (packs.json 값 그대로) ---- */
 function drawRates() {
-  const R = PACK.rates, n = PACK.size, body = $('rateBody'); body.replaceChildren(); $('rules').replaceChildren(); $('rateFor').textContent = PACK.name + ' ' + PACK.sub.split(' · ')[0];
+  const R = PACK.rates, n = PACK.size, body = $('rateBody'); body.replaceChildren(); $('rules').replaceChildren(); $('rateFor').textContent = PACK.name;
   const gMin = rank(PACK.guarantee), gSum = ORDER.filter(r => rank(r) >= gMin).reduce((a, r) => a + R[r], 0) / 100, allLow = Math.pow(1 - gSum, n);
   ORDER.forEach(r => {
     const p = R[r] / 100;
@@ -451,15 +437,15 @@ function tickFree() {
   if (k > 0) { S.fp = Math.min(FREE_MAX, S.fp + k); S.ft = S.fp >= FREE_MAX ? now : S.ft + k * FREE_MS; save(); }
 }
 function fmtT(ms) { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
-function canBuy() { tickFree(); return PACK.cost ? S.coins >= PACK.cost : S.fp > 0; }
+function canBuy() { tickFree(); return S.fp > 0 || S.coins >= COST; }
 let shownCoins = S.coins;
 function hud() {
   tickFree();
   if (shownCoins !== S.coins) { const pill = $('coinP'); pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); shownCoins = S.coins; }
   $('coins').textContent = S.coins.toLocaleString(); $('freeN').textContent = S.fp + '/' + FREE_MAX;
   const p = $('price'), left = fmtT(FREE_MS - (Date.now() - S.ft));
-  if (PACK.cost) p.innerHTML = '⭐ <b>' + PACK.cost + '</b>' + (S.coins < PACK.cost ? ' <small>· 별코인 부족</small>' : '');
-  else p.innerHTML = S.fp > 0 ? '🎁 무료 <b>' + S.fp + '</b> / ' + FREE_MAX + (S.fp < FREE_MAX ? ' <small>· 다음 ' + left + '</small>' : ' <small>· 가득 참</small>') : '🎁 충전 중 <small>· 다음 ' + left + '</small>';
+  p.innerHTML = S.fp > 0 ? '🎁 무료로 열기 <b>' + S.fp + '</b> / ' + FREE_MAX + (S.fp < FREE_MAX ? ' <small>· 다음 충전 ' + left + '</small>' : '')
+    : '⭐ <b>' + COST + '</b>' + (S.coins < COST ? ' <small>· 별코인 부족</small>' : '') + ' <small>· 무료팩 ' + left + '</small>';
   wrap.classList.toggle('locked', !PREVIEW && !canBuy());
   if ($('v-exp').classList.contains('on')) tickExp();
 }
