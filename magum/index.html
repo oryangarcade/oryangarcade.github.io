@@ -67,6 +67,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0912;color:#f2ecff;
 .g0{border-color:#9aa0b0}.g1{border-color:#5ad06a}.g2{border-color:#4a9aff}.g3{border-color:#b05aff}.g4{border-color:#ffc23a}.g5{border-color:#ff5ab0}
 .slot.g4,.gc.g4{box-shadow:0 0 14px rgba(255,194,58,.5)}
 .slot.g5,.gc.g5{box-shadow:0 0 18px rgba(255,90,176,.6);animation:rb 3s linear infinite}
+.g6{border-color:#3affe0}.g7{border-color:#ff5a2a}.g8{border-color:#fff2c0}.g9{border-color:#c8a0ff}.g10{border-color:#d02aff}
+.slot.g6,.gc.g6{box-shadow:0 0 20px rgba(58,255,224,.7),inset 0 0 12px rgba(58,255,224,.3)}
+.slot.g7,.gc.g7{box-shadow:0 0 22px rgba(255,90,42,.8),inset 0 0 14px rgba(255,140,40,.35);animation:fire 1.2s ease-in-out infinite}
+.slot.g8,.gc.g8{box-shadow:0 0 26px rgba(255,242,192,.9),inset 0 0 16px rgba(255,255,255,.35);animation:holy 2.4s ease-in-out infinite}
+.slot.g9,.gc.g9{box-shadow:0 0 28px rgba(200,160,255,.9);animation:rb 1.6s linear infinite}
+.slot.g10,.gc.g10{box-shadow:0 0 30px rgba(208,42,255,.95),0 0 60px rgba(0,0,0,.9);animation:chaos .35s steps(2) infinite}
+@keyframes fire{50%{box-shadow:0 0 34px rgba(255,120,40,.95),inset 0 0 18px rgba(255,180,60,.45)}}
+@keyframes holy{50%{box-shadow:0 0 40px rgba(255,250,220,1),inset 0 0 22px rgba(255,255,255,.5)}}
+@keyframes chaos{0%{transform:translate(0,0);border-color:#d02aff}50%{transform:translate(1px,-1px);border-color:#000}100%{transform:translate(-1px,1px);border-color:#ff2a6a}}
+@media (prefers-reduced-motion:reduce){.slot.g10,.gc.g10{animation:none}}
 @keyframes rb{0%{border-color:#ff5ab0}25%{border-color:#ffd36a}50%{border-color:#5affc0}75%{border-color:#5ab4ff}100%{border-color:#ff5ab0}}
 .inv{display:grid;grid-template-columns:52px repeat(6,1fr);gap:3px;font-size:11px;margin-bottom:8px;align-items:center}
 .inv .h{font-weight:900;text-align:center;font-size:10px}
@@ -161,5 +171,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0912;color:#f2ecff;
 <div id="ban"></div>
 <div id="ov"></div>
 <div id="toast"></div>
-<script src="game.js?v=20261215a"></script>
+<script src="game.js?v=20261217a"></script>
 </body></html>
