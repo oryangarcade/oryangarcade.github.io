@@ -19,11 +19,11 @@ try {
   [CARDS, PACKS] = await Promise.all(['cards.json', 'packs.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); })));
 } catch (e) { toast('카드 데이터를 못 불러왔어. 새로고침 해줘'); return; }
 const BASE = PACKS.find(p => p.available);
-/* 상점 팩 3종: 무료(시간 충전) · 성운(별코인) · 은하(비싸지만 확률 UP) */
+/* 같은 황도 12궁 시리즈, 팩 등급만 3종: 무료(시간 충전) · 일반(⭐150) · 프리미엄(⭐600, 확률 UP) */
 const SHOP = [
   Object.assign({}, BASE, { id: 'free', pk: BASE.id, sub: '무료팩 · 4분마다 1개 충전', cost: 0 }),
-  Object.assign({}, BASE, { id: 'neb', pk: BASE.id, name: '성운 팩', sub: 'NEBULA · 레어 1장 확정', cost: 150, colors: ['#08163f', '#2f6ae0', '#8fe6ff'] }),
-  Object.assign({}, BASE, { id: 'gal', pk: 'gal', name: '은하 팩', sub: 'GALAXY · 에픽 1장 확정', cost: 600, guarantee: 'epic', pity: { rarity: 'legend', packs: 20 },
+  Object.assign({}, BASE, { id: 'neb', pk: BASE.id, sub: '일반팩 · 레어 1장 확정', cost: 150 }),
+  Object.assign({}, BASE, { id: 'gal', pk: 'gal', sub: '프리미엄팩 · 에픽 1장 확정', cost: 600, guarantee: 'epic', pity: { rarity: 'legend', packs: 20 },
     rates: { common: 25, rare: 42, epic: 22, legend: 8, mystic: 2.5, divine: .45, final: .05 }, colors: ['#2a0f3a', '#c8640f', '#ffe9a0'] })
 ];
 let PACK = SHOP[0];
@@ -429,7 +429,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hid
 
 /* ---- 확률표 (packs.json 값 그대로) ---- */
 function drawRates() {
-  const R = PACK.rates, n = PACK.size, body = $('rateBody'); body.replaceChildren(); $('rules').replaceChildren(); $('rateFor').textContent = PACK.name;
+  const R = PACK.rates, n = PACK.size, body = $('rateBody'); body.replaceChildren(); $('rules').replaceChildren(); $('rateFor').textContent = PACK.name + ' ' + PACK.sub.split(' · ')[0];
   const gMin = rank(PACK.guarantee), gSum = ORDER.filter(r => rank(r) >= gMin).reduce((a, r) => a + R[r], 0) / 100, allLow = Math.pow(1 - gSum, n);
   ORDER.forEach(r => {
     const p = R[r] / 100;
