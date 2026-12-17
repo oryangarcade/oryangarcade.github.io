@@ -157,7 +157,7 @@ function draw() {
 const stage = $('open'), tearBox = $('tear'), revealBox = $('reveal'), sumBox = $('summary'), slot = $('slot'), cine = $('cine'), tpack = document.querySelector('.tpack'), cut = document.querySelector('.cut i');
 let gen = 0; // 화면을 닫거나 새로 시작하면 진행 중이던 연출을 버림
 function resetStage() {
-  gen++; FX.clear(); cine.hidden = true; slot.replaceChildren(); slot.className = ''; spread.replaceChildren(); spread.classList.remove('dim'); $('flipAll').hidden = true; stage.classList.remove('cine', 'shake', 'frozen', 'glitch');
+  gen++; FX.clear(); cine.hidden = true; slot.replaceChildren(); slot.className = ''; spread.replaceChildren(); tray.replaceChildren(); spread.classList.remove('dim'); $('flipAll').hidden = true; stage.classList.remove('cine', 'shake', 'frozen', 'glitch');
   tearBox.hidden = revealBox.hidden = sumBox.hidden = true; tpack.classList.remove('torn'); cut.style.width = '0';
 }
 function start() {
@@ -190,84 +190,88 @@ async function tear() {
   tearBox.hidden = true; revealBox.hidden = false; showCard();
 }
 
-/* ---- 3) 5장 펼쳐서 골라 뒤집기 ---- */
-let state = 'idle'; // spread | busy | focus
-const spread = $('spread');
-function showCard() { // 찢은 직후: 5장을 뒷면으로 펼치기
-  spread.replaceChildren(); slot.replaceChildren(); slot.className = ''; spread.classList.remove('dim'); state = 'busy';
+/* ---- 3) 카드 더미: 탭해서 뒤집고, 다시 탭하면 아래로 (좋은 카드는 마지막) ---- */
+let state = 'idle'; // ready | shown | busy
+const spread = $('spread'), tray = $('tray');
+let order = [], idx = 0;
+function showCard() {
+  spread.replaceChildren(); slot.replaceChildren(); slot.className = ''; tray.replaceChildren(); spread.classList.remove('dim'); state = 'busy';
   pull.done = pull.cards.map(() => false); pull.els = [];
-  const n = pull.cards.length;
-  pull.cards.forEach((c, i) => {
-    const card = makeCard(c, true); card.dataset.i = i;
-    if (big(c.rarity)) card.classList.add('omen');
-    card.style.setProperty('--d', (i * .09) + 's'); card.classList.add('deal');
-    card.addEventListener('click', e => { e.stopPropagation(); if (state === 'focus') unfocus(); else pick(i); });
-    pull.els.push(card); spread.appendChild(card);
-    setTimeout(() => { Snd.tick(.3 + i * .12); vib(6); }, i * 90);
-  });
-  setCount();
-  $('revHint').textContent = pull.cards.some(c => big(c.rarity)) ? '✨ 뭔가 심상치 않은 카드가 있어… 골라서 탭! ✨' : '원하는 카드를 탭해서 뒤집기';
+  order = pull.cards.map((c, i) => i).sort((a, b) => rank(pull.cards[a].rarity) - rank(pull.cards[b].rarity)); idx = 0;
+  pull.cards.forEach((c, i) => { const card = makeCard(c, true); pull.els[i] = card; card.addEventListener('click', e => { e.stopPropagation(); tapTop(i); }); });
+  for (let k = order.length - 1; k >= 0; k--) {
+    const card = pull.els[order[k]], f = k - 2, rest = 'translateY(' + (-k * 4) + 'px) rotate(' + ((k % 2 ? 1 : -1) * k * 1.6) + 'deg)';
+    card.style.zIndex = 10 - k; card.style.transform = rest; spread.appendChild(card);
+    card.animate([{ transform: 'translateY(30vh) scale(.4)', opacity: 0 }, { transform: 'translate(' + (f * 26) + '%,' + (-8 - Math.abs(f) * 2) + '%) rotate(' + (f * 14) + 'deg) scale(.8)', opacity: 1, offset: .45 }, { transform: rest, opacity: 1 }], { duration: 950, delay: (order.length - 1 - k) * 60, easing: 'cubic-bezier(.3,1.15,.4,1)', fill: 'backwards' });
+    setTimeout(() => { Snd.tick(.3 + k * .12); vib(6); }, (order.length - 1 - k) * 60 + 300);
+  }
+  setCount(); $('revHint').textContent = ' ';
   $('flipAll').hidden = false;
-  setTimeout(() => { if (state === 'busy') state = 'spread'; }, n * 90 + 420);
-  // 레전드 이상 예고: 뒷면에서 빛 알갱이가 새어 나옴
-  const my = gen;
+  const my = gen; setTimeout(() => { if (my === gen) prime(); }, 1150);
   (function leak() {
     if (my !== gen || !pull) return;
-    pull.els.forEach((card, i) => { if (!pull.done[i] && big(pull.cards[i].rarity) && card.isConnected && Math.random() < .5) { const [x, y] = center(card); FX.burst(x + (Math.random() - .5) * 40, y + (Math.random() - .5) * 60, RAR[pull.cards[i].rarity].fx, 3, 120); } });
-    setTimeout(leak, 260);
+    pull.els.forEach((card, i) => { if (!pull.done[i] && card.classList.contains('omen') && card.isConnected && Math.random() < .6) { const [x, y] = center(card); FX.burst(x + (Math.random() - .5) * 80, y + (Math.random() - .5) * 120, RAR[pull.cards[i].rarity].fx, 3, 140); } });
+    setTimeout(leak, 240);
   })();
+}
+function prime() {
+  const i = order[idx], c = pull.cards[i], card = pull.els[i], last = idx === order.length - 1, b = big(c.rarity);
+  card.style.transform = 'none'; if (b) { card.classList.add('omen'); vib(15); }
+  $('revHint').textContent = b ? (last ? '✨ 마지막 카드… 심상치 않다 ✨' : '✨ …뭔가 빛나고 있다 ✨') : (last ? '마지막 카드! 탭해서 뒤집기' : '탭해서 뒤집기 (' + (idx + 1) + '/' + order.length + ')');
+  state = 'ready';
 }
 const setCount = () => { $('count').textContent = (pull.preview ? '미리보기 · ' : '') + pull.done.filter(Boolean).length + ' / ' + pull.cards.length; };
 function center(node) { const b = node.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
 function markNew(card, i) { if (pull.isNew[i] && !card.querySelector('.badge')) card.appendChild(el('span', 'badge', 'NEW')); }
-async function pick(i) {
-  if (state !== 'spread' || pull.done[i]) return;
-  const c = pull.cards[i], card = pull.els[i], my = gen;
-  state = 'busy'; pull.done[i] = true; card.classList.remove('deal', 'omen');
+function tapTop(i) {
+  if (!pull || i !== order[idx]) return;
+  if (state === 'ready') flipTop(); else if (state === 'shown') sendDown();
+}
+async function flipTop() {
+  const i = order[idx], c = pull.cards[i], card = pull.els[i], my = gen;
+  state = 'busy'; pull.done[i] = true; card.classList.remove('omen');
   if (big(c.rarity)) {
-    // 가운데로 끌어와서 풀 연출
-    const ph = el('div', 'ph'); card.replaceWith(ph); pull.ph = ph;
-    spread.classList.add('dim'); slot.appendChild(card); card.classList.add('focus');
-    await wait(380); if (my !== gen) return;
+    const r0 = spread.getBoundingClientRect(), rr = revealBox.getBoundingClientRect();
+    slot.style.inset = (r0.top - rr.top) + 'px auto auto ' + (r0.left - rr.left) + 'px'; slot.style.width = r0.width + 'px'; slot.style.height = r0.height + 'px';
+    slot.appendChild(card); spread.classList.add('dim');
     await cinematic(c, card, my); if (my !== gen) return;
-    markNew(card, i); setCount(); state = 'focus'; $('revHint').textContent = '탭해서 계속';
-    return;
+  } else {
+    card.classList.remove('down'); Snd.flip(); await wait(230); if (my !== gen) return;
+    Snd.rarity(c.rarity); const [x, y] = center(card);
+    FX.burst(x, y, RAR[c.rarity].fx, 10 + rank(c.rarity) * 34, 260 + rank(c.rarity) * 130);
+    FX.ring(x, y, RAR[c.rarity].fx[0]); if (rank(c.rarity) >= 2) { FX.ring(x, y, RAR[c.rarity].fx[1], 0, 18); vib(30); }
+    card.classList.add('pop');
   }
-  card.classList.remove('down'); Snd.flip(); await wait(230); if (my !== gen) return;
-  Snd.rarity(c.rarity); const [x, y] = center(card);
-  FX.burst(x, y, RAR[c.rarity].fx, 10 + rank(c.rarity) * 34, 260 + rank(c.rarity) * 130);
-  FX.ring(x, y, RAR[c.rarity].fx[0]); if (rank(c.rarity) >= 2) { FX.ring(x, y, RAR[c.rarity].fx[1], 0, 18); vib(30); }
-  card.classList.add('pop'); markNew(card, i); setCount();
-  state = 'spread'; afterPick();
+  markNew(card, i); setCount(); state = 'shown';
+  $('revHint').textContent = idx === order.length - 1 ? '탭해서 결과 보기' : '탭해서 다음 카드';
 }
-function unfocus() { // 가운데 카드를 원래 자리로
-  const card = slot.firstChild; cine.hidden = true; stage.classList.remove('cine', 'shake'); FX.clear();
-  if (card && pull.ph) { card.classList.remove('focus'); card.style.removeProperty('--ft'); pull.ph.replaceWith(card); pull.ph = null; card.classList.add('pop'); }
-  spread.classList.remove('dim'); state = 'spread'; afterPick();
-}
-function afterPick() {
-  if (pull.done.every(Boolean)) { $('flipAll').hidden = true; $('revHint').textContent = ' '; state = 'busy'; const my = gen; setTimeout(() => { if (my === gen) summary(); }, 1100); }
-  else $('revHint').textContent = '남은 카드를 탭해서 뒤집기';
+function sendDown() {
+  const i = order[idx], c = pull.cards[i], card = pull.els[i], my = gen; state = 'busy';
+  cine.hidden = true; stage.classList.remove('cine', 'shake'); FX.clear(); spread.classList.remove('dim');
+  Snd.tick(.7); setTimeout(() => { if (!slot.firstChild) slot.removeAttribute('style'); }, 400);
+  card.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(40vh) scale(.15) rotate(8deg)', opacity: 0 }], { duration: 340, easing: 'ease-in', fill: 'forwards' });
+  setTimeout(() => card.remove(), 350);
+  const m = makeCard(c, false, 120); m.classList.add('mini'); setTimeout(() => tray.appendChild(m), 300);
+  idx++;
+  if (idx >= order.length) { $('flipAll').hidden = true; $('revHint').textContent = ' '; setTimeout(() => { if (my === gen) summary(); }, 650); }
+  else setTimeout(() => { if (my === gen) prime(); }, 180);
 }
 revealBox.parentElement.addEventListener('click', e => {
-  if (revealBox.hidden || e.target.closest('.topbar')) return;
-  if (state === 'focus') unfocus();
+  if (revealBox.hidden || e.target.closest('.topbar') || !pull || idx >= order.length) return;
+  tapTop(order[idx]);
 });
-/* 전부 뒤집기: 작은 카드는 촤라락, 레전드 이상은 하나씩 풀 연출 */
+/* 빠르게 넘기기 */
 let auto = false;
 $('flipAll').onclick = async e => {
-  e.stopPropagation(); if (auto || state === 'busy' || !pull) return; auto = true; const my = gen;
+  e.stopPropagation(); if (auto || !pull) return; auto = true; const my = gen;
   try {
-    for (let i = 0; i < pull.cards.length; i++) {
+    while (my === gen && idx < order.length) {
+      while (state === 'busy') { await wait(50); if (my !== gen) return; }
+      if (idx >= order.length) break;
+      const b = big(pull.cards[order[idx]].rarity);
+      if (state === 'ready') { await flipTop(); if (my !== gen) return; await wait(b ? 1300 : 260); }
       if (my !== gen) return;
-      if (pull.done[i] || big(pull.cards[i].rarity)) continue;
-      while (state !== 'spread') { await wait(50); if (my !== gen) return; }
-      pick(i); await wait(140);
-    }
-    for (let i = 0; i < pull.cards.length; i++) {
-      if (my !== gen || pull.done[i]) continue;
-      while (state !== 'spread') { await wait(50); if (my !== gen) return; }
-      await pick(i); if (my !== gen) return; await wait(1400); if (state === 'focus') unfocus();
+      if (state === 'shown') { sendDown(); await wait(220); }
     }
   } finally { auto = false; }
 };
@@ -304,7 +308,6 @@ async function cinematic(c, card, my) {
 $('skip').onclick = e => {
   e.stopPropagation(); if (!pull) return;
   if (!tearBox.hidden) { tear(); return; }
-  if (state === 'focus') unfocus();
   $('flipAll').click();
 };
 
