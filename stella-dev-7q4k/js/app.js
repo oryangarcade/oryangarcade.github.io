@@ -691,5 +691,5 @@ function endRush() {
   drawRush(0);
 }
 hud();
-
+if (!PREVIEW) setTimeout(checkMs, 1500);
 })();
