@@ -57,6 +57,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#ddd;font
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="/assets/track.js" defer></script>
 <script src="/assets/share.js" defer></script>
+<script src="/assets/landscape.js"></script>
 <script src="/assets/admin-kit.js?v=2"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
@@ -615,6 +616,7 @@ $('go').onclick=begin;$('re1').onclick=begin;$('re2').onclick=begin;
      picker:(box,load)=>{box.replaceChildren();const s=document.createElement('select');s.className='oaa-in';[['e','쉬움'],['n','보통'],['h','어려움']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.appendChild(o)});s.value=window.__yjRD||'n';s.onchange=()=>{window.__yjRD=s.value;load()};box.appendChild(s)},
      load:db=>{const d=window.__yjRD||'n';return db.collection('yarank').orderBy(d,'asc').limit(50).get().then(qs=>{const o=[];qs.forEach(x=>{const v=x.data();o.push({path:'yarank/'+x.id,title:v.nick||'?',sub:fmt(v[d])+' · '+DIFFS[d].nm,del:db=>db.collection('yarank').doc(x.id).update({[d]:firebase.firestore.FieldValue.delete()})})});return o})}},
     giftNote:'야자 탈출은 재화가 없어서 선물할 게 없어. (마검 선물은 마검 관리자 패널에서)'});}
+  if(window.oaLand)oaLand({playing:()=>S&&S.state==='play'&&$('title').style.display==='none',pause:()=>pause()});
   window.__g={get P(){return P},get Mo(){return Mo},get S(){return S},sync,frame,update,map:()=>map,tex2:()=>tex2,idx,desks:()=>desks,keys:()=>keys,items:()=>items,camera,lockerAhead,toggleHide,setQ};
 })();
 </script></body></html>
