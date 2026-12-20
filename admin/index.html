@@ -69,6 +69,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
 .chip.lo{background:rgba(255,211,106,.12);border-color:rgba(255,211,106,.45)}
 .sc{font-family:Orbitron;font-weight:900;font-size:20px;min-width:44px;text-align:center}
 .top10{font-size:13px;line-height:1.9}
+
+.nsch{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.nsch label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:900;flex:1;min-width:200px}.nsch input{padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font-family:inherit;color-scheme:dark}.nsch small{font-weight:400;opacity:.6}
 </style></head><body>
 <div class="wrap">
  <header><a class="logo" href="../" style="text-decoration:none">ORYANG <b>ARCADE</b></a><span class="badge b-adm">ADMIN</span><div class="sp"></div><span id="who" class="sub"></span><button class="btn" id="login">G 로그인</button></header>
@@ -83,7 +85,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#07040f;
    <div id="ulist"></div>
   </section>
   <section id="t-notice" hidden>
-   <div class="panel"><h3>📢 아케이드 공지</h3><div class="note">오량 아케이드 메인 위쪽에 띠로 떠. 비우고 저장하면 내려가.</div><textarea id="ntext" maxlength="200" placeholder="예) 오늘 밤 10시에 마검 키우기 점검해요!"></textarea><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><select id="ncol"><option value="info">💬 일반</option><option value="event">🎉 이벤트</option><option value="warn">⚠️ 점검·주의</option></select><button class="btn p" id="nsave">공지 올리기</button><button class="btn" id="nclear">공지 내리기</button><span id="nstat" class="sub"></span></div></div>
+   <div class="panel"><h3>📢 아케이드 공지</h3><div class="note">오량 아케이드 메인 위쪽에 띠로 떠. 비우고 저장하면 내려가.</div><textarea id="ntext" maxlength="200" placeholder="예) 오늘 밤 10시에 마검 키우기 점검해요!"></textarea><div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><select id="ncol"><option value="info">💬 일반</option><option value="event">🎉 이벤트</option><option value="warn">⚠️ 점검·주의</option></select><button class="btn p" id="nsave">공지 올리기</button><button class="btn r" id="nclear">🗑 공지 삭제</button><span id="nstat" class="sub"></span></div><div class="nsch"><label>⏰ 올라갈 시간<input type="datetime-local" id="nfrom"><small>비우면 바로</small></label><label>⏳ 내려갈 시간<input type="datetime-local" id="nuntil"><small>비우면 계속</small></label></div></div>
   </section>
   <section id="t-hack" hidden></section>
   <section id="t-visit" hidden></section>
@@ -201,9 +203,12 @@ function hack(){const box=$('t-hack');box.innerHTML='';const ok=okMap();const p=
    const okb=el('button','btn g','정상 처리');okb.onclick=()=>{const o=okMap();o[u.uid]=x.key;localStorage.setItem('arc-ok',JSON.stringify(o));toast('정상 처리: '+u._name);hack()};a.appendChild(okb);det.appendChild(a);r.appendChild(det);list.appendChild(r)})};
  cb.onchange=draw;draw()}
 /* notice */
-async function loadNotice(){$('nstat').textContent='불러오는 중…';try{const d=await db.collection('arcade').doc('notice').get();const v=d.exists?d.data():{};$('ntext').value=v.text||'';$('ncol').value=v.kind||'info';$('nstat').textContent=v.text?'현재 공지 올라가 있음 ('+ago(v.at)+')':'올라간 공지 없음'}catch(e){$('nstat').innerHTML='<span class="bad">공지 저장소 권한 없음 — 🛡 상태 탭 참고</span>'}}
-$('nsave').onclick=()=>{const t=$('ntext').value.trim();if(!t){toast('공지 내용을 적어줘');return}db.collection('arcade').doc('notice').set({text:t.slice(0,200),kind:$('ncol').value,at:Date.now()}).then(()=>{toast('공지 올림');loadNotice()}).catch(e=>toast('실패: '+((e&&e.code)||e)+' — 보안 규칙 필요'))};
-$('nclear').onclick=()=>{db.collection('arcade').doc('notice').set({text:'',kind:'info',at:Date.now()}).then(()=>{$('ntext').value='';toast('공지 내림');loadNotice()}).catch(e=>toast('실패: '+((e&&e.code)||e)))};
+const dtIn=ms=>{if(!ms)return '';const d=new Date(ms-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};const dtOut=v=>v?new Date(v).getTime():0;
+const dtTxt=ms=>new Date(ms).toLocaleString('ko-KR',{month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
+function schTxt(v){const n=Date.now();if(v.until&&n>=v.until)return '⏹ 기간 끝나서 내려감 ('+dtTxt(v.until)+')';if(v.from&&n<v.from)return '⏰ 예약됨: '+dtTxt(v.from)+'에 올라감'+(v.until?' → '+dtTxt(v.until)+'에 내려감':'');return '✅ 지금 올라가 있음'+(v.until?' · '+dtTxt(v.until)+'에 내려감':'')}
+async function loadNotice(){$('nstat').textContent='불러오는 중…';try{const d=await db.collection('arcade').doc('notice').get();const v=d.exists?d.data():{};$('ntext').value=v.text||'';$('ncol').value=v.kind||'info';$('nfrom').value=dtIn(v.from);$('nuntil').value=dtIn(v.until);$('nstat').textContent=v.text?schTxt(v)+' ('+ago(v.at)+' 저장)':'올라간 공지 없음'}catch(e){$('nstat').innerHTML='<span class="bad">공지 저장소 권한 없음 — 🛡 상태 탭 참고</span>'}}
+$('nsave').onclick=()=>{const t=$('ntext').value.trim();if(!t){toast('공지 내용을 적어줘');return}const fr=dtOut($('nfrom').value),un=dtOut($('nuntil').value);if(fr&&un&&un<=fr){toast('내려갈 시간이 올라갈 시간보다 뒤여야 해');return}if(un&&un<=Date.now()){toast('내려갈 시간이 이미 지났어');return}db.collection('arcade').doc('notice').set({text:t.slice(0,200),kind:$('ncol').value,at:Date.now(),from:fr,until:un}).then(()=>{toast('공지 올림');loadNotice()}).catch(e=>toast('실패: '+((e&&e.code)||e)+' — 보안 규칙 필요'))};
+$('nclear').onclick=()=>{if(!confirm('공지를 지울까?'))return;db.collection('arcade').doc('notice').set({text:'',kind:'info',at:Date.now(),from:0,until:0}).then(()=>{$('ntext').value='';toast('공지 삭제');loadNotice()}).catch(e=>toast('실패: '+((e&&e.code)||e)))};
 /* rules status */
 async function rules(){const box=$('t-rules');box.innerHTML='';const p=el('div','panel');p.appendChild(el('h3',null,'🛡 기능별 권한 상태'));box.appendChild(p);
  const test=async(name,fn,desc)=>{const r=el('div','rule');const ic=el('span','ic','⏳');r.append(ic,el('span',null,name));const s=el('span','sub',' '+desc);r.appendChild(s);p.appendChild(r);try{await fn();ic.textContent='✅'}catch(e){ic.textContent='❌';s.textContent=' '+desc+' → '+((e&&e.code)||'오류')}};

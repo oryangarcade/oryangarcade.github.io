@@ -72,7 +72,7 @@
   function showNotice() {
     const id = OAA.cfg.id;
     db.collection('arcade').doc('notice_' + id).get().then(d => {
-      const v = d.exists ? d.data() : null; if (!v || !v.text) return;
+      const v = d.exists ? d.data() : null; if (!v || !v.text) return; const nw = Date.now(); if ((v.from && nw < v.from) || (v.until && nw >= v.until)) return;
       const key = 'oaa-n-' + id; if (localStorage.getItem(key) === String(v.at)) return;
       const w = el('div', 'oaa-pop'), c = el('div', 'c ' + (v.kind || 'info'));
       c.append(el('h3', null, (v.kind === 'event' ? '🎉 ' : v.kind === 'warn' ? '⚠️ ' : '📢 ') + OAA.cfg.name + ' 공지'), el('p', null, v.text));
@@ -201,12 +201,19 @@
       bd.appendChild(el('div', 'oaa-note', '이 게임에 들어오는 모든 사람한테 팝업으로 한 번씩 떠. 내용을 바꾸면 다시 떠.'));
       const ta = el('textarea', 'oaa-in'); ta.rows = 4; ta.maxLength = 300; ta.placeholder = '공지 내용';
       const kd = el('select', 'oaa-in'); [['info', '📢 일반'], ['event', '🎉 이벤트'], ['warn', '⚠️ 경고']].forEach(([v, n]) => { const o = el('option', null, n); o.value = v; kd.appendChild(o); });
+      const dtIn = ms => { if (!ms) return ''; return new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+      const dtOut = s => s ? new Date(s).getTime() : 0;
+      const dtTxt = ms => new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+      const sch = v => { const n = Date.now(); if (v.until && n >= v.until) return '⏹ 기간이 끝나서 내려간 공지'; if (v.from && n < v.from) return '⏰ 예약됨: ' + dtTxt(v.from) + '에 올라감' + (v.until ? ' → ' + dtTxt(v.until) + '에 내려감' : ''); return '✅ 지금 올라가 있음' + (v.until ? ' · ' + dtTxt(v.until) + '에 내려감' : ''); };
+      const tg = el('div'), fl = el('label', 'oaa-note'), ul = el('label', 'oaa-note');
+      const fi = el('input', 'oaa-in'), ui = el('input', 'oaa-in'); fi.type = ui.type = 'datetime-local'; fi.style.colorScheme = ui.style.colorScheme = 'dark';
+      fl.append('⏰ 올라갈 시간 (비우면 바로)', fi); ul.append('⏳ 내려갈 시간 (비우면 계속)', ui); tg.append(fl, ul);
       const row = el('div', 'oaa-grid'), up = el('button', 'oaa-b p', '올리기'), dn = el('button', 'oaa-b r', '🗑 공지 삭제'), m = msgEl();
       const ref = db.collection('arcade').doc('notice_' + c.id);
-      ref.get().then(d => { const v = d.exists ? d.data() : {}; ta.value = v.text || ''; kd.value = v.kind || 'info'; m.textContent = v.text ? '지금 올라가 있는 공지야' : '올라간 공지 없음'; }).catch(() => {});
-      up.onclick = () => { const t = ta.value.trim(); if (!t) { m.textContent = '내용을 적어줘'; return; } ref.set({ text: t, kind: kd.value, at: Date.now() }).then(() => m.textContent = '공지 올렸어!').catch(e => m.replaceChildren(el('span', 'oaa-bad', '실패 (' + ((e && e.code) || e) + ') — 보안 규칙 확인 필요'))); };
-      dn.onclick = () => { ref.set({ text: '', kind: 'info', at: Date.now() }).then(() => { ta.value = ''; m.textContent = '공지 삭제했어'; }).catch(e => m.replaceChildren(el('span', 'oaa-bad', '실패 (' + ((e && e.code) || e) + ')'))); };
-      row.append(up, dn); bd.append(ta, kd, row, m);
+      ref.get().then(d => { const v = d.exists ? d.data() : {}; ta.value = v.text || ''; kd.value = v.kind || 'info'; fi.value = dtIn(v.from); ui.value = dtIn(v.until); m.textContent = v.text ? sch(v) : '올라간 공지 없음'; }).catch(() => {});
+      up.onclick = () => { const t = ta.value.trim(); if (!t) { m.textContent = '내용을 적어줘'; return; } const fr = dtOut(fi.value), un = dtOut(ui.value); if (fr && un && un <= fr) { m.textContent = '내려갈 시간이 올라갈 시간보다 뒤여야 해'; return; } if (un && un <= Date.now()) { m.textContent = '내려갈 시간이 이미 지났어'; return; } const v = { text: t, kind: kd.value, at: Date.now(), from: fr, until: un }; ref.set(v).then(() => m.textContent = '저장! ' + sch(v)).catch(e => m.replaceChildren(el('span', 'oaa-bad', '실패 (' + ((e && e.code) || e) + ') — 보안 규칙 확인 필요'))); };
+      dn.onclick = () => { if (!confirm('이 게임 공지를 지울까?')) return; ref.set({ text: '', kind: 'info', at: Date.now(), from: 0, until: 0 }).then(() => { ta.value = ''; fi.value = ''; ui.value = ''; m.textContent = '공지 삭제했어'; }).catch(e => m.replaceChildren(el('span', 'oaa-bad', '실패 (' + ((e && e.code) || e) + ')'))); };
+      row.append(up, dn); bd.append(ta, kd, tg, row, m);
     }
   }
   function run(a, v, m) {
