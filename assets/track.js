@@ -13,6 +13,7 @@
     try { A = JSON.parse(localStorage.getItem('oa-ach') || '{}') || {}; } catch (e) { A = {}; }
     A.vis = A.vis || {};
     if (page !== 'vp') A.vis[page] = 1;
+    if (page !== 'vp') { A.rec = (A.rec || []).filter(function (x) { return x[0] !== page; }); A.rec.unshift([page, Date.now()]); A.rec = A.rec.slice(0, 5); }
     A.days = A.days || [];
     if (A.days.indexOf(day) < 0) { A.days.push(day); if (A.days.length > 60) A.days = A.days.slice(-60); }
     if (hr < 4) A.night = 1;
