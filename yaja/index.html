@@ -612,9 +612,9 @@ $('go').onclick=begin;$('re1').onclick=begin;$('re2').onclick=begin;
      {label:'🚪 비상구로 순간이동',fn:()=>{play();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=exitC.fx+.5+dx*.9,y=exitC.fy+.5+dy*.9;if(!solid(x,y)){P.x=x;P.y=y;P.a=Math.atan2(-dy,-dx);return '비상구 앞으로 이동'}}return '이동할 자리가 없어'}},
      {label:'🏁 즉시 탈출',fn:()=>{play();win();return '탈출 처리 (랭킹엔 안 올라감)'}}
     ],
-    rank:{note:'난이도별 탈출 랭킹 (빠른 순). 지우면 그 난이도 기록만 지워져.',
+    rank:{note:'난이도별 탈출 랭킹 (빠른 순). 지우면 그 사람의 모든 난이도 기록이 같이 지워져 (보안 규칙상 통째로만 삭제 가능).',
      picker:(box,load)=>{box.replaceChildren();const s=document.createElement('select');s.className='oaa-in';[['e','쉬움'],['n','보통'],['h','어려움']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.appendChild(o)});s.value=window.__yjRD||'n';s.onchange=()=>{window.__yjRD=s.value;load()};box.appendChild(s)},
-     load:db=>{const d=window.__yjRD||'n';return db.collection('yarank').orderBy(d,'asc').limit(50).get().then(qs=>{const o=[];qs.forEach(x=>{const v=x.data();o.push({path:'yarank/'+x.id,title:v.nick||'?',sub:fmt(v[d])+' · '+DIFFS[d].nm,del:db=>db.collection('yarank').doc(x.id).update({[d]:firebase.firestore.FieldValue.delete()})})});return o})}},
+     load:db=>{const d=window.__yjRD||'n';return db.collection('yarank').orderBy(d,'asc').limit(50).get().then(qs=>{const o=[];qs.forEach(x=>{const v=x.data();o.push({path:'yarank/'+x.id,title:v.nick||'?',sub:fmt(v[d])+' · '+DIFFS[d].nm})});return o})}},
     giftNote:'야자 탈출은 재화가 없어서 선물할 게 없어. (마검 선물은 마검 관리자 패널에서)'});}
   if(window.oaLand)oaLand({playing:()=>S&&S.state==='play'&&$('title').style.display==='none',pause:()=>pause()});
   window.__g={get P(){return P},get Mo(){return Mo},get S(){return S},sync,frame,update,map:()=>map,tex2:()=>tex2,idx,desks:()=>desks,keys:()=>keys,items:()=>items,camera,lockerAhead,toggleHide,setQ};
