@@ -33,7 +33,13 @@ function openPack(pack, cards, pity, rng) {
   const P = pack.pity;
   if (P && !rar.some(r => rank(r) >= rank(P.rarity)) && (pity | 0) + 1 >= P.packs) { rar[rar.length - 1] = P.rarity; byPity = true; }
   const hit = P && rar.some(r => rank(r) >= rank(P.rarity));
-  const out = rar.map(r => { const l = pool[r]; return l[Math.floor(rng() * l.length)]; });
+  // 픽업: pack.boost = { signs: [...], mult } 이면 그 별자리 카드가 같은 등급 안에서 mult배로 잘 나옴
+  const B = pack.boost, pick = l => {
+    if (!B || !B.signs || !(B.mult > 1)) return l[Math.floor(rng() * l.length)];
+    const w = l.map(c => B.signs.indexOf(c.sign) >= 0 ? B.mult : 1); let x = rng() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < l.length; i++) { x -= w[i]; if (x < 0) return l[i]; } return l[l.length - 1];
+  };
+  const out = rar.map(r => pick(pool[r]));
   out.sort((a, b) => rank(a.rarity) - rank(b.rarity)); // 좋은 카드가 뒤에 오게
   return { cards: out, pity: hit ? 0 : (pity | 0) + 1, byPity };
 }

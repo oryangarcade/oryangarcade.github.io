@@ -24,6 +24,127 @@
    "#2a1b6b",
    "#7b3fe4",
    "#ffd36a"
+  ],
+  "signs": [
+   "ari",
+   "tau",
+   "gem",
+   "cnc",
+   "leo",
+   "vir",
+   "lib",
+   "sco",
+   "sgr",
+   "cap",
+   "aqr",
+   "psc"
   ]
+ },
+ {
+  "id": "s2",
+  "set": "s2",
+  "name": "신화 속 별자리",
+  "sub": "2탄 · MYTHOS",
+  "size": 5,
+  "available": true,
+  "isNew": true,
+  "rates": {
+   "common": 62,
+   "rare": 25,
+   "epic": 9,
+   "legend": 3,
+   "mystic": 0.9,
+   "divine": 0.09,
+   "final": 0.01
+  },
+  "guarantee": "rare",
+  "pity": {
+   "rarity": "legend",
+   "packs": 50
+  },
+  "colors": [
+   "#06243a",
+   "#1f7a9a",
+   "#9affe8"
+  ],
+  "signs": [
+   "ori",
+   "uma",
+   "umi",
+   "dra",
+   "her",
+   "cas",
+   "cep",
+   "and",
+   "per",
+   "peg",
+   "cyg",
+   "lyr"
+  ]
+ },
+ {
+  "id": "s3",
+  "set": "s3",
+  "name": "사계절 밤하늘",
+  "sub": "3탄 · SEASONS",
+  "size": 5,
+  "available": true,
+  "isNew": true,
+  "rates": {
+   "common": 62,
+   "rare": 25,
+   "epic": 9,
+   "legend": 3,
+   "mystic": 0.9,
+   "divine": 0.09,
+   "final": 0.01
+  },
+  "guarantee": "rare",
+  "pity": {
+   "rarity": "legend",
+   "packs": 50
+  },
+  "colors": [
+   "#2a0a24",
+   "#c8406a",
+   "#ffb8d0"
+  ],
+  "signs": [
+   "cma",
+   "cmi",
+   "aur",
+   "boo",
+   "crb",
+   "hya",
+   "crv",
+   "cet",
+   "del",
+   "sge",
+   "psa",
+   "cru"
+  ],
+  "seasons": {
+   "win": [
+    "cma",
+    "cmi",
+    "aur"
+   ],
+   "spr": [
+    "boo",
+    "crb",
+    "hya",
+    "crv"
+   ],
+   "sum": [
+    "sge",
+    "del",
+    "cru"
+   ],
+   "aut": [
+    "psa",
+    "cet"
+   ]
+  },
+  "seasonMult": 3
  }
 ]
