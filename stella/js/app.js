@@ -397,6 +397,41 @@ $('skip').onclick = e => {
 };
 
 /* ---- 결과 ---- */
+/* ---- 자랑하기: 카드 이미지 만들어서 공유 ---- */
+const BRAG_URL = 'https://oryangarcade.github.io/stella/';
+async function bragImg(c, foil) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const col = RAR[c.rarity].fx, r = rank(c.rarity), rnd = (i => () => (i = (i * 9301 + 49297) % 233280) / 233280)(c.no * 77 + 7);
+  const bg = g.createRadialGradient(W / 2, 520, 50, W / 2, 620, 900); bg.addColorStop(0, '#1d1640'); bg.addColorStop(1, '#05040d'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 220; i++) { g.globalAlpha = .2 + rnd() * .7; g.fillStyle = '#fff'; const s = rnd() * 2.4; g.fillRect(rnd() * W, rnd() * H, s, s); } g.globalAlpha = 1;
+  const glow = g.createRadialGradient(W / 2, 560, 40, W / 2, 560, 560); glow.addColorStop(0, col[0] + '88'); glow.addColorStop(1, col[0] + '00'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  const img = new Image(); img.src = Art.temp(c, 620); await new Promise(ok => { img.onload = ok; img.onerror = ok; });
+  const cw = 620, ch = 868, x = (W - cw) / 2, y = 110, rr = 30;
+  const path = () => { g.beginPath(); g.moveTo(x + rr, y); g.arcTo(x + cw, y, x + cw, y + ch, rr); g.arcTo(x + cw, y + ch, x, y + ch, rr); g.arcTo(x, y + ch, x, y, rr); g.arcTo(x, y, x + cw, y, rr); g.closePath(); };
+  g.save(); g.shadowColor = col[0]; g.shadowBlur = 70; path(); g.fillStyle = '#000'; g.fill(); g.restore();
+  g.save(); path(); g.clip(); g.drawImage(img, x, y, cw, ch);
+  if (foil) { const f = g.createLinearGradient(x, y, x + cw, y + ch); ['#ff5f8f', '#ffd36a', '#6affc0', '#6ac8ff', '#c46aff'].forEach((k, i) => f.addColorStop(i / 4, k)); g.globalCompositeOperation = 'hard-light'; g.globalAlpha = .62; g.fillStyle = f; g.fillRect(x, y, cw, ch); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+  const sh = g.createLinearGradient(0, y + ch - 250, 0, y + ch); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.85)'); g.fillStyle = sh; g.fillRect(x, y + ch - 250, cw, 250);
+  g.restore();
+  g.save(); path(); g.lineWidth = 8; g.strokeStyle = col[0]; g.stroke(); g.restore();
+  g.textAlign = 'center'; const F = '"Noto Sans KR","Apple SD Gothic Neo",sans-serif';
+  g.font = '900 34px ' + F; g.fillStyle = col[0]; g.fillText('★'.repeat(r + 1) + '  ' + RAR[c.rarity].n + (foil ? '  ✨반짝이' : ''), W / 2, y + ch - 120);
+  g.font = '900 64px ' + F; g.fillStyle = '#fff'; g.shadowColor = col[0]; g.shadowBlur = 24; g.fillText(c.name, W / 2, y + ch - 46); g.shadowBlur = 0;
+  g.font = '700 34px ' + F; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(c.desc || '', W / 2, y + ch + 66);
+  g.font = '700 28px ' + F; g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText('No.' + String(c.no).padStart(3, '0') + ' · 내 도감 ' + CARDS.filter(k => S.cards[k.id]).length + ' / ' + CARDS.length, W / 2, y + ch + 116);
+  g.font = '900 54px ' + F; const tg = g.createLinearGradient(W / 2 - 200, 0, W / 2 + 200, 0); tg.addColorStop(0, '#ffe7a0'); tg.addColorStop(1, '#c8a8ff'); g.fillStyle = tg; g.fillText('S T E L L A', W / 2, H - 135);
+  g.font = '700 28px ' + F; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('오량 아케이드 · oryangarcade.github.io/stella', W / 2, H - 85);
+  return new Promise(ok => cv.toBlob(ok, 'image/png'));
+}
+async function brag(c, foil) {
+  Snd.click(); toast('자랑 이미지 만드는 중…');
+  const blob = await bragImg(c, foil); if (!blob) { toast('이미지를 못 만들었어'); return; }
+  const file = new File([blob], 'stella-' + c.no + '.png', { type: 'image/png' }), text = 'STELLA에서 [' + RAR[c.rarity].n + '] ' + c.name + (foil ? ' ✨반짝이' : '') + ' 뽑았다! 너도 까봐 👉 ' + BRAG_URL;
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  try { await navigator.clipboard.writeText(text); toast('📸 이미지 저장 완료 · 자랑 문구도 복사했어'); } catch (e) { toast('📸 이미지 저장 완료!'); }
+}
+function bestOf(p) { let b = -1, bi = 0; p.cards.forEach((c, i) => { const v = rank(c.rarity) * 2 + (p.foil && p.foil[i] ? 1 : 0); if (v > b) { b = v; bi = i; } }); return bi; }
 function summary() {
   cine.hidden = true; stage.classList.remove('cine', 'shake'); slot.replaceChildren(); tearBox.hidden = revealBox.hidden = true; sumBox.hidden = false; $('skip').hidden = true; state = 'idle';
   const fresh = pull.isNew.filter(Boolean).length;
@@ -415,6 +450,10 @@ function summary() {
     if (pull.isNew[i]) card.appendChild(el('span', 'badge', 'NEW'));
     card.onclick = () => detail(c); g.appendChild(card);
   });
+  { let bb = $('bragB'); if (!bb) { bb = el('button', 'ghost', ''); bb.id = 'bragB'; $('again').parentNode.insertBefore(bb, $('close')); }
+    const bi = bestOf(pull), bc = pull.cards[bi], bf = !!(pull.foil && pull.foil[bi]);
+    bb.hidden = !!pull.preview || (rank(bc.rarity) < 2 && !bf); bb.textContent = '📸 ' + RAR[bc.rarity].n + ' 자랑하기';
+    bb.onclick = e => { e.stopPropagation(); brag(bc, bf); }; }
   Snd.click(); refresh();
 }
 function closeStage() { resetStage(); stage.hidden = true; busy = false; pull = null; state = 'idle'; refresh(); }
@@ -746,6 +785,7 @@ function drawMact(c, foilView) {
     if (!ex) g.title = '마지막 1장이랑 반짝이는 못 갈아';
     g.onclick = e => { e.stopPropagation(); if (!extra(c.id)) return; S.cards[c.id]--; S.dust = (S.dust | 0) + DUSTV[r]; save(); Snd.tick(.8); const b = g.getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top, ['#c8a8ff', '#ffffff', '#8ad8ff'], 30, 260); floatTxt(b.left + b.width / 2, b.top - 10, '+✨' + DUSTV[r], '#d8c8ff', 20); detail(c, foilView); if ($('v-dex').classList.contains('on')) drawDex(); };
     box.appendChild(g);
+    { const b = el('button', 'ghost', '📸 자랑하기'); b.onclick = e => { e.stopPropagation(); brag(c, !!foilView); }; box.appendChild(b); }
     if (S.foil[c.id]) { const f = el('button', 'ghost', foilView ? '보통 버전 보기' : '✨ 반짝이 버전 보기'); f.onclick = e => { e.stopPropagation(); detail(c, !foilView); }; box.appendChild(f); }
   } else {
     const cost = CRAFTV[r], ok = (S.dust | 0) >= cost;
