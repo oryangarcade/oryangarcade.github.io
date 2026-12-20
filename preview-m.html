@@ -150,6 +150,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 .ins .chip{font-size:13px;padding:6px 12px}
 /* ===== 폰 최적화 ===== */
 [hidden]{display:none!important}
+.acts{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}.act{font:900 13px inherit;font-family:inherit;color:#fff;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,90,223,.6);background:rgba(255,58,208,.14);cursor:pointer}.act:active{transform:scale(.96)}#iosH{position:fixed;inset:0;z-index:70;background:rgba(5,3,11,.75);display:flex;align-items:flex-end;justify-content:center;padding:16px}#iosH .c{width:min(420px,100%);background:#160d2a;border:1px solid rgba(255,90,223,.5);border-radius:20px;padding:20px;text-align:center;line-height:1.7;font-size:14px}#iosH p{margin:8px 0 14px;opacity:.85}
 #recent{margin:22px auto -16px;max-width:720px;text-align:center}#recent .rcl{display:block;font-size:12px;font-weight:900;opacity:.6;margin-bottom:7px}#recent .rcc{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px}#recent .rcc::-webkit-scrollbar{display:none}#recent .rg{font-size:13px;font-weight:900;padding:7px 12px;border-radius:999px;background:rgba(90,255,224,.1);border:1px solid rgba(90,255,224,.45);color:#e8fffb;text-decoration:none;white-space:nowrap}#recent .rg:active{transform:scale(.96)}
 #notice{position:relative;padding-right:44px}#notice .nx{position:absolute;top:50%;right:8px;translate:0 -50%;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.3);color:#fff;font-size:14px;cursor:pointer}#notice .ndel{display:block;margin:8px auto 0;padding:5px 12px;border-radius:99px;border:1px solid rgba(255,90,90,.7);background:rgba(255,90,90,.18);color:#ffb0b8;font:900 12px inherit;font-family:inherit;cursor:pointer}
 @media (hover:none){.cab:hover{transform:none;box-shadow:none}.cab:hover .th img{transform:none}}
@@ -196,7 +197,8 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 <div class="wrap">
  <header><a class="brand" href="./"><span class="bm"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="oaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3ad0"/><stop offset="1" stop-color="#3affe0"/></linearGradient></defs><path d="M78.5 31A34 34 0 1 0 78.5 69" fill="none" stroke="url(#oaG)" stroke-width="12" stroke-linecap="round"/><path d="M42 36L66 50L42 64Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></span><span class="mini-logo">ORYANG ARCADE</span></a><div class="sp"></div><button class="btn" id="achBtn">🏅 <span id="achLv">Lv.1</span></button><a class="btn" id="admBtn" href="admin/" hidden>🛠 관리자</a><button class="btn" id="login">G 구글 로그인</button></header>
  <div class="sign"><div class="en">ORYANG <span>ARCADE</span></div><div class="ko">오량 아케이드</div><div class="sub">설치 없이, 링크 하나로. 친구들이랑 하는 웹게임 오락실 🕹️</div>
-  <div class="ins"><span class="chip" id="gcnt">🎮 게임 4개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div></div>
+  <div class="ins"><span class="chip" id="gcnt">🎮 게임 4개</span><span class="chip">📱 폰·PC 다 됨</span><span class="chip">☁️ 구글 계정 하나로 기록 저장</span></div><div class="acts"><button class="act" id="instB" hidden>📲 앱으로 설치</button><button class="act" id="shrB">🔗 친구한테 공유</button></div></div>
+ <div id="iosH" hidden><div class="c"><b>📲 아이폰에서 앱으로 설치</b><p>사파리 아래쪽 <b>공유 버튼 (⬆︎)</b> → <b>홈 화면에 추가</b>를 누르면 돼.<br>그다음부터 홈 화면에서 앱처럼 바로 열려.</p><button class="act" id="iosX">알겠어</button></div></div>
  <div id="notice" hidden></div>
  <div class="prof" id="prof"><div class="av" id="av">?</div><div style="flex:1;min-width:0"><div class="nm" id="pnm">-</div><div class="lvl" id="plv"></div><div class="st" id="pst"></div></div></div>
 
@@ -390,4 +392,15 @@ for(const g of L){if(!g||!g.name||!/^https:\/\//.test(g.url||''))continue;n++;
  const a=E('a','play',g.btn||'▶ 플레이');a.href=g.url;bd.appendChild(a);c.appendChild(bd);box.appendChild(c)}
 if(n){const k=document.getElementById('gcnt');if(k)k.textContent='🎮 게임 '+document.querySelectorAll('.games .cab').length+'개'}}catch(e){}})();
 </script>
+<script src="/assets/share.js" defer></script>
+<script>(function(){var $=function(i){return document.getElementById(i)};
+$('shrB').onclick=function(){window.oaShare&&oaShare({title:'오량 아케이드',text:'설치 없이 바로 하는 무료 웹게임 오락실 🕹️ 같이 하자!',url:'https://oryangarcade.github.io/'})};
+var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(standalone)return;
+var DP=null,ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();DP=e;$('instB').hidden=false});
+addEventListener('appinstalled',function(){$('instB').hidden=true});
+if(ios)$('instB').hidden=false;
+$('instB').onclick=function(){if(DP){DP.prompt();DP.userChoice.then(function(c){if(c&&c.outcome==='accepted')$('instB').hidden=true;DP=null})}else if(ios){$('iosH').hidden=false}};
+$('iosX').onclick=function(){$('iosH').hidden=true};$('iosH').onclick=function(e){if(e.target.id==='iosH')$('iosH').hidden=true};
+})();</script>
 </body></html>

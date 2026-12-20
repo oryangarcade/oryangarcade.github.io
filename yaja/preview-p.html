@@ -56,6 +56,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#ddd;font
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="/assets/track.js" defer></script>
+<script src="/assets/share.js" defer></script>
 <script src="/assets/admin-kit.js?v=2"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
@@ -89,7 +90,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#ddd;font
 <p style="color:#a44;font-size:13px">🎧 이어폰 끼고, 불 끄고 하는 거 추천</p>
 <button id="go">들어가기</button></div>
 <div class="scr" id="over"><h1>잡혔다</h1><p id="overT"></p><button id="re1">다시 하기</button></div>
-<div class="scr" id="win"><h1>탈출 성공</h1><p id="winT"></p><p id="winRank" style="color:#e8c860"></p><button id="re2">다시 하기</button></div>
+<div class="scr" id="win"><h1>탈출 성공</h1><p id="winT"></p><p id="winRank" style="color:#e8c860"></p><button id="re2">다시 하기</button><button id="shW" style="margin-top:8px">🔗 자랑하기</button></div>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -445,6 +446,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyP'||(e.code==='Escape'&&!document
 $('resume').onclick=resume;$('pauseB').addEventListener('click',pause);$('pauseB').addEventListener('touchstart',e=>{e.stopPropagation();pause()},{passive:true});
 $('sens').oninput=e=>{SENS=+e.target.value;try{localStorage.setItem('oy-sens',SENS)}catch(x){}};
 $('vol').oninput=e=>{VOL=+e.target.value;try{localStorage.setItem('oy-vol',VOL)}catch(x){}if(master)master.gain.value=VOL};
+$('shW').onclick=()=>{if(window.oaShare)oaShare({title:'오량고 야자 탈출',text:'오량고 야자 탈출 '+D().nm+' '+fmt(Math.round(S.t))+' 만에 탈출 성공 🔦 너도 나갈 수 있음?',url:'https://oryangarcade.github.io/yaja/'})};
 $('restart').onclick=()=>{clearTimeout(yCD);yCD=0;$('ycd').style.display='none';paused=false;$('pause').style.display='none';if(AC&&AC.resume)AC.resume();begin()};
 $('toLobby').onclick=()=>{location.href='../'};
 

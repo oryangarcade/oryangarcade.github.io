@@ -953,7 +953,7 @@ h2{font:400 32px/1.1 "Black Han Sans",sans-serif;margin:0 0 14px;color:#fff}
   <p class="sub" id="oBest"></p>
   <p class="sub" id="oInk" style="color:#9ad8ff"></p>
   <div id="oDmg" class="dmg" hidden></div>
-  <div class="row"><button id="again" class="big" type="button">다시 출격</button><button id="toRoom" type="button" hidden>방으로 · 캐릭 바꾸기</button><button id="toMenu" type="button">메인으로</button></div>
+  <div class="row"><button id="again" class="big" type="button">다시 출격</button><button id="toRoom" type="button" hidden>방으로 · 캐릭 바꾸기</button><button id="toMenu" type="button">메인으로</button><button id="shO" type="button">🔗 공유</button></div>
  </div>
 </div>
 
@@ -5610,6 +5610,10 @@ setInterval(mrtSync,1500);
 </script>
 <script>
 (function(){var wl=null;setInterval(function(){var g=window.__svG?window.__svG():null;var want=!!(g&&(g.state==='play'||g.state==='count')&&!document.hidden);if(want&&!wl&&navigator.wakeLock){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null})}).catch(function(){})}else if(!want&&wl){wl.release().catch(function(){});wl=null}},2000)})();
+</script>
+<script src="/assets/share.js" defer></script>
+<script>
+(function(){var b=document.getElementById('shO');if(!b)return;b.onclick=function(){var t=function(i){var e=document.getElementById(i);return e?e.textContent:''};if(window.oaShare)oaShare({title:'낙서 서바이벌',text:'낙서 서바이벌 '+t('oT')+' 버텼다 ✏️ (레벨 '+t('oL')+' · '+t('oK')+'처치) 이거 깰 수 있음?',url:'https://oryangarcade.github.io/survivor/'})}})();
 </script>
 <style>#news .nwMore{display:block;width:100%;margin:14px 0 6px;min-height:42px;font-size:15px}#news .nwOld{margin-top:6px}</style>
 </body>
