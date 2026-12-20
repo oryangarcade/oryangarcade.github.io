@@ -58,7 +58,7 @@ const ownedIn = set => setCards(set).filter(c => S.cards[c.id]).length;
 
 /* ---- 카드 만들기 + 기울이기 ---- */
 function makeCard(c, down, artW) {
-  const root = el('div', 'card' + (down ? ' down' : '')); root.dataset.r = c.rarity;
+  const root = el('div', 'card' + (down ? ' down' : '')); root.dataset.r = c.rarity; root.dataset.set = c.set;
   const tilt = el('div', 'tilt'), flip = el('div', 'flip'), front = el('div', 'face front'), back = el('div', 'face back');
   const art = el('div', 'art'); Art.paint(art, c, artW || 500);
   const top = el('div', 'top'); top.append(el('span', 'rl', RAR[c.rarity].n), el('span', null, 'No.' + String(c.no).padStart(3, '0')));
