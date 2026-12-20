@@ -55,6 +55,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#ddd;font
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="/assets/track.js" defer></script>
+<script src="/assets/admin-kit.js?v=1"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -447,7 +448,7 @@ $('restart').onclick=()=>{paused=false;$('pause').style.display='none';if(AC&&AC
 $('toLobby').onclick=()=>{location.href='../'};
 
 /* ================= 업데이트 ================= */
-function update(dt){
+function update(dt){if(window.OAA&&OAA.on('inf')&&P){P.stam=100;P.tired=false;P.bat=100}
   S.t+=dt;
   const ldx=(mouseDX*.0022+lookDX*.006)*SENS,ldy=(mouseDY*.0022+lookDY*.005)*SENS;mouseDX=mouseDY=lookDX=lookDY=0;
   if(!P.hid){P.a+=ldx;if(K.ArrowLeft)P.a-=2.4*dt;if(K.ArrowRight)P.a+=2.4*dt;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-ldy))}
@@ -491,7 +492,7 @@ function activateMonster(){if(Mo.active)return;Mo.active=true;sfx.door();setTime
 function cellPath(fx,fy,tx,ty){const d=bfs(tx,ty);let x=Math.floor(fx),y=Math.floor(fy);const p=[];let g=0;if(d[idx(x,y)]<0)return p;while(d[idx(x,y)]>0&&g++<300){let best=null;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=N||ny>=N)continue;const v=d[idx(nx,ny)];if(v>=0&&v<d[idx(x,y)]){best=[nx,ny];break}}if(!best)break;x=best[0];y=best[1];p.push([x+.5,y+.5])}return p}
 function randFloor(){for(;;){const x=1+Math.floor(Math.random()*(N-2)),y=1+Math.floor(Math.random()*(N-2));if(!map[idx(x,y)])return [x,y]}}
 function updMonster(dt){
-  const M=Mo;if(!M.active)return;
+  const M=Mo;if(!M.active||(window.OAA&&OAA.on('freeze')))return;
   const dx=P.x-M.x,dy=P.y-M.y,d=Math.hypot(dx,dy);
   const sight=(P.light?(P.crouch?6.5:8):(P.crouch?2:3))*D().sight,seeing=!P.hid&&d<sight&&los(M.x,M.y,P.x,P.y);
   const hm=D().hear,heard=!P.hid&&((P.run&&d<7*hm)||(P.tired&&d<3.5*hm)||d<(P.crouch?1:1.8)*hm);
@@ -560,7 +561,7 @@ function drawScare(t){
   for(let i=0;i<60;i++){f.fillStyle='rgba(255,255,255,'+Math.random()*.15+')';f.fillRect(Math.random()*w,Math.random()*h,Math.random()*w*.3,1)}
   if(t<.06){f.fillStyle='rgba(255,255,255,.45)';f.fillRect(0,0,w,h)}
 }
-function die(){if(S.state!=='play')return;S.state='dead';S.deadT=0;noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();sfx.scream();bgmTo(0,.3);$('fx').style.display='block';
+function die(){if(S.state!=='play'||(window.OAA&&OAA.on('god')))return;S.state='dead';S.deadT=0;noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();sfx.scream();bgmTo(0,.3);$('fx').style.display='block';
   ['hud','mob','prompt','hideOv','note','mini','bigmap','pauseB'].forEach(i=>$(i).style.display='none');$('msg').style.opacity=0;msgT=0;if(navigator.vibrate)navigator.vibrate([200,60,300])}
 function win(){S.state='win';bgmTo(.12,3);noPause=!!document.pointerLockElement;document.exitPointerLock&&document.exitPointerLock();try{const o=JSON.parse(localStorage.getItem('oa-yaja')||'{}');o.esc=(o.esc|0)+1;const t=Math.round(S.t);if(!o[DF]||t<o[DF])o[DF]=t;localStorage.setItem('oa-yaja',JSON.stringify(o))}catch(e){}submitRank();tone({f:392,dur:1,vol:.1,type:'triangle'});tone({f:523,dur:1.4,vol:.1,type:'triangle',delay:.25});
   $('winT').innerHTML='['+D().nm+'] 탈출 시간 '+fmt(S.t)+' · 쪽지 '+P.notes+'/4<br>…근데 정문 밖에서도 맨발 소리가 들린 것 같다.';$('win').style.display='flex';['hud','mob','prompt','hideOv','mini','bigmap','pauseB'].forEach(i=>$(i).style.display='none')}
@@ -573,7 +574,7 @@ const FB={db:null,user:null};
 (async()=>{try{const b='https://www.gstatic.com/firebasejs/10.12.2/';const L=u=>new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)});
   await L(b+'firebase-app-compat.js');await L(b+'firebase-auth-compat.js');await L(b+'firebase-firestore-compat.js');if(!firebase.apps.length)firebase.initializeApp(FBC);
   FB.db=firebase.firestore();firebase.auth().onAuthStateChanged(u=>{FB.user=u;const el=$('rkTitle');if(el)el.textContent=u?'🏆 탈출하면 랭킹에 기록돼':'🏆 오량 아케이드에서 로그인하면 탈출 기록이 랭킹에 올라가'})}catch(e){}})();
-async function submitRank(){const el=$('winRank');if(!el)return;el.textContent='';
+async function submitRank(){const el=$('winRank');if(!el)return;el.textContent='';if(window.OAA&&OAA.used){el.textContent='⚙ 관리자 치트 사용 — 랭킹에 안 올라가';return}
   if(!FB.user||!FB.db){el.textContent='🏆 오량 아케이드 메인에서 구글 로그인하면 탈출 기록이 랭킹에 올라가!';return}
   const t=Math.round(S.t),ref=FB.db.collection('yarank').doc(FB.user.uid);
   try{let nick=(FB.user.displayName||'플레이어').split(' ')[0];try{const u=await FB.db.collection('users').doc(FB.user.uid).get();const d=u.exists?u.data():{};nick=d.nick||(d.mg&&d.mg.nick)||nick}catch(e){}
@@ -597,6 +598,19 @@ $('go').onclick=begin;$('re1').onclick=begin;$('re2').onclick=begin;
   buildMats();ghostMesh=makeGhost();fakeMesh=makeGhost();setQ(Q);
   // 타이틀 뒤에 복도 미리 보여주기
   reset();P.light=true;sync();frame();$('load').style.display='none';requestAnimationFrame(loop);
+  if(window.OAA){const play=()=>{if(!S||S.state!=='play')throw new Error('게임 중에만 돼');};
+   OAA.register({id:'yj',name:'오량고 야자 탈출',
+    toggles:[{k:'god',label:'🛡️ 무적',desc:'귀신한테 잡혀도 안 죽어'},{k:'freeze',label:'🧊 귀신 정지',desc:'귀신이 안 움직여'},{k:'inf',label:'🔋 무한 체력·배터리',desc:'스태미나·손전등 무한'}],
+    actions:[
+     {label:'🗺️ 지도 전부 밝히기',fn:()=>{play();seen.fill(1);return '지도 공개'}},
+     {label:'🔑 열쇠 다 모으기',fn:()=>{play();P.keys=D().nk;$('keys').textContent='🔑 '+P.keys+' / '+D().nk;return '열쇠 '+P.keys+'개'}},
+     {label:'🚪 비상구로 순간이동',fn:()=>{play();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=exitC.fx+.5+dx*.9,y=exitC.fy+.5+dy*.9;if(!solid(x,y)){P.x=x;P.y=y;P.a=Math.atan2(-dy,-dx);return '비상구 앞으로 이동'}}return '이동할 자리가 없어'}},
+     {label:'🏁 즉시 탈출',fn:()=>{play();win();return '탈출 처리 (랭킹엔 안 올라감)'}}
+    ],
+    rank:{note:'난이도별 탈출 랭킹 (빠른 순). 지우면 그 난이도 기록만 지워져.',
+     picker:(box,load)=>{box.replaceChildren();const s=document.createElement('select');s.className='oaa-in';[['e','쉬움'],['n','보통'],['h','어려움']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.appendChild(o)});s.value=window.__yjRD||'n';s.onchange=()=>{window.__yjRD=s.value;load()};box.appendChild(s)},
+     load:db=>{const d=window.__yjRD||'n';return db.collection('yarank').orderBy(d,'asc').limit(50).get().then(qs=>{const o=[];qs.forEach(x=>{const v=x.data();o.push({path:'yarank/'+x.id,title:v.nick||'?',sub:fmt(v[d])+' · '+DIFFS[d].nm,del:db=>db.collection('yarank').doc(x.id).update({[d]:firebase.firestore.FieldValue.delete()})})});return o})}},
+    giftNote:'야자 탈출은 재화가 없어서 선물할 게 없어. (마검 선물은 마검 관리자 패널에서)'});}
   window.__g={get P(){return P},get Mo(){return Mo},get S(){return S},sync,frame,update,map:()=>map,tex2:()=>tex2,idx,desks:()=>desks,keys:()=>keys,items:()=>items,camera,lockerAhead,toggleHide,setQ};
 })();
 </script></body></html>

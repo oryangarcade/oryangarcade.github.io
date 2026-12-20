@@ -84,6 +84,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pv,#rGraph{position:static;inset:auto}.pv{display:none;width:100%;height:110px;margin-top:8px;border-radius:10px;background:rgba(0,0,0,.4)}.song.pick .pv{display:block}
 </style>
 <script src="/assets/track.js" defer></script>
+<script src="/assets/admin-kit.js?v=1"></script>
 <script src="chart.js"></script>
 <script src="rank.js" defer></script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -327,7 +328,7 @@ async function openRank(s){RK.s=s;show('rank');const R=window.BeatRank;$('rkSub'
  catch(e){$('rkMsg').innerHTML=(e&&e.code)==='permission-denied'?'랭킹 서버가 아직 준비 중이야 😅<br><small>(관리자가 Firestore 규칙을 열어야 보여)</small>':'랭킹을 불러오지 못했어'}}
 $('rkBack').onclick=()=>{show(G&&G.res?'res':'sel');if(!G||!G.res)draw()};
 $('rkLogin').onclick=async()=>{const R=window.BeatRank;try{await R.login();setTimeout(()=>RK.s&&openRank(RK.s),600)}catch(e){$('rkMsg').textContent='로그인 실패'}};
-async function rankSubmit(){const g=G,R=window.BeatRank;if(!g||!g.res||g.s.my||!R)return;const nb=$('rNB'),rb=$('rRank');rb.style.display='';rb.textContent='🏆 랭킹';
+async function rankSubmit(){const g=G,R=window.BeatRank;if(!g||!g.res||g.s.my||!R||(window.OAA&&OAA.used))return;const nb=$('rNB'),rb=$('rRank');rb.style.display='';rb.textContent='🏆 랭킹';
  rb.onclick=async()=>{if(R.ready&&!R.user){try{await R.login()}catch(e){}return}openRank(g.s)};
  await R.init();if(!R.ready||G!==g)return;
  const go=async()=>{if(G!==g||g.rkDone||!R.user)return;g.rkDone=1;const key=R.key(g.s.id,g.dif,g.K);
@@ -433,8 +434,8 @@ function hit(l){if(!G||G.paused||G.done)return;G.press[l]=1;G.down[l]=1;const t=
 function release(l){if(!G)return;G.press[l]=0;G.down[l]=0;const n=G.hold[l];if(!n||G.paused||G.done)return;G.hold[l]=null;
  const rem=(n.t+n.len-songT())*1000;if(rem<=130)judge(rem<=70?0:1,l);else judge(-1,l)}
 function popJ(txt,c){const cy=CFG.up?H*.46:H*.42;for(const q of G.pops)q.life=Math.min(q.life,.3);G.pops.push({txt,c,x:W/2+(Math.random()-.5)*16,y:cy,vy:-3.2,vx:(Math.random()-.5)*.6,life:1,sz:30});if(G.combo>=3&&txt!=='MISS')G.pops.push({txt:String(G.combo),c:'#fff',x:W/2,y:cy+40,vy:-2.4,vx:0,life:1,sz:26,num:1});if(G.pops.length>14)G.pops.splice(0,G.pops.length-14)}
-function lifeAdd(v){G.life=Math.max(0,Math.min(100,G.life+v));if(G.life<=0&&!G.done)finish(true)}
-function judge(j,l,d){G.hist.push([Math.max(0,songT()),j<0||j>2?3:j,d]);if(j<0||j>2){G.cnt[3]++;G.combo=0;G.judge=['MISS','#ff3a5c'];G.jt=performance.now();popJ('MISS','#ff3a5c');if(G.combo===0&&G.cnt[3]>0)missSnd();G.shake=Math.max(G.shake,4);lifeAdd(-LIFE_MISS[G.dif]);return}
+function lifeAdd(v){if(v<0&&window.OAA&&OAA.on('god'))return;G.life=Math.max(0,Math.min(100,G.life+v));if(G.life<=0&&!G.done)finish(true)}
+function judge(j,l,d){if(j>0&&j<=2&&window.OAA&&OAA.on('perf'))j=0;G.hist.push([Math.max(0,songT()),j<0||j>2?3:j,d]);if(j<0||j>2){G.cnt[3]++;G.combo=0;G.judge=['MISS','#ff3a5c'];G.jt=performance.now();popJ('MISS','#ff3a5c');if(G.combo===0&&G.cnt[3]>0)missSnd();G.shake=Math.max(G.shake,4);lifeAdd(-LIFE_MISS[G.dif]);return}
  G.cnt[j]++;G.combo++;G.maxc=Math.max(G.maxc,G.combo);G.conf[l]=performance.now();if(j===0)G.fx.push({spl:1,l,life:1});G.score+=JW[j][2];G.judge=[JW[j][1],JW[j][3]];G.jt=performance.now();popJ(JW[j][1],JW[j][3]);lifeAdd(LIFE_GAIN[j]);
  if(d!==undefined){G.devs.push(d);if(j>0){const f=d<0;f?G.fast++:G.slow++;if(CFG.fs){G.fs=f?['FAST','#58b6ff']:['SLOW','#ff8a5a'];G.fst=performance.now()}}}
  const L=lanes();const x=L.x0+L.w*(l+.5);for(let i=0;i<(j===0?16:9);i++){const a=Math.random()*Math.PI*2,v=2+Math.random()*6;G.fx.push({x,y:L.jy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:1,c:j===0?CL[l]:JW[j][3]})}
@@ -461,13 +462,25 @@ function finish(fail){if(G.done)return;G.done=true;if(fail){try{G.src.onended=nu
  const acc=G.score/Math.max(1,G.total),sc=Math.round(acc*1e6),g=fail?'F':grade(acc);
  $('rG').textContent=g;$('rG').style.color=GC[g];$('rG').style.textShadow='0 0 30px '+GC[g];$('rS').textContent=sc.toLocaleString();
  $('rSt').innerHTML='<span style="color:#3affe0">PERFECT</span><span>'+G.cnt[0]+'</span><span style="color:#ffd36a">GREAT</span><span>'+G.cnt[1]+'</span><span style="color:#ff9a3a">GOOD</span><span>'+G.cnt[2]+'</span><span style="color:#ff3a5c">MISS</span><span>'+G.cnt[3]+'</span><span>MAX COMBO</span><span>'+G.maxc+'</span><span style="color:#58b6ff">FAST</span><span>'+G.fast+'</span><span style="color:#ff8a5a">SLOW</span><span>'+G.slow+'</span>';
- let nb='';if(fail)nb='💀 GAME OVER — 라이프가 바닥났어';else{const k=G.bk,o=BEST[k];if(!o||sc>o.s){BEST[k]={s:sc,g};LS('oa-beat-best',BEST);nb=o?'🎉 최고 기록 갱신!':'🎉 첫 클리어!'}else if(G.s.my)nb='🎵 '+G.s.title}
+ let nb='';if(fail)nb='💀 GAME OVER — 라이프가 바닥났어';else{const k=G.bk,o=BEST[k];if(window.OAA&&OAA.used)nb='⚙ 관리자 치트 사용 — 기록·랭킹 저장 안 함';else if(!o||sc>o.s){BEST[k]={s:sc,g};LS('oa-beat-best',BEST);nb=o?'🎉 최고 기록 갱신!':'🎉 첫 클리어!'}else if(G.s.my)nb='🎵 '+G.s.title}
  $('rNB').textContent=nb;
  if(!fail)try{const o=LS('oa-beat')||{};o.plays=(o.plays|0)+1;if(g==='S'||g==='SS')o.s=(o.s|0)+1;if((G.dif==='h'||G.dif==='x')&&acc>=.6)o.hard=1;if(G.cnt[3]===0)o.fc=1;LS('oa-beat',o)}catch(e){}
  G.res={sc,g,acc,fail:!!fail};$('rRank').style.display='none';setTimeout(()=>{show('res');drawGraph();if(!fail)rankSubmit()},600)}
 
+function autoP(){const t=songT();for(let i=G.ni;i<G.notes.length;i++){const n=G.notes[i];if(n.t>t)break;if(n.h)continue;hit(n.l);(G._ar=G._ar||[]).push([n.l,n.len>0?n.t+n.len:t+.06])}if(G._ar)G._ar=G._ar.filter(a=>{if(songT()>=a[1]){release(a[0]);return false}return true})}
+if(window.OAA){const RKS=()=>window.BeatRank;let rS=null,rD='h',rK=4;
+ OAA.register({id:'bt',name:'오량 비트',
+  toggles:[{k:'auto',label:'🤖 오토 플레이',desc:'노트를 알아서 다 쳐줘'},{k:'perf',label:'✨ 전부 PERFECT',desc:'친 노트는 무조건 PERFECT 판정'},{k:'god',label:'🛡️ 무적',desc:'MISS 나도 라이프가 안 줄어'}],
+  actions:[{label:'🗑️ 내 로컬 최고기록 전부 지우기',fn:()=>{if(!confirm('이 기기에 저장된 오량 비트 최고 기록을 전부 지울까?'))return '취소';for(const k in BEST)delete BEST[k];LS('oa-beat-best',BEST);draw();return '로컬 최고 기록 삭제'}}],
+  rank:{note:'곡·난이도·키 수를 고르면 그 랭킹이 나와. 이상한 기록을 지울 수 있어.',
+   picker:(box,load)=>{box.replaceChildren();const mk=(opts,val,on)=>{const s=document.createElement('select');s.className='oaa-in';opts.forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.appendChild(o)});s.value=val;s.onchange=()=>{on(s.value);load()};return s};
+    if(!rS&&SONGS.length)rS=SONGS[0].id;box.append(mk(SONGS.map(s=>[s.id,s.title]),rS,v=>rS=v),mk([['e','쉬움'],['n','보통'],['h','어려움'],['x','EXPERT']],rD,v=>rD=v),mk([['4','4키'],['6','6키'],['8','8키']],String(rK),v=>rK=+v))},
+   load:async()=>{const R=RKS();await R.init();if(!R.ready)throw new Error('랭킹 서버 연결 실패');if(!rS)return [];const key=R.key(rS,rD,rK),qs=await R.col(key).orderBy('s','desc').limit(50).get(),o=[];qs.forEach(d=>{const v=d.data();o.push({path:'beatrank/'+key+'/runs/'+d.id,title:v.n||'?',sub:(v.s||0).toLocaleString()+'점 · '+(v.g||'-')+' · 최대 콤보 '+(v.c|0)})});return o}},
+  giftNote:'오량 비트는 재화가 없어서 선물할 게 없어. (마검 선물은 마검 관리자 패널에서)'});
+ setTimeout(()=>{const R=RKS();if(R)R.init()},1200);
+}
 let lastFrame=performance.now();
-function loop(now){requestAnimationFrame(loop);const dtf=Math.min(50,now-lastFrame)/16.67;lastFrame=now;
+function loop(now){requestAnimationFrame(loop);const dtf=Math.min(50,now-lastFrame)/16.67;lastFrame=now;if(G&&!G.paused&&!G.done&&window.OAA&&OAA.on('auto'))autoP();
  cx.setTransform(DPR,0,0,DPR,0,0);
  // 배경
  const t=G?songT():now/1000,beat=G?((t*G.bpm/60)%1+1)%1:((now/1000*2)%1),pulse=Math.pow(1-beat,3);
