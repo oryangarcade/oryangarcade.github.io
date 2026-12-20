@@ -66,7 +66,8 @@ let AC=null;const LAST={};
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
 function tone(f,d,ty,v,w,sl){const a=AC;if(!a)return;const t=a.currentTime+(w||0),o=a.createOscillator(),gn=a.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t+d);gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(v||.1,t+.01);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(a.destination);o.start(t);o.stop(t+d+.05)}
 function noise(d,v,f,q){const a=AC;if(!a)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.6);const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f||2000;fl.Q.value=q||.7;const gn=a.createGain();gn.gain.value=v||.2;s.connect(fl).connect(gn).connect(a.destination);s.start()}
-function sfx(k){if(!AC)return;const now=performance.now(),gap={hit:60,coin:50,crit:80}[k]||0;if(gap&&LAST[k]&&now-LAST[k]<gap)return;LAST[k]=now;
+let MUTE=false;try{MUTE=localStorage.getItem('magum-mute')==='1'}catch(e){}
+function sfx(k){if(!AC||MUTE)return;const now=performance.now(),gap={hit:60,coin:50,crit:80}[k]||0;if(gap&&LAST[k]&&now-LAST[k]<gap)return;LAST[k]=now;
  switch(k){case'hit':noise(.07,.12,3500,2);tone(300+Math.random()*80,.06,'square',.025,0,120);break;
  case'crit':noise(.15,.25,2500,1.2);tone(900,.12,'sawtooth',.05,0,200);break;
  case'kill':tone(660,.08,'square',.04);tone(990,.1,'square',.035,.05);break;
@@ -607,5 +608,6 @@ if(window.OAA){
   gift:{field:'mgGift',kinds:[['gem','💎 다이아'],['gold','🪙 골드'],['msg','💬 메시지만']],sub:v=>v.mg?'마검 STAGE '+(v.mg.best||v.mg.max||1)+' · 💎'+fmt(v.mg.gem||0):'마검 기록 없음'}
  });
 }
+{const b=$('sndB');const u=()=>{b.textContent=MUTE?'🔇':'🔊';b.title=MUTE?'소리 켜기':'소리 끄기'};u();b.onclick=()=>{MUTE=!MUTE;try{localStorage.setItem('magum-mute',MUTE?'1':'0')}catch(e){}u();if(!MUTE){ac();sfx('coin')}toast(MUTE?'🔇 소리 끔':'🔊 소리 켬')}}
 load();padInv();qReset();$('acct').onclick=acctOv;addEventListener('resize',resize);resize();uiStage();uiSkills();renderPanel();hudU(true);offline();requestAnimationFrame(frame);initFB();
 })();
