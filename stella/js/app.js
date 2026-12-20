@@ -907,26 +907,32 @@ async function clInit() {
     });
   } catch (e) { CL.ready = false; clBtn(); }
 }
+const SYNC_K = KEY + '-sync-' ;
+const syncGet = () => { try { return +localStorage.getItem(SYNC_K + (CL.user ? CL.user.uid : '')) || 0; } catch (e) { return 0; } };
+const syncSet = v => { try { localStorage.setItem(SYNC_K + (CL.user ? CL.user.uid : ''), String(v || 0)); } catch (e) {} };
 async function clPull() {
+  if (CL.pulled === (CL.user && CL.user.uid)) return; CL.pulled = CL.user && CL.user.uid; CL.pulling = true;
   try {
-    const d = await CL.db.collection('stsave').doc(CL.user.uid).get(), raw = d.exists && d.data()[SAVE_F];
-    if (!raw) { clPush(true); return; }
-    const C = JSON.parse(raw); if (!C || C.v !== 1) return;
+    const d = await CL.db.collection('stsave').doc(CL.user.uid).get(), raw = d.exists && d.data()[SAVE_F], cat = (d.exists && d.data().at) || 0;
+    if (!raw) { (CL.pulling = false, clPush(true)); return; }
+    /* 이 기기가 마지막으로 맞춘 뒤로 다른 기기에서 바뀐 게 없으면 묻지 않고 이 기기 기록으로 저장 */
+    if (cat && cat <= syncGet()) { (CL.pulling = false, clPush(true)); return; }
+    const C = JSON.parse(raw); if (!C || C.v !== 1) { CL.pulling = false; return; }
     const lc = owned(), cc = Object.keys(C.cards || {}).length;
-    if (JSON.stringify(C.cards) === JSON.stringify(S.cards) && C.coins === S.coins) return;
+    if (JSON.stringify(C.cards) === JSON.stringify(S.cards)) { syncSet(cat); (CL.pulling = false, clPush(true)); return; }
     let take = false;
     if (!S.opened && !lc) take = true;
     else if (cc || C.opened) take = confirm('☁️ 클라우드에 저장된 기록이 있어.\n\n· 이 기기: 팩 ' + S.opened + '개 · 도감 ' + lc + '장 · ⭐' + S.coins.toLocaleString() + '\n· 클라우드: 팩 ' + (C.opened | 0) + '개 · 도감 ' + cc + '장 · ⭐' + ((C.coins | 0).toLocaleString()) + '\n\n[확인] 클라우드 기록 불러오기\n[취소] 이 기기 기록으로 클라우드 덮어쓰기');
-    if (take) { S = Object.assign(S, C); save(); toast('☁️ 클라우드 기록을 불러왔어'); setTimeout(() => location.reload(), 900); }
-    else clPush(true);
-  } catch (e) { CL.ok = false; clBtn(); }
+    if (take) { syncSet(cat); S = Object.assign(S, C); save(); toast('☁️ 클라우드 기록을 불러왔어'); setTimeout(() => location.reload(), 900); }
+    else (CL.pulling = false, clPush(true));
+  } catch (e) { CL.ok = false; clBtn(); } CL.pulling = false;
 }
 async function clPush(now) {
-  if (!CL.user || !CL.db) return;
+  if (!CL.user || !CL.db || CL.pulling || CL.pulled !== CL.user.uid) return;
   clearTimeout(CL.t);
   const go = async () => {
     try {
-      await CL.db.collection('stsave').doc(CL.user.uid).set({ [SAVE_F]: JSON.stringify(S), at: Date.now(), o: S.opened | 0 }, { merge: true });
+      const at = Date.now(); await CL.db.collection('stsave').doc(CL.user.uid).set({ [SAVE_F]: JSON.stringify(S), at, o: S.opened | 0 }, { merge: true }); syncSet(at);
       if (!DEV) await CL.db.collection('strank').doc(CL.user.uid).set({ n: CL.nick || '플레이어', d: owned(), f: Object.keys(S.foil || {}).length, p: S.opened | 0, at: Date.now() });
       CL.ok = true;
     } catch (e) { CL.ok = false; }
