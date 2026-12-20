@@ -18,7 +18,13 @@ let CARDS, PACKS;
 try {
   [CARDS, PACKS] = await Promise.all(['cards.json', 'packs.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); })));
 } catch (e) { toast('카드 데이터를 못 불러왔어. 새로고침 해줘'); return; }
-const BASE = PACKS.find(p => p.available);
+const SERIES = PACKS.filter(p => p.available), BASE = SERIES[0];
+/* 3탄: 실제 계절 픽업 */
+const SEA = { win: ['❄️', '겨울', 12], spr: ['🌸', '봄', 3], sum: ['☀️', '여름', 6], aut: ['🍂', '가을', 9] };
+const curSea = (() => { const m = new Date().getMonth() + 1; return m === 12 || m <= 2 ? 'win' : m <= 5 ? 'spr' : m <= 8 ? 'sum' : 'aut'; })();
+const seaEnd = (() => { const d = new Date(), m = d.getMonth() + 1, endM = { win: 2, spr: 5, sum: 8, aut: 11 }[curSea], y = d.getFullYear() + (curSea === 'win' && m === 12 ? 1 : 0); return new Date(y, endM, 0); })();
+const seaOf = c => { const P = PACKS.find(p => p.set === c.set); if (!P || !P.seasons) return null; for (const k in P.seasons) if (P.seasons[k].indexOf(c.sign) >= 0) return k; return null; };
+PACKS.forEach(p => { if (p.seasons) p.boost = { signs: p.seasons[curSea], mult: p.seasonMult || 3 }; });
 /* 시리즈당 팩 1종. 무료팩이 있으면 무료로, 없으면 별코인으로 */
 const COST = 150;
 let PACK = BASE;
@@ -31,6 +37,8 @@ let S = { v: 1, cards: {}, opened: 0, pity: {}, coins: 500, fp: 3, ft: Date.now(
 try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.v === 1) S = Object.assign(S, d); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('저장 공간이 막혀 있어서 기록이 안 남아'); } };
 const owned = () => CARDS.filter(c => S.cards[c.id]).length;
+const setCards = set => CARDS.filter(c => c.set === set);
+const ownedIn = set => setCards(set).filter(c => S.cards[c.id]).length;
 
 /* ---- 배경 별 ---- */
 (function sky() {
@@ -54,6 +62,7 @@ function makeCard(c, down, artW) {
   const tilt = el('div', 'tilt'), flip = el('div', 'flip'), front = el('div', 'face front'), back = el('div', 'face back');
   const art = el('div', 'art'); Art.paint(art, c, artW || 500);
   const top = el('div', 'top'); top.append(el('span', 'rl', RAR[c.rarity].n), el('span', null, 'No.' + String(c.no).padStart(3, '0')));
+  const sk = seaOf(c); if (sk) { const sb = el('span', 'sea' + (sk === curSea ? ' now' : ''), SEA[sk][0]); sb.title = SEA[sk][1] + ' 별자리'; top.appendChild(sb); }
   const bot = el('div', 'bot'); bot.append(el('div', 'nm', c.name), el('div', 'ds', c.desc), el('div', 'st', '★'.repeat(rank(c.rarity) + 1)));
   front.append(art, el('div', 'holo'), el('div', 'spark'), bot, el('div', 'glare'), top, el('div', 'frame'));
   flip.append(front, back); tilt.append(flip); root.append(tilt);
@@ -135,11 +144,36 @@ muteBtn.onclick = () => { Snd.init(); Snd.toggle(); muteIcon(); }; muteIcon();
 
 function refresh() {
   $('stPacks').textContent = S.opened.toLocaleString();
-  $('stDex').textContent = Math.floor(owned() / CARDS.length * 100) + '%';
+  $('stDex').textContent = Math.floor(ownedIn(PACK.set) / setCards(PACK.set).length * 100) + '%';
   $('stPity').textContent = (PACK.pity.packs - (S.pity[pk()] || 0)) + '팩';
 }
 const packCanvases = [document.querySelector('#pack canvas'), ...document.querySelectorAll('.tp canvas')];
 const paintPacks = () => packCanvases.forEach(c => Art.pack(c, PACK));
+PACK = SERIES[S.ser | 0] || BASE;
+function drawSeries() {
+  const box = $('series'); box.replaceChildren(); if (SERIES.length < 2) return;
+  SERIES.forEach((p, i) => {
+    const b = el('button', p === PACK ? 'on' : '', p.sub.split(' · ')[0] + ' ' + p.name);
+    if (p.isNew) b.appendChild(el('i', 'nw', 'NEW'));
+    b.onclick = () => { if (busy || p === PACK) return; Snd.init(); Snd.click(); setSeries(i); };
+    box.appendChild(b);
+  });
+}
+function drawSeason() {
+  const b = $('season'); if (!PACK.seasons) { b.hidden = true; return; }
+  const P = PACK, names = P.seasons[curSea].map(s => (CARDS.find(c => c.set === P.set && c.sign === s && c.rarity === 'rare') || {}).name || s).map(n => n.replace(/자리$/, ''));
+  b.replaceChildren(); b.className = 'sea-' + curSea;
+  b.append(el('b', null, SEA[curSea][0] + ' 지금은 ' + SEA[curSea][1] + ' 픽업!'), el('span', null, names.join('·') + ' 카드가 ' + (P.seasonMult || 3) + '배 잘 나와'), el('small', null, (seaEnd.getMonth() + 1) + '월 ' + seaEnd.getDate() + '일까지 · 계절이 바뀌면 픽업도 바뀌어'));
+  b.hidden = false;
+}
+function setSeries(i) {
+  PACK = SERIES[i] || BASE; S.ser = i; save();
+  $('packName').textContent = PACK.name; $('packSub').textContent = PACK.sub;
+  paintPacks(); refresh(); drawSeries(); drawSeason();
+  if (typeof hud === 'function') hud(); if (typeof drawRates === 'function') drawRates();
+  const w = $('packWrap') || document.querySelector('.packwrap'); if (w) { w.classList.remove('swap'); void w.offsetWidth; w.classList.add('swap'); }
+}
+drawSeries(); drawSeason();
 $('packName').textContent = PACK.name; $('packSub').textContent = PACK.sub;
 paintPacks(); if (document.fonts) document.fonts.load('900 86px Cinzel').then(() => document.fonts.ready).then(paintPacks).catch(() => {});
 refresh();
@@ -378,17 +412,22 @@ $('again').onclick = e => { e.stopPropagation(); Snd.click(); closeStage(); star
 /* ---- 도감 ---- */
 let filter = 'all';
 const lazy = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { lazy.unobserve(x.target); Art.paint(x.target, byId[x.target.dataset.id], 240); } }), { rootMargin: '300px' });
+let dexSet = null;
 function drawDex() {
-  const n = owned(), pct = Math.floor(n / CARDS.length * 1000) / 10;
-  $('dexPct').textContent = pct + '%'; $('dexCnt').textContent = n + ' / ' + CARDS.length; $('dexBar').style.width = pct + '%';
+  if (dexSet === null) dexSet = PACK.set;
+  const POOL = dexSet === 'all' ? CARDS : setCards(dexSet);
+  const n = POOL.filter(c => S.cards[c.id]).length, pct = Math.floor(n / POOL.length * 1000) / 10;
+  $('dexPct').textContent = pct + '%'; $('dexCnt').textContent = n + ' / ' + POOL.length; $('dexBar').style.width = pct + '%';
+  const SF = $('dexSets'); SF.replaceChildren();
+  if (SERIES.length > 1) [['all', '전체'], ...SERIES.map(p => [p.set, p.sub.split(' · ')[0] + ' ' + p.name])].forEach(([v, n]) => { const b = el('button', v === dexSet ? 'on' : '', n); b.onclick = () => { dexSet = v; Snd.click(); drawDex(); }; SF.appendChild(b); });
   const F = $('filters'); F.replaceChildren();
   ['all', ...ORDER].forEach(r => {
-    const l = CARDS.filter(c => r === 'all' || c.rarity === r);
+    const l = POOL.filter(c => r === 'all' || c.rarity === r);
     const b = el('button', r === filter ? 'on' : '', (r === 'all' ? '전체' : RAR[r].n) + ' ' + l.filter(c => S.cards[c.id]).length + '/' + l.length);
     b.onclick = () => { filter = r; drawDex(); }; F.appendChild(b);
   });
   const G = $('grid'); lazy.disconnect(); G.replaceChildren();
-  CARDS.filter(c => filter === 'all' || c.rarity === filter).forEach(c => {
+  POOL.filter(c => filter === 'all' || c.rarity === filter).forEach(c => {
     const have = S.cards[c.id], cell = el('button', 'cell' + (have ? '' : ' no')); cell.dataset.r = c.rarity;
     if (have) {
       const a = el('div', 'art'); a.dataset.id = c.id; lazy.observe(a);
@@ -405,7 +444,8 @@ function drawDex() {
 function detail(c) {
   Snd.init(); Snd.click(); askGyro();
   $('mcard').replaceChildren(makeCard(c, false));
-  $('minfo').textContent = (S.cards[c.id] ? '보유 ' + S.cards[c.id] + '장 · ' : '') + '드래그하면 카드를 빙글빙글 돌려볼 수 있어 (뒷면까지!)';
+  const sk = seaOf(c);
+  $('minfo').textContent = (S.cards[c.id] ? '보유 ' + S.cards[c.id] + '장 · ' : '') + (sk ? SEA[sk][0] + ' ' + SEA[sk][1] + ' 별자리' + (sk === curSea ? ' (지금 픽업 중!) · ' : ' · ') : '') + '드래그하면 카드를 빙글빙글 돌려볼 수 있어 (뒷면까지!)';
   $('modal').hidden = false;
 }
 const closeModal = () => { $('modal').hidden = true; $('mcard').replaceChildren(); };

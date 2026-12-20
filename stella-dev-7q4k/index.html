@@ -24,12 +24,14 @@
  </header>
 
  <main id="v-home" class="view on">
+  <div id="series"></div>
   <div class="setname"><b id="packName">황도 12궁</b><span id="packSub">1탄</span></div>
   <div class="packwrap">
    <div class="aura"></div>
    <button id="pack" class="pack" aria-label="꾹 눌러서 팩 열기"><canvas></canvas><i class="shine"></i></button>
    <svg class="gauge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="v" cx="50" cy="50" r="46" pathLength="100"/></svg>
   </div>
+  <div id="season" hidden></div>
   <div id="price"></div>
   <div class="hint" id="homeHint">팩을 <b>꾹</b> 눌러서 별의 힘 모으기</div>
   <div class="stats"><div><small>연 팩</small><b id="stPacks">0</b></div><div><small>도감</small><b id="stDex">0%</b></div><div><small>천장까지</small><b id="stPity">50팩</b></div></div>
@@ -39,6 +41,7 @@
  <main id="v-dex" class="view">
   <div class="dexhead"><h2>도감</h2><b id="dexPct">0%</b><span id="dexCnt">0 / 72</span></div>
   <div class="bar"><i id="dexBar"></i></div>
+  <div class="filters sets" id="dexSets"></div>
   <div class="filters" id="filters"></div>
   <div class="grid" id="grid"></div>
  </main>
