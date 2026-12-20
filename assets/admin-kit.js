@@ -201,11 +201,11 @@
       bd.appendChild(el('div', 'oaa-note', '이 게임에 들어오는 모든 사람한테 팝업으로 한 번씩 떠. 내용을 바꾸면 다시 떠.'));
       const ta = el('textarea', 'oaa-in'); ta.rows = 4; ta.maxLength = 300; ta.placeholder = '공지 내용';
       const kd = el('select', 'oaa-in'); [['info', '📢 일반'], ['event', '🎉 이벤트'], ['warn', '⚠️ 경고']].forEach(([v, n]) => { const o = el('option', null, n); o.value = v; kd.appendChild(o); });
-      const row = el('div', 'oaa-grid'), up = el('button', 'oaa-b p', '올리기'), dn = el('button', 'oaa-b', '내리기'), m = msgEl();
+      const row = el('div', 'oaa-grid'), up = el('button', 'oaa-b p', '올리기'), dn = el('button', 'oaa-b r', '🗑 공지 삭제'), m = msgEl();
       const ref = db.collection('arcade').doc('notice_' + c.id);
       ref.get().then(d => { const v = d.exists ? d.data() : {}; ta.value = v.text || ''; kd.value = v.kind || 'info'; m.textContent = v.text ? '지금 올라가 있는 공지야' : '올라간 공지 없음'; }).catch(() => {});
       up.onclick = () => { const t = ta.value.trim(); if (!t) { m.textContent = '내용을 적어줘'; return; } ref.set({ text: t, kind: kd.value, at: Date.now() }).then(() => m.textContent = '공지 올렸어!').catch(e => m.replaceChildren(el('span', 'oaa-bad', '실패 (' + ((e && e.code) || e) + ') — 보안 규칙 확인 필요'))); };
-      dn.onclick = () => { ref.set({ text: '', kind: 'info', at: Date.now() }).then(() => { ta.value = ''; m.textContent = '공지 내렸어'; }).catch(e => m.replaceChildren(el('span', 'oaa-bad', '실패 (' + ((e && e.code) || e) + ')'))); };
+      dn.onclick = () => { ref.set({ text: '', kind: 'info', at: Date.now() }).then(() => { ta.value = ''; m.textContent = '공지 삭제했어'; }).catch(e => m.replaceChildren(el('span', 'oaa-bad', '실패 (' + ((e && e.code) || e) + ')'))); };
       row.append(up, dn); bd.append(ta, kd, row, m);
     }
   }
