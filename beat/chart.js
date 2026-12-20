@@ -52,23 +52,37 @@ async function analyze(buf, prog) {
   return { env, fl: fl.slice(0, n), fm: fm.slice(0, n), fh: fh.slice(0, n), sus, tot: smooth(tot, 40), n, dur: buf.duration, p90 };
 }
 
-/* BPM 추정(자기상관) + 격자 미세 보정 */
+/* BPM 추정: 후보 템포마다 '박자 위치 에너지 − 박자 사이 에너지' 대비로 채점 → 격자 미세 보정 */
 function fitGrid(A) {
-  const env = A.env, n = A.n; let mean = 0; for (let i = 0; i < n; i++) mean += env[i]; mean /= n;
-  const e = new Float32Array(n); for (let i = 0; i < n; i++) e[i] = env[i] - mean;
-  const ac = lag => { const L = Math.round(lag); let s = 0; for (let i = 0; i + L < n; i += 1) s += e[i] * e[i + L]; return s / Math.max(1, n - L); };
-  let best = 0, bb = 120;
-  for (let b = 72; b <= 188; b += .5) {
-    const L = 60 / b / FT; let s = ac(L) + .5 * ac(L * 2) + .25 * ac(L * 4);
-    s *= Math.exp(-Math.pow(Math.log(b / 120), 2) / (2 * .35 * .35));
-    if (s > best) { best = s; bb = b; }
+  const env = A.env, dur = A.dur, n = A.n;
+  let mean = 0; for (let i = 0; i < n; i++) mean += env[i]; mean /= n;
+  const at = t => interp(env, t);
+  const T0 = 1, T1 = Math.max(T0 + 5, Math.min(dur - 1, 150)); // 앞 150초면 충분
+  const combo = (b, off) => { // on: 정박, h: 반박, q: 16분 위치(1/4·3/4) — 정답 템포면 q가 조용하고 on이 큼
+    const bt = 60 / b; let on = 0, h = 0, q = 0, c = 0;
+    for (let t = T0 + off; t < T1; t += bt) { on += at(t); h += at(t + bt / 2); q += at(t + bt / 4) + at(t + bt * 3 / 4); c++; }
+    return c ? (on + .5 * h - .45 * q) / c : -1;
+  };
+  const cand = [];
+  for (let b = 70; b <= 200; b += .5) {
+    const bt = 60 / b; let best = -1e9, bo = 0;
+    for (let k = 0; k < 32; k++) { const o = bt * k / 32, sc = combo(b, o); if (sc > best) { best = sc; bo = o; } }
+    // 아주 느리거나 빠른 템포는 살짝 불리하게 (넓은 범위)
+    const pri = Math.exp(-Math.pow(Math.log(b / 128), 2) / (2 * .55 * .55));
+    cand.push({ b, s: best * (.75 + .25 * pri), o: bo });
   }
+  cand.sort((x, y) => y.s - x.s);
+  let bb = cand[0].b;
+  // 2배/절반 후보끼리는 더 빠른 쪽이 비슷하게 좋으면 빠른 쪽(리듬게임은 정박이 촘촘한 게 자연스러움)
+  const near = r => cand.find(c => Math.abs(c.b - bb * r) <= 1.2);
+  const dbl = bb * 2 <= 200 ? near(2) : null; if (dbl && dbl.s > cand[0].s * .9) bb = dbl.b;
+  if (bb > 185) bb /= 2;
   let bs = -1, bbpm = bb, boff = 0;
   for (let b = bb * .985; b <= bb * 1.015; b += bb * .0005) {
     const step = 60 / b / 4;
     for (let k = 0; k < 24; k++) {
       const off = step * k / 24; let s = 0, c = 0;
-      for (let t = off, g = 0; t < A.dur - 1; t += step, g++) { s += interp(env, t) * (g % 4 === 0 ? 1.6 : g % 2 === 0 ? 1.15 : 1); c++; }
+      for (let t = off, g = 0; t < dur - 1; t += step, g++) { s += at(t) * (g % 4 === 0 ? 1.6 : g % 2 === 0 ? 1.15 : 1); c++; }
       s /= Math.max(1, c); if (s > bs) { bs = s; bbpm = b; boff = off; }
     }
   }
