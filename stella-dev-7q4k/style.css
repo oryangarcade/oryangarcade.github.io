@@ -266,3 +266,39 @@ button.sm{padding:9px 14px;font-size:14px}
 /* 광클해도 글자가 파랗게 선택되지 않게 */
 body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
+
+/* 반짝이 카드 */
+.card.foil .holo{--holo:1;opacity:.85;animation:foilMove 3.2s linear infinite}
+@keyframes foilMove{to{background-position:calc(var(--px) + 280%) var(--py)}}
+.card.foil .frame{box-shadow:inset 0 0 0 .12em #fff,inset 0 0 .8em rgba(255,255,255,.6)}
+.card.foil .front::after{content:'✨ 반짝이';position:absolute;left:50%;top:.35em;transform:translateX(-50%);font-size:.62em;font-weight:900;white-space:nowrap;padding:.2em .7em;border-radius:99px;background:linear-gradient(90deg,#ff5a9a,#ffe94a,#5affb0,#5ab8ff,#b06aff);color:#1a0a2a;z-index:5;pointer-events:none}
+#tray .card.foil .front::after,#sumGrid.ten .card.foil .front::after{content:'✨';padding:.1em .4em}
+.cell.hasfoil{box-shadow:0 0 0 1px #fff,0 0 12px rgba(255,255,255,.5)}.cell .fl{position:absolute;top:4px;left:5px;font-size:12px}
+/* 별가루·만들기 */
+#mact{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}#mact .need{width:100%;text-align:center;font-size:12px;opacity:.7}
+#mact button:disabled{opacity:.45}
+.dusty{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;font-size:14px}.dusty b{color:#d8c8ff;font-family:'Black Han Sans';font-weight:400;font-size:18px}
+#signSets{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}#signSets[hidden]{display:none}
+#signSets .sg{font-size:11.5px;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);opacity:.85}
+#signSets .sg.done{background:rgba(255,211,106,.18);border-color:#ffd36a;color:#ffe08a;opacity:1;box-shadow:0 0 10px rgba(255,211,106,.35)}
+/* 황금 뒷면 */
+body.goldback .back{background:radial-gradient(circle at 50% 45%,#ffe9a8,#c8901a 45%,#4a2a04 80%)!important}
+/* 10연차 */
+.tenb{display:block;margin:2px auto 8px;font-size:14px;padding:9px 16px;border-color:#ffd36a!important;color:#ffe08a}.tenb.off{opacity:.5}
+#sumGrid.ten{gap:8px 6px}#sumGrid.ten .card{--w:min(17vw,84px)}
+/* 미션 */
+#mis{max-width:380px;margin:10px auto 0;border-radius:14px;background:rgba(20,14,50,.7);border:1px solid rgba(180,160,255,.25);overflow:hidden}
+#mis.ready{border-color:#ffd36a;box-shadow:0 0 14px rgba(255,211,106,.3)}
+#mis .mh{width:100%;border:0;background:none;color:#fff;font:900 14px inherit;font-family:inherit;padding:11px 14px;text-align:left;cursor:pointer}
+#mis .mr{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid rgba(255,255,255,.07);font-size:13px}#mis .mr .t{flex:1;text-align:left}#mis .mr .pr{opacity:.65;font-size:12px}
+#mis button:disabled{opacity:.55}
+#toast{white-space:normal!important;max-width:min(90vw,420px);text-align:center;line-height:1.5}
+
+/* 클라우드·랭킹 */
+.cloudb{border:1px solid rgba(255,255,255,.2);background:rgba(20,14,50,.7);color:#fff;border-radius:999px;padding:6px 10px;font:900 12px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.cloudb.on{border-color:#7affc8;color:#bfffe6}
+#rankM{position:fixed;inset:0;z-index:40;background:rgba(5,3,20,.82);display:flex;align-items:center;justify-content:center;padding:16px}#rankM[hidden]{display:none}
+.rkbox{position:relative;width:min(420px,100%);max-height:80dvh;overflow:auto;background:#140c2a;border:1px solid rgba(255,211,106,.45);border-radius:18px;padding:18px 16px}
+.rkbox h3{margin:0 0 12px;text-align:center}.rkbox .x{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+.rk{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;margin-bottom:5px;background:rgba(255,255,255,.05);font-size:14px}.rk b{width:28px;text-align:center}.rk .nm{flex:1;font-weight:900}.rk .v{font-size:12px;opacity:.75}
+.rk.me{background:rgba(255,211,106,.15);box-shadow:inset 0 0 0 1px #ffd36a}.rk-n{text-align:center;opacity:.65;font-size:13px;padding:10px}

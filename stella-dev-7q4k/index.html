@@ -20,7 +20,7 @@
   <a id="oaMark" href="/" title="오량 아케이드 로비로"><img src="/assets/mark.svg" alt="오량 아케이드" width="26" height="26"></a>
   <div class="logo">STELLA</div>
   <div class="wallet"><span class="pill" id="coinP">⭐ <b id="coins">0</b></span><span class="pill">🎁 <b id="freeN">3/3</b></span></div>
-  <button id="mute" class="icon" aria-label="소리 켜기/끄기">🔊</button>
+  <button id="cloudB" class="cloudb">☁️</button><button id="mute" class="icon" aria-label="소리 켜기/끄기">🔊</button>
  </header>
 
  <main id="v-home" class="view on">
@@ -33,15 +33,19 @@
   </div>
   <div id="season" hidden></div>
   <div id="price"></div>
+  <button id="ten" class="ghost tenb">🔟 10연차</button>
   <div class="hint" id="homeHint">팩을 <b>꾹</b> 눌러서 별의 힘 모으기</div>
   <div class="stats"><div><small>연 팩</small><b id="stPacks">0</b></div><div><small>도감</small><b id="stDex">0%</b></div><div><small>천장까지</small><b id="stPity">50팩</b></div></div>
+  <div id="mis"></div>
   <div class="beta">🧪 테스트 페이지 · 기록은 진짜 스텔라와 따로 저장돼</div>
  </main>
 
  <main id="v-dex" class="view">
   <div class="dexhead"><h2>도감</h2><b id="dexPct">0%</b><span id="dexCnt">0 / 72</span></div>
   <div class="bar"><i id="dexBar"></i></div>
+  <div class="dusty"><button id="rankB" class="ghost sm">🏆 도감 랭킹</button><span>✨ 별가루 <b id="dustN">0</b></span><button id="grindAll" class="ghost sm">🔨 중복 전부 갈기</button></div>
   <div class="filters sets" id="dexSets"></div>
+  <div id="signSets"></div>
   <div class="filters" id="filters"></div>
   <div class="grid" id="grid"></div>
  </main>
@@ -79,6 +83,7 @@
 </section>
 
 <div id="pick" hidden></div>
+<div id="rankM" hidden><div class="rkbox"><button class="x" aria-label="닫기">✕</button><h3>🏆 도감 랭킹</h3><div id="rankL"></div></div></div>
 <div id="modal" hidden><button class="x" aria-label="닫기">✕</button><div id="mcard"></div><div id="minfo"></div></div>
 <canvas id="fx"></canvas>
 <div id="flash"></div>

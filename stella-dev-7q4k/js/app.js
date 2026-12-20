@@ -33,9 +33,9 @@ const byId = {}; CARDS.forEach(c => byId[c.id] = c);
 
 /* ---- 저장 ---- */
 const KEY = 'oa-stella-dev';
-let S = { v: 1, cards: {}, opened: 0, pity: {}, coins: 500, fp: 3, ft: Date.now(), day: '', ms: 0, exp: [null, null, null], best: 0 };
+let S = { v: 1, cards: {}, opened: 0, pity: {}, coins: 500, fp: 3, ft: Date.now(), day: '', ms: 0, exp: [null, null, null], best: 0, foil: {}, dust: 0, mis: null, sd: {}, gold: 0 };
 try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.v === 1) S = Object.assign(S, d); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('저장 공간이 막혀 있어서 기록이 안 남아'); } };
+let save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('저장 공간이 막혀 있어서 기록이 안 남아'); } };
 const owned = () => CARDS.filter(c => S.cards[c.id]).length;
 const setCards = set => CARDS.filter(c => c.set === set);
 const ownedIn = set => setCards(set).filter(c => S.cards[c.id]).length;
@@ -219,15 +219,16 @@ function draw() {
   if (PREVIEW && RAR[PREVIEW]) {
     const r = Gacha.openPack(PACK, CARDS, 0), l = CARDS.filter(c => c.set === PACK.set && c.rarity === PREVIEW);
     r.cards[4] = l[Math.random() * l.length | 0];
-    return { cards: r.cards, isNew: r.cards.map(() => false), i: 0, preview: true };
+    return { cards: r.cards, isNew: r.cards.map(() => false), foil: r.cards.map((c, i) => i === 4 || Math.random() < .2), i: 0, preview: true };
   }
   tickFree(); if (S.fp > 0) { if (S.fp >= FREE_MAX) S.ft = Date.now(); S.fp--; } else S.coins -= COST;
   const r = Gacha.openPack(PACK, CARDS, S.pity[pk()] || 0);
   let dup = 0;
   const isNew = r.cards.map(c => { const n = !S.cards[c.id]; if (!n) dup += DUP[rank(c.rarity)]; S.cards[c.id] = (S.cards[c.id] || 0) + 1; return n; });
-  S.coins += dup;
+  const foil = r.cards.map(c => { const f = Math.random() < FOIL_P; if (f) S.foil[c.id] = (S.foil[c.id] || 0) + 1; return f; });
+  S.coins += dup; misAdd('p', 1);
   S.pity[pk()] = r.pity; S.opened++; save(); // 뽑는 순간 저장 (새로고침해도 결과 유지)
-  return { cards: r.cards, isNew, i: 0, byPity: r.byPity, dup };
+  return { cards: r.cards, isNew, foil, i: 0, byPity: r.byPity, dup };
 }
 
 const stage = $('open'), tearBox = $('tear'), revealBox = $('reveal'), sumBox = $('summary'), slot = $('slot'), cine = $('cine'), tpack = document.querySelector('.tpack'), cut = document.querySelector('.cut i');
@@ -275,7 +276,7 @@ function showCard() {
   spread.replaceChildren(); slot.replaceChildren(); slot.className = ''; tray.replaceChildren(); spread.classList.remove('dim'); state = 'busy';
   pull.done = pull.cards.map(() => false); pull.els = [];
   order = pull.cards.map((c, i) => i).sort((a, b) => rank(pull.cards[a].rarity) - rank(pull.cards[b].rarity)); idx = 0;
-  pull.cards.forEach((c, i) => { const card = makeCard(c, true); pull.els[i] = card; card.addEventListener('click', e => { e.stopPropagation(); if (card._dragged) return; tapTop(i); }); });
+  pull.cards.forEach((c, i) => { const card = makeCard(c, true); if (pull.foil && pull.foil[i]) card.classList.add('foil'); pull.els[i] = card; card.addEventListener('click', e => { e.stopPropagation(); if (card._dragged) return; tapTop(i); }); });
   for (let k = order.length - 1; k >= 0; k--) {
     const card = pull.els[order[k]], f = k - 2, rest = 'translateY(' + (-k * 4) + 'px) rotate(' + ((k % 2 ? 1 : -1) * k * 1.6) + 'deg)';
     card.style.zIndex = 10 - k; card.style.transform = rest; spread.appendChild(card);
@@ -320,6 +321,7 @@ async function flipTop() {
     card.classList.add('pop');
   }
   markNew(card, i); setCount(); state = 'shown';
+  if (pull.foil && pull.foil[i]) { const [fx, fy] = center(card); FX.burst(fx, fy, ['#ff5a9a', '#ffe94a', '#5affb0', '#5ab8ff', '#b06aff'], 90, 520); FX.ring(fx, fy, '#ffffff', 0, 20); floatTxt(fx, fy - card.offsetHeight * .55, '✨ 반짝이!', '#fff', 26); Snd.rarity('epic'); vib([20, 30, 20]); }
   $('revHint').textContent = idx === order.length - 1 ? '탭해서 결과 보기' : '탭해서 다음 카드';
 }
 function sendDown() {
@@ -395,11 +397,15 @@ function summary() {
   $('count').textContent = pull.preview ? '미리보기 (기록 안 됨)' : '';
   $('sumTitle').textContent = pull.byPity ? '🌟 천장 보상 포함!' : fresh ? '새 카드 ' + fresh + '장!' : '획득한 카드';
   $('sumDup').textContent = pull.dup ? '중복 카드 보상 ⭐ +' + pull.dup.toLocaleString() : '';
-  tickFree(); $('again').textContent = S.fp > 0 ? '한 팩 더 ✨ (무료 ' + S.fp + ')' : '한 팩 더 ✨ (⭐ ' + COST + ')';
-  if (!pull.preview) setTimeout(checkMs, 900);
+  tickFree(); $('again').textContent = pull.ten ? '10연차 한 번 더 (⭐ ' + TEN_COST.toLocaleString() + ')' : S.fp > 0 ? '한 팩 더 ✨ (무료 ' + S.fp + ')' : '한 팩 더 ✨ (⭐ ' + COST + ')';
+  $('sumGrid').classList.toggle('ten', !!pull.ten);
+  { const fc = pull.foil ? pull.foil.filter(Boolean).length : 0; if (fc) $('sumDup').textContent += (pull.dup ? ' · ' : '') + '✨ 반짝이 ' + fc + '장!'; }
+  if (pull.ten) { const cnt = {}; pull.cards.forEach(c => cnt[c.rarity] = (cnt[c.rarity] || 0) + 1); $('sumTitle').textContent = '🔟 10연차 결과 · ' + ORDER.slice().reverse().filter(r => cnt[r]).map(r => RAR[r].n + ' ' + cnt[r]).join(' · '); }
+  if (!pull.preview) setTimeout(() => { checkMs(); checkSets(); }, 900);
   const g = $('sumGrid'); g.replaceChildren();
   pull.cards.forEach((c, i) => {
-    const card = makeCard(c, false, 300); card.style.animationDelay = (i * .07) + 's';
+    const card = makeCard(c, false, pull.ten ? 160 : 300); card.style.animationDelay = (pull.ten ? i * .025 : i * .07) + 's';
+    if (pull.foil && pull.foil[i]) card.classList.add('foil');
     if (pull.isNew[i]) card.appendChild(el('span', 'badge', 'NEW'));
     card.onclick = () => detail(c); g.appendChild(card);
   });
@@ -407,7 +413,7 @@ function summary() {
 }
 function closeStage() { resetStage(); stage.hidden = true; busy = false; pull = null; state = 'idle'; refresh(); }
 $('close').onclick = e => { e.stopPropagation(); closeStage(); };
-$('again').onclick = e => { e.stopPropagation(); Snd.click(); closeStage(); start(); };
+$('again').onclick = e => { e.stopPropagation(); Snd.click(); const t = pull && pull.ten; closeStage(); t ? ten() : start(); };
 
 /* ---- 도감 ---- */
 let filter = 'all';
@@ -418,6 +424,7 @@ function drawDex() {
   const POOL = dexSet === 'all' ? CARDS : setCards(dexSet);
   const n = POOL.filter(c => S.cards[c.id]).length, pct = Math.floor(n / POOL.length * 1000) / 10;
   $('dexPct').textContent = pct + '%'; $('dexCnt').textContent = n + ' / ' + POOL.length; $('dexBar').style.width = pct + '%';
+  $('dustN').textContent = (S.dust | 0).toLocaleString(); drawSignSets();
   const SF = $('dexSets'); SF.replaceChildren();
   if (SERIES.length > 1) [['all', '전체'], ...SERIES.map(p => [p.set, p.sub.split(' · ')[0] + ' ' + p.name])].forEach(([v, n]) => { const b = el('button', v === dexSet ? 'on' : '', n); b.onclick = () => { dexSet = v; Snd.click(); drawDex(); }; SF.appendChild(b); });
   const F = $('filters'); F.replaceChildren();
@@ -431,21 +438,22 @@ function drawDex() {
     const have = S.cards[c.id], cell = el('button', 'cell' + (have ? '' : ' no')); cell.dataset.r = c.rarity;
     if (have) {
       const a = el('div', 'art'); a.dataset.id = c.id; lazy.observe(a);
-      cell.append(a, el('div', 'nm', c.name)); if (have > 1) cell.appendChild(el('span', 'n', '×' + have));
+      cell.append(a, el('div', 'nm', c.name)); if (have > 1) cell.appendChild(el('span', 'n', '×' + have)); if (S.foil[c.id]) { cell.classList.add('hasfoil'); cell.appendChild(el('span', 'fl', '✨')); }
       cell.onclick = () => detail(c);
     } else {
       const secret = c.rarity === 'final';
       cell.append(el('b', null, secret ? '???' : '?'), el('small', null, secret ? '???' : 'No.' + String(c.no).padStart(3, '0') + ' · ' + RAR[c.rarity].n));
-      cell.onclick = () => toast(secret ? '???' : '아직 못 뽑은 카드야');
+      cell.onclick = () => detail(c);
     }
     G.appendChild(cell);
   });
 }
-function detail(c) {
+function detail(c, foilView) {
   Snd.init(); Snd.click(); askGyro();
-  $('mcard').replaceChildren(makeCard(c, false));
+  const have = S.cards[c.id] | 0, mc = makeCard(c, !have); if (foilView) mc.classList.add('foil');
+  $('mcard').replaceChildren(mc); drawMact(c, foilView);
   const sk = seaOf(c);
-  $('minfo').textContent = (S.cards[c.id] ? '보유 ' + S.cards[c.id] + '장 · ' : '') + (sk ? SEA[sk][0] + ' ' + SEA[sk][1] + ' 별자리' + (sk === curSea ? ' (지금 픽업 중!) · ' : ' · ') : '') + '드래그하면 카드를 빙글빙글 돌려볼 수 있어 (뒷면까지!)';
+  $('minfo').textContent = !have ? '아직 못 뽑은 카드야 · 별가루로 만들 수 있어' : ('보유 ' + have + '장' + (S.foil[c.id] ? ' (✨반짝이 ' + S.foil[c.id] + ')' : '') + ' · ') + (sk ? SEA[sk][0] + ' ' + SEA[sk][1] + ' 별자리' + (sk === curSea ? ' (지금 픽업 중!) · ' : ' · ') : '') + '드래그하면 카드를 빙글빙글 돌려볼 수 있어 (뒷면까지!)';
   $('modal').hidden = false;
 }
 const closeModal = () => { $('modal').hidden = true; $('mcard').replaceChildren(); };
@@ -581,7 +589,7 @@ function pickDur(slotI, c) {
     const rw = Math.round(d[2] * EMUL[rank(c.rarity)]), b = el('button', 'dur');
     b.append(el('b', null, d[1]), el('small', null, '⭐ ' + rw.toLocaleString()));
     b.onclick = () => {
-      const now = Date.now(); S.exp[slotI] = { id: c.id, start: now, end: now + d[0] * 60000, reward: rw, dest: DEST[Math.random() * DEST.length | 0] }; save();
+      const now = Date.now(); S.exp[slotI] = { id: c.id, start: now, end: now + d[0] * 60000, reward: rw, dest: DEST[Math.random() * DEST.length | 0] }; save(); misAdd('e', 1);
       Snd.pillar(); vib(40); const r = m.getBoundingClientRect();
       m.animate([{ transform: 'none' }, { transform: 'translateY(30px) scale(.95)', offset: .2 }, { transform: 'translateY(-120vh) scale(.4) rotate(-8deg)' }], { duration: 800, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
       for (let k = 0; k < 8; k++) setTimeout(() => FX.burst(r.left + r.width / 2, r.bottom - k * 30, ['#ffd36a', '#ff8a3a', '#fff'], 10, 160), k * 70);
@@ -705,7 +713,7 @@ function hitM(m, sx, sy) {
 function endRush() {
   const R = RUSH; R.on = false; $('rCombo').textContent = ''; $('rush').classList.remove('fever');
   const bonus = rushBonus(), got = Math.round(R.score * (1 + bonus / 100)), nb = R.score > (S.best | 0);
-  if (nb) S.best = R.score; S.coins += got; save(); hud();
+  if (nb) S.best = R.score; S.coins += got; save(); hud(); misAdd('r', 1);
   const o = $('rOver'); o.hidden = false; o.replaceChildren();
   const gotEl = el('div', 'got'); gotEl.append('⭐ +', el('span', null, '0'));
   const row = el('div', 'row'), a = el('button', 'primary', '한 판 더!'), h = el('button', 'ghost', '🎴 팩 까러 가기');
@@ -716,6 +724,188 @@ function endRush() {
   Snd.rarity(nb ? 'legend' : 'rare'); FX.burst(innerWidth / 2, innerHeight * .45, ['#ffd36a', '#fff6c0', '#ffb21a'], nb ? 120 : 60, 500); if (nb) bigBanner('NEW RECORD', '#ffd36a');
   drawRush(0);
 }
+/* ================= 반짝이 · 별가루 · 10연차 · 미션 · 세트 ================= */
+const FOIL_P = .05;
+const DUSTV = [5, 15, 50, 200, 800, 3000, 15000], CRAFTV = DUSTV.map(v => v * 4);
+const TEN_COST = 1350;
+/* --- 별가루: 갈기·만들기 --- */
+function extra(id) { return Math.max(0, (S.cards[id] | 0) - Math.max(1, S.foil[id] | 0)); } // 반짝이·마지막 1장은 남김
+function drawMact(c, foilView) {
+  let box = $('mact'); if (!box) { box = el('div'); box.id = 'mact'; $('modal').appendChild(box); }
+  box.replaceChildren();
+  const have = S.cards[c.id] | 0, r = rank(c.rarity);
+  if (have) {
+    const ex = extra(c.id);
+    const g = el('button', 'ghost', '🔨 1장 갈기 (+✨' + DUSTV[r].toLocaleString() + ')'); g.disabled = !ex;
+    if (!ex) g.title = '마지막 1장이랑 반짝이는 못 갈아';
+    g.onclick = e => { e.stopPropagation(); if (!extra(c.id)) return; S.cards[c.id]--; S.dust = (S.dust | 0) + DUSTV[r]; save(); Snd.tick(.8); const b = g.getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top, ['#c8a8ff', '#ffffff', '#8ad8ff'], 30, 260); floatTxt(b.left + b.width / 2, b.top - 10, '+✨' + DUSTV[r], '#d8c8ff', 20); detail(c, foilView); if ($('v-dex').classList.contains('on')) drawDex(); };
+    box.appendChild(g);
+    if (S.foil[c.id]) { const f = el('button', 'ghost', foilView ? '보통 버전 보기' : '✨ 반짝이 버전 보기'); f.onclick = e => { e.stopPropagation(); detail(c, !foilView); }; box.appendChild(f); }
+  } else {
+    const cost = CRAFTV[r], ok = (S.dust | 0) >= cost;
+    const m = el('button', ok ? 'primary' : 'ghost', '✨ 별가루 ' + cost.toLocaleString() + '로 만들기'); m.disabled = !ok;
+    if (!ok) box.appendChild(el('div', 'need', '별가루 ' + ((cost - (S.dust | 0)).toLocaleString()) + ' 더 필요 (도감에서 중복 카드를 갈면 모여)'));
+    m.onclick = e => { e.stopPropagation(); if ((S.dust | 0) < cost) return; S.dust -= cost; S.cards[c.id] = 1; save(); Snd.rarity(c.rarity); vib([30, 40, 60]); const b = $('mcard').getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top + b.height / 2, RAR[c.rarity].fx, 120, 520); FX.ring(b.left + b.width / 2, b.top + b.height / 2, '#fff', 0, 22); detail(c); toast('✨ ' + c.name + ' 완성!'); if ($('v-dex').classList.contains('on')) drawDex(); setTimeout(() => { checkMs(); checkSets(); }, 600); };
+    box.prepend(m);
+  }
+}
+$('grindAll').onclick = () => {
+  let n = 0, d = 0; CARDS.forEach(c => { const x = extra(c.id); if (x) { n += x; d += x * DUSTV[rank(c.rarity)]; } });
+  if (!n) { toast('갈 수 있는 중복 카드가 없어'); return; }
+  if (!confirm('중복 카드 ' + n + '장을 갈아서 별가루 ' + d.toLocaleString() + '개로 바꿀까?\n(각 카드 1장이랑 반짝이 카드는 남겨둬)')) return;
+  CARDS.forEach(c => { const x = extra(c.id); if (x) S.cards[c.id] -= x; }); S.dust = (S.dust | 0) + d; save();
+  Snd.rarity('rare'); const b = $('grindAll').getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top, ['#c8a8ff', '#ffffff', '#8ad8ff'], 80, 420); floatTxt(b.left + b.width / 2, b.top - 14, '+✨' + d.toLocaleString(), '#d8c8ff', 26); drawDex();
+};
+/* --- 별자리 세트 · 시리즈 완성 --- */
+const SET_R = 300, SER_R = 3000;
+const SIGN_KO = { ari: '양', tau: '황소', gem: '쌍둥이', cnc: '게', leo: '사자', vir: '처녀', lib: '천칭', sco: '전갈', sgr: '궁수', cap: '염소', aqr: '물병', psc: '물고기',
+  ori: '오리온', uma: '큰곰', umi: '작은곰', dra: '용', her: '헤라클레스', cas: '카시오페이아', cep: '케페우스', and: '안드로메다', per: '페르세우스', peg: '페가수스', cyg: '백조', lyr: '거문고',
+  cma: '큰개', cmi: '작은개', aur: '마차부', boo: '목동', crb: '북쪽왕관', hya: '바다뱀', crv: '까마귀', cet: '고래', del: '돌고래', sge: '화살', psa: '남쪽물고기', cru: '남십자' };
+const signName = (set, sg) => SIGN_KO[sg] || sg;
+function drawSignSets() {
+  const box = $('signSets'); box.replaceChildren(); if (dexSet === 'all' || !dexSet) { box.hidden = true; return; } box.hidden = false;
+  const P = PACKS.find(p => p.set === dexSet); if (!P || !P.signs) return;
+  P.signs.forEach(sg => { const l = CARDS.filter(c => c.set === dexSet && c.sign === sg), n = l.filter(c => S.cards[c.id]).length, done = n === l.length; const b = el('span', 'sg' + (done ? ' done' : ''), (done ? '★ ' : '') + signName(dexSet, sg) + ' ' + n + '/' + l.length); box.appendChild(b); });
+}
+function checkSets() {
+  let tot = 0; const msgs = [];
+  SERIES.forEach(P => {
+    (P.signs || []).forEach(sg => { const k = P.set + ':' + sg; if (S.sd[k]) return; const l = CARDS.filter(c => c.set === P.set && c.sign === sg); if (l.length && l.every(c => S.cards[c.id])) { S.sd[k] = 1; tot += SET_R; msgs.push(signName(P.set, sg) + '자리'); } });
+    if (!S.sd[P.set] && setCards(P.set).every(c => S.cards[c.id])) { S.sd[P.set] = 1; S.gold = 1; tot += SER_R; msgs.push(P.name + ' 전부'); }
+  });
+  if (!tot) return;
+  save(); document.body.classList.toggle('goldback', !!S.gold);
+  Snd.rarity('legend'); bigBanner(msgs.length > 1 ? '세트 ' + msgs.length + '개 완성!' : msgs[0] + ' 완성!', '#ffd36a'); gain(tot, innerWidth / 2, innerHeight * .42);
+  toast('★ ' + msgs.join(', ') + ' 세트 완성! ⭐ +' + tot.toLocaleString() + (msgs.some(m => m.endsWith('전부')) ? ' · 🏅 황금 카드 뒷면 해금!' : ''));
+}
+document.body.classList.toggle('goldback', !!S.gold);
+/* --- 일일 미션 --- */
+const MIS = [['p', 3, '팩 3개 까기', 150], ['r', 1, '별똥별 러시 1판', 100], ['e', 1, '탐사 보내기 1번', 80]], MIS_ALL = 200;
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function misNow() { if (!S.mis || S.mis.d !== today()) S.mis = { d: today(), p: 0, r: 0, e: 0, got: [] }; return S.mis; }
+function misAdd(k, n) { if (PREVIEW) return; const m = misNow(); m[k] = (m[k] | 0) + n; save(); drawMis(); }
+let misOpen = false;
+function drawMis() {
+  const box = $('mis'); if (!box) return; const m = misNow(); box.replaceChildren();
+  const done = MIS.filter(x => (m[x[0]] | 0) >= x[1]).length, ready = MIS.filter(x => (m[x[0]] | 0) >= x[1] && m.got.indexOf(x[0]) < 0).length + (done === MIS.length && m.got.indexOf('all') < 0 ? 1 : 0);
+  const hd = el('button', 'mh', '📋 오늘의 미션 ' + done + '/' + MIS.length + (ready ? '  🎁 받을 보상 ' + ready : '') + (misOpen ? ' ▴' : ' ▾'));
+  hd.onclick = () => { misOpen = !misOpen; Snd.click(); drawMis(); }; box.appendChild(hd); box.classList.toggle('ready', !!ready);
+  if (!misOpen) return;
+  const row = (label, cur, need, rw, key) => {
+    const r = el('div', 'mr'), got = m.got.indexOf(key) >= 0, ok = cur >= need;
+    r.append(el('span', 't', label), el('span', 'pr', Math.min(cur, need) + '/' + need));
+    const b = el('button', ok && !got ? 'primary sm' : 'ghost sm', got ? '받음 ✓' : '⭐ ' + rw); b.disabled = got || !ok;
+    b.onclick = () => { if (got || !ok) return; m.got.push(key); const bb = b.getBoundingClientRect(); gain(rw, bb.left + bb.width / 2, bb.top); Snd.rarity('rare'); drawMis(); };
+    r.appendChild(b); box.appendChild(r);
+  };
+  MIS.forEach(x => row(x[2], m[x[0]] | 0, x[1], x[3], x[0]));
+  row('🌟 전부 완료 보너스', done, MIS.length, MIS_ALL, 'all');
+}
+drawMis();
+/* --- 10연차 --- */
+async function ten() {
+  if (busy) return;
+  if (PREVIEW) { toast('미리보기에서는 10연차를 못 해'); return; }
+  if (S.coins < TEN_COST) { toast('별코인이 ' + (TEN_COST - S.coins).toLocaleString() + ' 부족해!'); return; }
+  busy = true; Snd.init(); S.coins -= TEN_COST;
+  let all = [], isNew = [], foil = [], dup = 0, byPity = false;
+  for (let i = 0; i < 10; i++) { const r = Gacha.openPack(PACK, CARDS, S.pity[pk()] || 0); S.pity[pk()] = r.pity; if (r.byPity) byPity = true; all = all.concat(r.cards); }
+  if (!all.some(c => rank(c.rarity) >= rank('epic'))) { const l = CARDS.filter(c => c.set === PACK.set && c.rarity === 'epic'); all[all.length - 1] = l[Math.random() * l.length | 0]; }
+  all.sort((a, b) => rank(a.rarity) - rank(b.rarity));
+  all.forEach(c => { const n = !S.cards[c.id]; if (!n) dup += DUP[rank(c.rarity)]; S.cards[c.id] = (S.cards[c.id] || 0) + 1; isNew.push(n); const f = Math.random() < FOIL_P; if (f) S.foil[c.id] = (S.foil[c.id] || 0) + 1; foil.push(f); });
+  S.coins += dup; S.opened += 10; misAdd('p', 10); save(); hud();
+  pull = { cards: all, isNew, foil, i: 0, byPity, dup, ten: true };
+  resetStage(); stage.hidden = false; revealBox.hidden = false; $('skip').hidden = true; $('count').textContent = '🔟 ' + PACK.name + ' 10연차'; $('revHint').textContent = ' ';
+  const my = gen, best = all[all.length - 1];
+  flash(); Snd.tick(1); vib([30, 40, 30]);
+  for (let k = 0; k < 6; k++) setTimeout(() => FX.burst(innerWidth / 2 + (Math.random() - .5) * 300, innerHeight * .4 + (Math.random() - .5) * 200, ['#ffffff', '#ffd36a', '#c9a8ff'], 30, 380), k * 90);
+  await wait(700); if (my !== gen) return;
+  if (big(best.rarity)) {
+    const card = makeCard(best, true); if (foil[foil.length - 1]) card.classList.add('foil'); slot.appendChild(card);
+    await cinematic(best, card, my); if (my !== gen) return; await wait(1300); if (my !== gen) return;
+  }
+  summary();
+}
+$('ten').onclick = () => { Snd.init(); Snd.click(); ten(); };
+function tenBtn() { const b = $('ten'); b.textContent = '🔟 10연차 · ⭐ ' + TEN_COST.toLocaleString() + ' · 에픽 1장 확정'; b.classList.toggle('off', S.coins < TEN_COST); }
+setInterval(tenBtn, 1000); tenBtn();
+/* ================= 로그인 클라우드 저장 · 도감 랭킹 ================= */
+const DEV = KEY === 'oa-stella-dev', SAVE_F = DEV ? 'dd' : 'd';
+const FB_CFG = { apiKey: 'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM', authDomain: 'oryang-survivor.firebaseapp.com', projectId: 'oryang-survivor' };
+const CL = { ready: false, user: null, nick: '', db: null, t: 0, busy: false, ok: true };
+const loadJS = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+function clBtn() {
+  const b = $('cloudB'); if (!b) return;
+  b.textContent = !CL.ready ? '☁️' : CL.user ? (CL.ok ? '☁️✓' : '☁️!') : '☁️ 로그인';
+  b.title = !CL.ready ? '연결 중…' : CL.user ? (CL.ok ? '클라우드에 자동 저장 중 (' + CL.nick + ')' : '저장 실패 — 잠시 후 다시 시도') : '구글로 로그인하면 폰·PC에서 기록을 이어서 할 수 있어';
+  b.classList.toggle('on', !!CL.user);
+}
+async function clInit() {
+  try {
+    const b = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    if (!window.firebase || !firebase.apps) await loadJS(b + 'firebase-app-compat.js');
+    if (!firebase.auth) await loadJS(b + 'firebase-auth-compat.js');
+    if (!firebase.firestore) await loadJS(b + 'firebase-firestore-compat.js');
+    if (!firebase.apps.length) firebase.initializeApp(FB_CFG);
+    CL.db = firebase.firestore(); CL.ready = true; clBtn();
+    firebase.auth().onAuthStateChanged(async u => {
+      CL.user = u || null; CL.nick = '';
+      if (u) { try { const d = await CL.db.collection('users').doc(u.uid).get(); CL.nick = ((d.exists && d.data().nick) || u.displayName || '플레이어').slice(0, 12); } catch (e) { CL.nick = (u.displayName || '플레이어').slice(0, 12); } await clPull(); }
+      clBtn();
+    });
+  } catch (e) { CL.ready = false; clBtn(); }
+}
+async function clPull() {
+  try {
+    const d = await CL.db.collection('stsave').doc(CL.user.uid).get(), raw = d.exists && d.data()[SAVE_F];
+    if (!raw) { clPush(true); return; }
+    const C = JSON.parse(raw); if (!C || C.v !== 1) return;
+    const lc = owned(), cc = Object.keys(C.cards || {}).length;
+    if (JSON.stringify(C.cards) === JSON.stringify(S.cards) && C.coins === S.coins) return;
+    let take = false;
+    if (!S.opened && !lc) take = true;
+    else if (cc || C.opened) take = confirm('☁️ 클라우드에 저장된 기록이 있어.\n\n· 이 기기: 팩 ' + S.opened + '개 · 도감 ' + lc + '장 · ⭐' + S.coins.toLocaleString() + '\n· 클라우드: 팩 ' + (C.opened | 0) + '개 · 도감 ' + cc + '장 · ⭐' + ((C.coins | 0).toLocaleString()) + '\n\n[확인] 클라우드 기록 불러오기\n[취소] 이 기기 기록으로 클라우드 덮어쓰기');
+    if (take) { S = Object.assign(S, C); save(); toast('☁️ 클라우드 기록을 불러왔어'); setTimeout(() => location.reload(), 900); }
+    else clPush(true);
+  } catch (e) { CL.ok = false; clBtn(); }
+}
+async function clPush(now) {
+  if (!CL.user || !CL.db) return;
+  clearTimeout(CL.t);
+  const go = async () => {
+    try {
+      await CL.db.collection('stsave').doc(CL.user.uid).set({ [SAVE_F]: JSON.stringify(S), at: Date.now(), o: S.opened | 0 }, { merge: true });
+      if (!DEV) await CL.db.collection('strank').doc(CL.user.uid).set({ n: CL.nick || '플레이어', d: owned(), f: Object.keys(S.foil || {}).length, p: S.opened | 0, at: Date.now() });
+      CL.ok = true;
+    } catch (e) { CL.ok = false; }
+    clBtn();
+  };
+  if (now) go(); else CL.t = setTimeout(go, 4000);
+}
+{ const _save = save; save = function () { _save(); clPush(false); }; }
+$('cloudB').onclick = () => {
+  Snd.init(); Snd.click();
+  if (!CL.ready) { toast('클라우드 연결 중이야. 잠깐만!'); return; }
+  if (CL.user) { toast('☁️ ' + CL.nick + ' 계정에 자동 저장 중' + (DEV ? ' (테스트 페이지는 따로 저장)' : '')); clPush(true); return; }
+  const pv = new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account' });
+  firebase.auth().signInWithPopup(pv).catch(e => { const c = (e && e.code) || ''; if (c === 'auth/popup-blocked') return firebase.auth().signInWithRedirect(pv); if (c !== 'auth/popup-closed-by-user' && c !== 'auth/cancelled-popup-request') toast('로그인 실패: ' + c); });
+};
+$('rankB').onclick = async () => {
+  Snd.init(); Snd.click();
+  const m = $('rankM'), L = $('rankL'); m.hidden = false; L.replaceChildren(el('div', 'rk-n', '불러오는 중…'));
+  if (!CL.ready) { L.replaceChildren(el('div', 'rk-n', '클라우드 연결이 안 됐어. 잠시 후 다시 해줘')); return; }
+  try {
+    const qs = await CL.db.collection('strank').orderBy('d', 'desc').limit(30).get(), rows = [];
+    qs.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
+    L.replaceChildren();
+    if (!rows.length) L.appendChild(el('div', 'rk-n', '아직 기록이 없어. 로그인하면 내 도감이 올라가!'));
+    rows.forEach((r, i) => { const row = el('div', 'rk' + (CL.user && r.id === CL.user.uid ? ' me' : '')); row.append(el('b', null, (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.')), el('span', 'nm', r.n || '?'), el('span', 'v', '도감 ' + (r.d | 0) + '/' + CARDS.length + (r.f ? ' · ✨' + r.f : ''))); L.appendChild(row); });
+    if (DEV) L.appendChild(el('div', 'rk-n', '🧪 테스트 페이지 기록은 랭킹에 안 올라가'));
+    else if (!CL.user) L.appendChild(el('div', 'rk-n', '☁️ 로그인하면 내 기록도 올라가'));
+  } catch (e) { L.replaceChildren(el('div', 'rk-n', '랭킹을 못 불러왔어 (' + ((e && e.code) || e) + ')')); }
+};
+$('rankM').onclick = e => { if (e.target.id === 'rankM' || e.target.classList.contains('x')) $('rankM').hidden = true; };
+clBtn(); setTimeout(clInit, 800);
 hud();
-if (!PREVIEW) setTimeout(checkMs, 1500);
+if (!PREVIEW) setTimeout(() => { checkMs(); checkSets(); }, 1500);
 })();
