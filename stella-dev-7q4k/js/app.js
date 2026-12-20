@@ -235,7 +235,8 @@ const stage = $('open'), tearBox = $('tear'), revealBox = $('reveal'), sumBox = 
 let gen = 0; // 화면을 닫거나 새로 시작하면 진행 중이던 연출을 버림
 function resetStage() {
   gen++; FX.clear(); cine.hidden = true; slot.replaceChildren(); slot.className = ''; spread.replaceChildren(); tray.replaceChildren(); spread.classList.remove('dim'); $('flipAll').hidden = true; stage.classList.remove('cine', 'shake', 'frozen', 'glitch');
-  tearBox.hidden = revealBox.hidden = sumBox.hidden = true; tpack.classList.remove('torn'); cut.style.width = '0';
+  tearBox.hidden = revealBox.hidden = sumBox.hidden = true; tpack.classList.remove('torn', 'stack10'); tpack.style.opacity = ''; cut.style.width = '0';
+  document.querySelectorAll('.flyp').forEach(x => x.remove()); { const h = tearBox.querySelector('.hint'); if (h) h.innerHTML = '✂️ 점선을 <b>옆으로 밀어서</b> 찢기'; }
 }
 function start() {
   if (!PREVIEW && !canBuy()) { toast('별코인이 부족해! 러시나 탐사로 모아 와 ⭐ (무료팩까지 ' + fmtT(FREE_MS - (Date.now() - S.ft)) + ')'); busy = false; return; }
@@ -276,16 +277,19 @@ function showCard() {
   spread.replaceChildren(); slot.replaceChildren(); slot.className = ''; tray.replaceChildren(); spread.classList.remove('dim'); state = 'busy';
   pull.done = pull.cards.map(() => false); pull.els = [];
   order = pull.cards.map((c, i) => i).sort((a, b) => rank(pull.cards[a].rarity) - rank(pull.cards[b].rarity)); idx = 0;
-  pull.cards.forEach((c, i) => { const card = makeCard(c, true); if (pull.foil && pull.foil[i]) card.classList.add('foil'); pull.els[i] = card; card.addEventListener('click', e => { e.stopPropagation(); if (card._dragged) return; tapTop(i); }); });
+  const T = !!pull.ten;
+  pull.cards.forEach((c, i) => { const card = makeCard(c, true, T ? 300 : undefined); if (pull.foil && pull.foil[i]) card.classList.add('foil'); pull.els[i] = card; card.addEventListener('click', e => { e.stopPropagation(); if (card._dragged) return; tapTop(i); }); });
   for (let k = order.length - 1; k >= 0; k--) {
-    const card = pull.els[order[k]], f = k - 2, rest = 'translateY(' + (-k * 4) + 'px) rotate(' + ((k % 2 ? 1 : -1) * k * 1.6) + 'deg)';
-    card.style.zIndex = 10 - k; card.style.transform = rest; spread.appendChild(card);
-    card.animate([{ transform: 'translateY(30vh) scale(.4)', opacity: 0 }, { transform: 'translate(' + (f * 26) + '%,' + (-8 - Math.abs(f) * 2) + '%) rotate(' + (f * 14) + 'deg) scale(.8)', opacity: 1, offset: .45 }, { transform: rest, opacity: 1 }], { duration: 950, delay: (order.length - 1 - k) * 60, easing: 'cubic-bezier(.3,1.15,.4,1)', fill: 'backwards' });
-    setTimeout(() => { Snd.tick(.3 + k * .12); vib(6); }, (order.length - 1 - k) * 60 + 300);
+    const kk = T ? Math.min(k, 9) : k, card = pull.els[order[k]], f = (T ? Math.min(k, 6) - 3 : k - 2), rest = 'translateY(' + (-kk * (T ? 2.5 : 4)) + 'px) rotate(' + ((k % 2 ? 1 : -1) * kk * (T ? .9 : 1.6)) + 'deg)';
+    card.style.zIndex = 60 - k; card.style.transform = rest; spread.appendChild(card);
+    if (T && k >= 12) continue;
+    const dl = T ? (11 - k) * 55 : (order.length - 1 - k) * 60;
+    card.animate([{ transform: 'translateY(30vh) scale(.4)', opacity: 0 }, { transform: 'translate(' + (f * 26) + '%,' + (-8 - Math.abs(f) * 2) + '%) rotate(' + (f * 14) + 'deg) scale(.8)', opacity: 1, offset: .45 }, { transform: rest, opacity: 1 }], { duration: 950, delay: dl, easing: 'cubic-bezier(.3,1.15,.4,1)', fill: 'backwards' });
+    setTimeout(() => { Snd.tick(.3 + Math.min(k, 6) * .12); vib(6); }, dl + 300);
   }
   setCount(); $('revHint').textContent = ' ';
-  $('flipAll').hidden = false;
-  const my = gen; setTimeout(() => { if (my === gen) prime(); }, 1150);
+  $('flipAll').hidden = false; $('flipAll').textContent = T ? '⚡⚡ 초고속 넘기기' : '⚡ 빠르게 넘기기';
+  const my = gen; setTimeout(() => { if (my === gen) prime(); }, T ? 1650 : 1150);
   (function leak() {
     if (my !== gen || !pull) return;
     pull.els.forEach((card, i) => { if (!pull.done[i] && card.classList.contains('omen') && card.isConnected && Math.random() < .6) { const [x, y] = center(card); FX.burst(x + (Math.random() - .5) * 80, y + (Math.random() - .5) * 120, RAR[pull.cards[i].rarity].fx, 3, 140); } });
@@ -308,14 +312,16 @@ function tapTop(i) {
 async function flipTop() {
   const i = order[idx], c = pull.cards[i], card = pull.els[i], my = gen;
   state = 'busy'; pull.done[i] = true; card.classList.remove('omen');
-  if (big(c.rarity)) {
+  const quick = auto && pull.ten && c.rarity === 'legend';
+  if (big(c.rarity) && !quick) {
     const r0 = spread.getBoundingClientRect(), rr = revealBox.getBoundingClientRect();
     slot.style.inset = (r0.top - rr.top) + 'px auto auto ' + (r0.left - rr.left) + 'px'; slot.style.width = r0.width + 'px'; slot.style.height = r0.height + 'px';
     slot.appendChild(card); spread.classList.add('dim');
     await cinematic(c, card, my); if (my !== gen) return;
   } else {
-    card.classList.remove('down'); Snd.flip(); await wait(230); if (my !== gen) return;
+    card.classList.remove('down'); Snd.flip(); await wait(auto && pull.ten ? 45 : 230); if (my !== gen) return;
     Snd.rarity(c.rarity); const [x, y] = center(card);
+    if (quick) { flash(); vib([30, 20, 50]); FX.burst(x, y, RAR[c.rarity].fx, 160, 620); FX.ring(x, y, '#ffffff', 0, 24); floatTxt(x, y - card.offsetHeight * .5, '★ ' + RAR[c.rarity].n + '!', '#ffd36a', 30); }
     FX.burst(x, y, RAR[c.rarity].fx, 10 + rank(c.rarity) * 34, 260 + rank(c.rarity) * 130);
     FX.ring(x, y, RAR[c.rarity].fx[0]); if (rank(c.rarity) >= 2) { FX.ring(x, y, RAR[c.rarity].fx[1], 0, 18); vib(30); }
     card.classList.add('pop');
@@ -330,10 +336,10 @@ function sendDown() {
   Snd.tick(.7); setTimeout(() => { if (!slot.firstChild) slot.removeAttribute('style'); }, 400);
   card.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(40vh) scale(.15) rotate(8deg)', opacity: 0 }], { duration: 340, easing: 'ease-in', fill: 'forwards' });
   setTimeout(() => card.remove(), 350);
-  const m = makeCard(c, false, 120); m.classList.add('mini'); setTimeout(() => tray.appendChild(m), 300);
+  const m = makeCard(c, false, 120); m.classList.add('mini'); if (pull.foil && pull.foil[i]) m.classList.add('foil'); setTimeout(() => { tray.appendChild(m); while (tray.children.length > (pull && pull.ten ? 12 : 99)) tray.firstChild.remove(); }, auto && pull.ten ? 60 : 300);
   idx++;
   if (idx >= order.length) { $('flipAll').hidden = true; $('revHint').textContent = ' '; setTimeout(() => { if (my === gen) summary(); }, 650); }
-  else setTimeout(() => { if (my === gen) prime(); }, 180);
+  else setTimeout(() => { if (my === gen) prime(); }, auto && pull.ten ? 25 : 180);
 }
 revealBox.parentElement.addEventListener('click', e => {
   if (revealBox.hidden || e.target.closest('.topbar') || !pull || idx >= order.length || performance.now() - lastSpin < 300) return;
@@ -348,9 +354,9 @@ $('flipAll').onclick = async e => {
       while (state === 'busy') { await wait(50); if (my !== gen) return; }
       if (idx >= order.length) break;
       const b = big(pull.cards[order[idx]].rarity);
-      if (state === 'ready') { await flipTop(); if (my !== gen) return; await wait(b ? 1300 : 260); }
+      if (state === 'ready') { await flipTop(); if (my !== gen) return; await wait(b ? (pull.ten ? (pull.cards[order[idx]] && pull.cards[order[idx]].rarity === 'legend' ? 450 : 900) : 1300) : pull.ten ? 35 : 260); }
       if (my !== gen) return;
-      if (state === 'shown') { sendDown(); await wait(220); }
+      if (state === 'shown') { sendDown(); await wait(pull.ten ? 45 : 220); }
     }
   } finally { auto = false; }
 };
@@ -815,16 +821,22 @@ async function ten() {
   all.forEach(c => { const n = !S.cards[c.id]; if (!n) dup += DUP[rank(c.rarity)]; S.cards[c.id] = (S.cards[c.id] || 0) + 1; isNew.push(n); const f = Math.random() < FOIL_P; if (f) S.foil[c.id] = (S.foil[c.id] || 0) + 1; foil.push(f); });
   S.coins += dup; S.opened += 10; misAdd('p', 10); save(); hud();
   pull = { cards: all, isNew, foil, i: 0, byPity, dup, ten: true };
-  resetStage(); stage.hidden = false; revealBox.hidden = false; $('skip').hidden = true; $('count').textContent = '🔟 ' + PACK.name + ' 10연차'; $('revHint').textContent = ' ';
-  const my = gen, best = all[all.length - 1];
-  flash(); Snd.tick(1); vib([30, 40, 30]);
-  for (let k = 0; k < 6; k++) setTimeout(() => FX.burst(innerWidth / 2 + (Math.random() - .5) * 300, innerHeight * .4 + (Math.random() - .5) * 200, ['#ffffff', '#ffd36a', '#c9a8ff'], 30, 380), k * 90);
-  await wait(700); if (my !== gen) return;
-  if (big(best.rarity)) {
-    const card = makeCard(best, true); if (foil[foil.length - 1]) card.classList.add('foil'); slot.appendChild(card);
-    await cinematic(best, card, my); if (my !== gen) return; await wait(1300); if (my !== gen) return;
+  resetStage(); stage.hidden = false; tearBox.hidden = false; $('skip').hidden = false; $('count').textContent = '🔟 ' + PACK.name + ' 10연차';
+  tearBox.querySelector('.hint').innerHTML = '✂️ 10팩 한꺼번에 <b>옆으로 밀어서</b> 찢기';
+  const my = gen; tpack.style.opacity = '0'; await wait(60);
+  const cv = document.createElement('canvas'); Art.pack(cv, PACK); const url = cv.toDataURL('image/webp', .8), r = tpack.getBoundingClientRect();
+  for (let i = 0; i < 10; i++) {
+    const im = new Image(); im.src = url; im.className = 'flyp'; const side = i % 2 ? 1 : -1;
+    im.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+    document.body.appendChild(im);
+    const sx = side * (innerWidth * (.55 + Math.random() * .3)), sy = (Math.random() - .5) * innerHeight * .9, rot = side * (30 + Math.random() * 60);
+    im.animate([{ transform: 'translate(' + sx + 'px,' + sy + 'px) rotate(' + rot + 'deg) scale(.7)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translate(' + (side * 6) + 'px,' + (-i * 2) + 'px) rotate(' + (side * (10 - i)) + 'deg) scale(1)', opacity: 1 }], { duration: 560, delay: i * 95, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'both' })
+      .onfinish = () => { Snd.tick(.3 + i * .07); vib(8); FX.burst(r.left + r.width / 2 + side * r.width * .4, r.top + r.height / 2, ['#fff', '#ffe9a8', '#c9a8ff'], 10, 220); };
   }
-  summary();
+  await wait(10 * 95 + 600); if (my !== gen) return;
+  document.querySelectorAll('.flyp').forEach(x => x.remove());
+  tpack.style.opacity = ''; tpack.classList.add('stack10'); flash(); Snd.rarity('rare'); vib([20, 30, 40]);
+  FX.burst(r.left + r.width / 2, r.top + r.height / 2, ['#ffffff', '#ffd36a', '#c9a8ff'], 120, 520); FX.ring(r.left + r.width / 2, r.top + r.height / 2, '#ffd36a');
 }
 $('ten').onclick = () => { Snd.init(); Snd.click(); ten(); };
 function tenBtn() { const b = $('ten'); b.textContent = '🔟 10연차 · ⭐ ' + TEN_COST.toLocaleString() + ' · 에픽 1장 확정'; b.classList.toggle('off', S.coins < TEN_COST); }
