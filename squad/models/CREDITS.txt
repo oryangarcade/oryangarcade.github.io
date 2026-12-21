@@ -1,0 +1,2 @@
+Soldier.glb, Xbot.glb — Mixamo (Adobe) 캐릭터·애니메이션, three.js 예제 모델
+RobotExpressive.glb — Tomás Laulhé (Quaternius), CC0 1.0 / 수정: Don McCurdy

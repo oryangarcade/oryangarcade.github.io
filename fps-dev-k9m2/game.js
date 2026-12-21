@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=18';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=18';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=18';
-import { ViewModel, gunModel } from './chars.js?v=18';
-import { Char, loadAgentModel } from './models.js?v=18';
-import { I, WI } from './icons.js?v=18';
+import { NET, net } from './net.js?v=19';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=19';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=19';
+import { ViewModel, gunModel } from './chars.js?v=19';
+import { Char, loadAgentModel } from './models.js?v=19';
+import { I, WI } from './icons.js?v=19';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -57,7 +57,12 @@ function at(pos, fn, wet = 0.35) {
   OUT = bus; try { fn(); } finally { OUT = null; }
   setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 3000);
 }
-function gunSfx(kind, pos, vol) { at(pos, () => sfx(kind, vol), kind === 'sniper' || kind === 'shotgun' ? 0.5 : 0.35); }
+function gunSfx(kind, pos, vol) {
+  const far = pos && ME ? pos.distanceTo(ME.pos) : 0;
+  at(pos, () => { sfx(kind, vol); if (far > 28 && AC) { const t = AC.currentTime + far / 340; tone(t, 0.45, 75, 38, Math.min(0.35, 0.12 + far / 300), 'sine', 0.004); nz(t, 0.5, 500, 80, 0.08, 'lowpass'); } }, kind === 'sniper' || kind === 'shotgun' ? 0.5 : 0.35);
+}
+// 밟은 바닥 재질
+function surfOf(e) { if (e.pos.y > 0.05) for (const b of BOX) if (Math.abs(b.y1 - e.pos.y) < 0.08 && e.pos.x > b.x0 - 0.3 && e.pos.x < b.x1 + 0.3 && e.pos.z > b.z0 - 0.3 && e.pos.z < b.z1 + 0.3) return b.c === 'cont' || b.c === 'vent' || b.c === 'trim' || b.c === 'tank' || b.c === 'skill' ? 'stepm' : b.c === 'crate' || b.c === 'wood' ? 'stepw' : 'step'; return MAP_ID === 'roof' ? 'steps' : 'step'; }
 function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); if (master) master.gain.value = S.snd ? S.vol : 0; return AC; }
 function noise() { if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.8, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; }
 function nz(t, len, f0, f1, vol, type = 'lowpass', q = 0.7) { const s = AC.createBufferSource(); s.buffer = noise(); const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + len); const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f); f.connect(g); g.connect(OUT || master); s.start(t); s.stop(t + len + 0.02); }
@@ -95,11 +100,14 @@ function sfx(kind, vol = 1, lv = 1) {
     case 'hurt': nz(t, 0.12, 900, 200, 0.3 * vol); tone(t, 0.1, 200, 90, 0.2 * vol, 'sawtooth'); break;
     case 'ring': tone(t, 2.2, 3800, 3600, 0.09 * vol, 'sine', 0.01); tone(t, 2.0, 4300, 4100, 0.05 * vol, 'sine', 0.01); break;
     case 'flashhit': bell(t, 1760, 0.5, 0.15 * vol); bell(t + 0.08, 2349, 0.5, 0.1 * vol); break;
-    case 'rel1': nz(t, 0.05, 3000, 1500, 0.15 * vol, 'bandpass', 2); break;
-    case 'rel2': nz(t, 0.06, 2000, 900, 0.2 * vol, 'bandpass', 2); tone(t, 0.04, 400, 200, 0.08 * vol, 'square'); break;
+    case 'rel1': nz(t, 0.06, 3200, 1400, 0.16 * vol, 'bandpass', 2.5); tone(t + 0.005, 0.03, 1900, 1200, 0.05 * vol, 'square', 0.001); nz(t + 0.03, 0.12, 1800, 600, 0.08 * vol, 'bandpass', 1.5); break;
+    case 'rel2': nz(t, 0.05, 2400, 900, 0.24 * vol, 'bandpass', 2.5); tone(t, 0.04, 520, 220, 0.12 * vol, 'square', 0.001); tone(t + 0.08, 0.03, 2400, 1800, 0.06 * vol, 'square', 0.001); nz(t + 0.08, 0.04, 4000, 2000, 0.1 * vol, 'bandpass', 3); break;
     case 'shellin': nz(t, 0.05, 2500, 1200, 0.18 * vol, 'bandpass', 3); tone(t + 0.02, 0.03, 700, 500, 0.06 * vol, 'square'); break;
     case 'equip': nz(t, 0.08, 2500, 1200, 0.12 * vol, 'bandpass', 2); break;
-    case 'step': nz(t, 0.06, 500, 150, 0.22 * vol); break;
+    case 'step': nz(t, 0.05, 1800, 300, 0.16 * vol, 'bandpass', 1.2); nz(t, 0.07, 400, 120, 0.2 * vol); tone(t, 0.04, 120, 70, 0.08 * vol, 'sine', 0.001); break;
+    case 'stepm': nz(t, 0.05, 2500, 800, 0.14 * vol, 'bandpass', 2); tone(t, 0.18, 820 + Math.random() * 120, 780, 0.05 * vol, 'triangle', 0.001); tone(t, 0.12, 1340, 1300, 0.025 * vol, 'sine', 0.001); break;
+    case 'stepw': nz(t, 0.08, 700, 200, 0.22 * vol, 'bandpass', 1.5); tone(t, 0.07, 180, 110, 0.12 * vol, 'sine', 0.001); break;
+    case 'steps': nz(t, 0.07, 600, 200, 0.18 * vol); break;
     case 'jump': nz(t, 0.08, 700, 200, 0.15 * vol); break;
     case 'dash': nz(t, 0.35, 1200, 5000, 0.3 * vol, 'bandpass', 1); break;
     case 'flash': tone(t, 0.6, 3000, 4000, 0.15 * vol); nz(t, 0.3, 8000, 2000, 0.4 * vol, 'highpass'); break;
@@ -179,12 +187,12 @@ const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, blending: THREE.
 function sparks(p, n, n2) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(pGeo, sparkMat); m.scale.set(0.012, 0.012, rnd(0.06, 0.14)); m.position.copy(p); const v = n2.clone().multiplyScalar(rnd(2, 6)).add(V3(rnd(-3, 3), rnd(0, 4), rnd(-3, 3))); m.lookAt(p.clone().add(v)); scene.add(m); FX.push({ o: m, t: rnd(0.15, 0.35), T: 0.35, k: 'p', g: 9, v, noFade: 1, look: 1 }); } }
 // 맞은 재질별 탄착 효과
 function impact(end, n, box) {
-  const c = box ? box.c : 'floor'; const metal = c === 'cont' || c === 'vent' || c === 'trim' || c === 'tank', wood = c === 'crate' || c === 'wood';
+  const c = box ? box.c : 'floor'; const metal = c === 'cont' || c === 'vent' || c === 'trim' || c === 'tank' || c === 'fence', wood = c === 'crate' || c === 'wood';
   const p = end.clone().addScaledVector(n, 0.03);
   if (metal) { sparks(p, 6, n); glow(p, 0xffc070, 0.35, 0.06); puff(p, 0x8a8a8a, 0.35, 0.4, 0.3, 0.35); if (ME && ME.pos.distanceTo(end) < 20) at(end, () => { const t = AC.currentTime; tone(t, 0.08, 2400 + Math.random() * 800, 1600, 0.05, 'triangle', 0.001); }, 0.2); }
   else if (wood) { parts(p, 0x8a5a2c, 5, 2.5, 0.03, 0.45); puff(p, 0xb08a60, 0.45, 0.5, 0.4, 0.45); }
   else { parts(p, 0xb8b0a0, 4, 2.2, 0.03, 0.4); puff(p, 0xc8c0b0, 0.6, 0.7, 0.5, 0.55); glow(p, 0xffd890, 0.2, 0.05); }
-  if (Q !== 'low') decal(end, n);
+  if (Q !== 'low' && c !== 'fence') decal(end, n);
 }
 const decals = [];
 function decal(p, n) { const m = new THREE.Mesh(decalGeo, decalMat); m.position.copy(p).addScaledVector(n, 0.01); m.lookAt(p.clone().add(n)); m.rotateZ(Math.random() * 6.3); m.scale.setScalar(rnd(0.7, 1.1)); scene.add(m); decals.push(m); if (decals.length > 60) scene.remove(decals.shift()); }
@@ -467,7 +475,7 @@ function useSkill(e, k, tgt) {
     case 'stairs': Object.assign(ev, xyz(P(12, true)), { ax: Math.abs(fwd.x) > Math.abs(fwd.z) ? (fwd.x > 0 ? 1 : 3) : (fwd.z > 0 ? 2 : 0) }); go(); break;
     case 'revive': Object.assign(ev, xyz(e.pos)); go(); break;
     case 'radar': Object.assign(ev, xyz(e.pos)); go(); break;
-    case 'fence': { const p = P(15, true); Object.assign(ev, xyz(p), { dx: +fwd.z.toFixed(2), dz: +(-fwd.x).toFixed(2) }); go(); break; }
+    case 'fence': { const p = P(15, true); const ax = Math.abs(fwd.x) > Math.abs(fwd.z); Object.assign(ev, xyz(p), { dx: ax ? 0 : 1, dz: ax ? 1 : 0 }); go(); break; }
     case 'storm': Object.assign(ev, xyz(P(40, true))); go(); break;
     case 'wall': { const p = P(10, true); Object.assign(ev, xyz(p), { ax: Math.abs(fwd.x) > Math.abs(fwd.z) ? 1 : 0 }); go(); break; }
     case 'spring': Object.assign(ev, xyz(e.pos)); go(); break;
@@ -610,9 +618,11 @@ function skillFX(ev) {
     case 'fence': {
       const d = V3(ev.dx, 0, ev.dz); const a = P.clone().addScaledVector(d, -4), b = P.clone().addScaledVector(d, 4);
       const g = new THREE.Group(); const post = new THREE.MeshStandardMaterial({ color: 0x2a2f36, emissive: 0xc6ff3d, emissiveIntensity: 0.6 });
-      for (const q of [a, b]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.6, 8), post); m.position.copy(q).setY(q.y + 0.8); g.add(m); }
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.4), new THREE.MeshBasicMaterial({ color: 0xc6ff3d, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); pl.position.copy(P).setY(P.y + 0.75); pl.rotation.y = Math.atan2(d.x, d.z) - Math.PI / 2; g.add(pl);
-      scene.add(g); ZONES.push({ k: 'fence', a, b, team, f: ev.f, m: g, pl, t: 10, hit: {} }); sfx('zap', vol); break;
+      for (const q of [a, b]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.5, 8), post); m.position.copy(q).setY(q.y + 1.25); g.add(m); }
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.3), new THREE.MeshBasicMaterial({ color: 0xc6ff3d, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); pl.position.copy(P).setY(P.y + 1.2); pl.rotation.y = Math.atan2(d.x, d.z) - Math.PI / 2; g.add(pl);
+      // 총알만 막는 벽 (사람은 지나감)
+      const bb = addDynBox({ x0: Math.min(a.x, b.x) - 0.12, x1: Math.max(a.x, b.x) + 0.12, z0: Math.min(a.z, b.z) - 0.12, z1: Math.max(a.z, b.z) + 0.12, y0: P.y, y1: P.y + 2.4, c: 'fence', nocol: true });
+      scene.add(g); ZONES.push({ k: 'fence', a, b, team, f: ev.f, m: g, pl, t: 10, hit: {}, bb }); sfx('zap', vol); break;
     }
     case 'storm': {
       const m = new THREE.Mesh(new THREE.RingGeometry(3.6, 4, 48), new THREE.MeshBasicMaterial({ color: 0xc6ff3d, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(P).setY(P.y + 0.06); scene.add(m);
@@ -740,10 +750,10 @@ function stepZones(dt) {
         }
       }
     }
-    if (done) { if (z.m) scene.remove(z.m); ZONES.splice(i, 1); }
+    if (done) { if (z.m) scene.remove(z.m); if (z.bb) removeDynBox(z.bb); ZONES.splice(i, 1); }
   }
 }
-function clearZones() { for (const z of ZONES) { if (z.m) scene.remove(z.m); if (z.b) removeDynBox(z.b); if (z.gl) z.gl.t = 0.01; } ZONES.length = 0; SMOKES.length = 0; endGuide(); for (const m of PINGS) scene.remove(m.s); PINGS.length = 0; }
+function clearZones() { for (const z of ZONES) { if (z.m) scene.remove(z.m); if (z.b) removeDynBox(z.b); if (z.bb) removeDynBox(z.bb); if (z.gl) z.gl.t = 0.01; } ZONES.length = 0; SMOKES.length = 0; endGuide(); for (const m of PINGS) scene.remove(m.s); PINGS.length = 0; }
 
 /* ── 핑 ── */
 const PINGS = [];
@@ -939,7 +949,7 @@ function stepMe(dt) {
   const wasAir = !e.onG; const vy = e.vel.y;
   physics(e, dt);
   if (wasAir && e.onG && vy < -4) { VM.land = clamp(-vy / 12, 0, 1); sfx('step', 0.6); }
-  if (e.onG && Math.hypot(e.vel.x, e.vel.z) > 4 && !e.walk && !e.crouch) { e.stepT -= dt; if (e.stepT <= 0) { e.stepT = 0.34; sfx('step', 0.25); } }
+  if (e.onG && Math.hypot(e.vel.x, e.vel.z) > 4 && !e.walk && !e.crouch) { e.stepT -= dt; if (e.stepT <= 0) { e.stepT = 0.34; sfx(surfOf(e), 0.3); } }
   let trig = fireHeld && !guide;
   const onEnemy = aimOnEnemy(e);
   if (S.auto && TOUCH && !trig && !w.melee && !guide) trig = onEnemy;
@@ -1544,6 +1554,7 @@ let wl = null; async function wakeLock(on) { try { if (on && navigator.wakeLock 
 function step(dt) {
   if (!G) return;
   const t = clock(); const pre = (G.start - t) / 1000; const cd = $('cd');
+  let left = 1;
   if (isBomb()) {
     if (pre > 0) { const n = Math.ceil(pre); cd.textContent = n <= 3 ? n : ''; if (n <= 3 && n !== step._n) { sfx('tick'); step._n = n; } if (n > 3) $('center').textContent = '폭탄전 · 4라운드 먼저 이기면 승리'; }
     else if (cd.textContent && cd.textContent !== 'GO!') cd.textContent = '';
@@ -1551,7 +1562,7 @@ function step(dt) {
   } else {
     if (pre > 0) { const n = Math.ceil(pre); cd.textContent = n <= 3 ? n : ''; if (n <= 3 && n !== step._n) { sfx('tick'); step._n = n; } if (n > 3) $('center').textContent = '곧 시작해! 스킬 Q·E·X · 핑 Z · 무기 B'; G.live = false; }
     else if (!G.over && !G.live) { G.live = true; G.started = true; cd.textContent = 'GO!'; $('center').textContent = ''; sfx('go'); setTimeout(() => { if (cd.textContent === 'GO!') cd.textContent = ''; }, 800); }
-    const left = Math.max(0, MATCH_T - Math.max(0, -pre)); $('tm').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    left = Math.max(0, MATCH_T - Math.max(0, -pre)); $('tm').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     $('tm').classList.toggle('low', left < 30);
   }
   G.hcT -= dt; if (G.hcT <= 0) { G.hcT = 0.5; hostCheck(); }
@@ -1559,7 +1570,7 @@ function step(dt) {
     if (!e) continue;
     if (e.ctrl === 'me') stepMe(dt); else if (e.ctrl === 'bot') stepBot(e, dt); else stepRemote(e, dt);
     stepEnt(e, dt);
-    if (e !== ME && e.alive && e.onG && e.spd > 4.2 && !e.crouch) { e.stepT -= dt; if (e.stepT <= 0) { e.stepT = 0.36; const v = distVol(e.pos, 26) * 0.75; at(e.pos, () => sfx('step', v), 0.08); } }
+    if (e !== ME && e.alive && e.onG && e.spd > 4.2 && !e.crouch) { e.stepT -= dt; if (e.stepT <= 0) { e.stepT = 0.36; const v = distVol(e.pos, 32) * 0.95; const sk = surfOf(e); at(e.pos, () => sfx(sk, v), 0.08); } }
   }
   stepZones(dt); stepGuide(dt); stepPings(dt); stepTethers(dt);
   const amHost = !G.net || G.host === ME.slot;

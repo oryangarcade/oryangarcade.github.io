@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-import { AG, OUTC, HP } from './config.js?v=18';
-import { gunModel } from './chars.js?v=18';
+import { AG, OUTC, HP } from './config.js?v=19';
+import { gunModel } from './chars.js?v=19';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -73,7 +73,7 @@ function ik2(up, lo, end, target, pole) {
 
 const HANDS = { // 총 기준 손 위치 (오른손 손잡이, 왼손 앞손잡이)
   pistol: [[0.0, -0.06, 0.03], [-0.03, -0.07, 0.02]], smg: [[0, -0.07, 0.04], [0, -0.06, -0.22]], rifle: [[0, -0.08, 0.04], [0, -0.06, -0.3]],
-  shotgun: [[0, -0.08, 0.04], [0, -0.06, -0.38]], sniper: [[0, -0.08, 0.05], [0, -0.06, -0.33]], blade: [[0, -0.02, 0.02], [-0.25, -0.15, 0.05]], knife: [[0, -0.02, 0.02], [-0.3, -0.25, 0.1]],
+  shotgun: [[0, -0.08, 0.04], [0, -0.06, -0.38]], sniper: [[0, -0.08, 0.05], [0, -0.06, -0.33]], blade: [[0, -0.02, 0.02], [-0.25, -0.15, 0.05]], revolver: [[0.0, -0.05, 0.04], [-0.03, -0.065, 0.03]], lmg: [[0, -0.09, 0.05], [0, -0.07, -0.34]], dmr: [[0, -0.08, 0.05], [0, -0.06, -0.3]], knife: [[0, -0.02, 0.02], [-0.3, -0.25, 0.1]],
 };
 function outlineMat(w) {
   const m = new THREE.MeshBasicMaterial({ color: OUTC[1], side: THREE.BackSide });
@@ -163,6 +163,26 @@ export class Char {
     if (d.includes('halo')) add(hd, new THREE.TorusGeometry(0.13, 0.012, 6, 24), glow, [0, 0.3, 0], [Math.PI / 2, 0, 0]);
     if (d.includes('antenna')) add(hd, new THREE.CylinderGeometry(0.008, 0.008, 0.25, 6), glow, [0.06, 0.25, 0]);
     if (d.includes('shoulder')) { add(this.arm.R[0], new THREE.BoxGeometry(0.14, 0.06, 0.16), glow, [0, 0.05, 0]); add(this.arm.L[0], new THREE.BoxGeometry(0.14, 0.06, 0.16), glow, [0, 0.05, 0]); }
+    const metal = new THREE.MeshStandardMaterial({ color: 0x3a3f48, metalness: 0.7, roughness: 0.35 });
+    const glass = new THREE.MeshStandardMaterial({ color: new THREE.Color(A.col).lerp(new THREE.Color(0xffffff), 0.5), metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.35 });
+    const cloth = new THREE.MeshStandardMaterial({ color: new THREE.Color(A.col).multiplyScalar(0.35), roughness: 0.95, side: THREE.DoubleSide });
+    if (d.includes('goggles')) { add(hd, new THREE.BoxGeometry(0.2, 0.06, 0.06), glow, [0, 0.07, 0.1]); add(hd, new THREE.TorusGeometry(0.115, 0.012, 6, 20), dark, [0, 0.07, 0], [Math.PI / 2, 0, 0]); }
+    if (d.includes('tanks')) { for (const x of [-0.07, 0.07]) { add(sp2, new THREE.CylinderGeometry(0.055, 0.055, 0.34, 12), metal, [x, 0.05, -0.17]); add(sp2, new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8), glow, [x, 0.24, -0.17]); } }
+    if (d.includes('mask')) add(hd, new THREE.BoxGeometry(0.13, 0.08, 0.08), metal, [0, -0.02, 0.11]);
+    if (d.includes('helm')) { add(hd, new THREE.BoxGeometry(0.27, 0.16, 0.29), metal, [0, 0.13, 0]); add(hd, new THREE.BoxGeometry(0.22, 0.04, 0.02), glow, [0, 0.08, 0.15]); }
+    if (d.includes('shieldback')) { const m = add(sp2, new THREE.CylinderGeometry(0.26, 0.26, 0.04, 6), metal, [0, 0.0, -0.2], [Math.PI / 2, 0, 0]); add(sp2, new THREE.CylinderGeometry(0.1, 0.1, 0.05, 6), glow, [0, 0.0, -0.23], [Math.PI / 2, 0, 0]); }
+    if (d.includes('pauldron')) { add(this.arm.R[0], new THREE.SphereGeometry(0.11, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal, [0, 0.05, 0]); add(this.arm.L[0], new THREE.SphereGeometry(0.11, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal, [0, 0.05, 0]); }
+    if (d.includes('hood')) { add(hd, new THREE.ConeGeometry(0.17, 0.3, 10, 1, true), cloth, [0, 0.12, -0.03], [-0.25, 0, 0]); }
+    if (d.includes('fur')) add(this.B.Neck || hd, new THREE.TorusGeometry(0.12, 0.06, 8, 18), new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 1 }), [0, -0.02, 0], [Math.PI / 2, 0, 0]);
+    if (d.includes('crystals')) for (const arm of [this.arm.R[0], this.arm.L[0]]) { add(arm, new THREE.OctahedronGeometry(0.06, 0), glass, [0, 0.1, 0], [0, 0, 0.3]); add(arm, new THREE.OctahedronGeometry(0.04, 0), glow, [0.04, 0.13, 0.03]); }
+    if (d.includes('beak')) add(hd, new THREE.ConeGeometry(0.035, 0.14, 6), dark, [0, 0.02, 0.15], [Math.PI / 2, 0, 0]);
+    if (d.includes('coat') && sp2) { const m = add(sp2, new THREE.CylinderGeometry(0.2, 0.3, 0.7, 10, 1, true), cloth, [0, -0.45, -0.02]); }
+    if (d.includes('wings') && sp2) for (const sx of [-1, 1]) { const m = add(sp2, new THREE.PlaneGeometry(0.5, 0.28), new THREE.MeshStandardMaterial({ color: A.col, emissive: A.col, emissiveIntensity: 0.8, transparent: true, opacity: 0.55, side: THREE.DoubleSide }), [sx * 0.26, 0.12, -0.18], [0, sx * 0.6, sx * 0.35]); }
+    if (d.includes('coil') && sp2) { add(sp2, new THREE.CylinderGeometry(0.04, 0.04, 0.3, 8), metal, [0, 0.25, -0.16]); for (let i = 0; i < 3; i++) add(sp2, new THREE.TorusGeometry(0.06 - i * 0.012, 0.012, 6, 16), glow, [0, 0.16 + i * 0.08, -0.16], [Math.PI / 2, 0, 0]); add(sp2, new THREE.SphereGeometry(0.05, 10, 8), glow, [0, 0.42, -0.16]); }
+    if (d.includes('dome')) add(hd, new THREE.SphereGeometry(0.19, 16, 12), glass, [0, 0.08, 0.01]);
+    if (d.includes('airtank') && sp2) { add(sp2, new THREE.CapsuleGeometry(0.07, 0.25, 4, 10), new THREE.MeshStandardMaterial({ color: 0xe8b020, metalness: 0.4, roughness: 0.4 }), [0, 0.05, -0.18]); }
+    if (d.includes('headphones')) { add(hd, new THREE.TorusGeometry(0.13, 0.015, 6, 20, Math.PI), dark, [0, 0.08, 0], [0, Math.PI / 2, 0]); for (const sx of [-1, 1]) add(hd, new THREE.CylinderGeometry(0.06, 0.06, 0.05, 14), glow, [sx * 0.13, 0.06, 0], [0, 0, Math.PI / 2]); }
+    if (d.includes('speaker') && sp2) { add(sp2, new THREE.BoxGeometry(0.24, 0.3, 0.1), dark, [0, 0.06, -0.16]); for (const y of [0.12, -0.02]) add(sp2, new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16), glow, [0, y, -0.215], [Math.PI / 2, 0, 0]); }
     if (d.includes('cape') && sp2) { const m = add(sp2, new THREE.BoxGeometry(0.42, 0.7, 0.02), new THREE.MeshStandardMaterial({ color: new THREE.Color(A.col).multiplyScalar(0.45), roughness: 0.9, side: THREE.DoubleSide }), [0, -0.18, -0.17]); this.cape = m; }
   }
   setGun(key) {
@@ -189,7 +209,7 @@ export class Char {
     if (ally) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(58, 42, 140, 12); g.fillStyle = '#56c7ff'; g.fillRect(60, 44, 136 * clamp(hp / HP, 0, 1), 8); if (armor > 0) { g.fillStyle = '#e8f4ff'; g.fillRect(60, 44, 136 * clamp(armor / 50, 0, 1), 3); } }
     this.t.needsUpdate = true;
   }
-  hit() { this.flash = 1; }
+  hit() { this.flash = 1; this.flinch = 1; this.flinchS = Math.random() < 0.5 ? -1 : 1; }
   kill(dir) { this.die = 0.0001; if (dir) this.fall.copy(dir).setY(0).normalize(); if (this.act.death) { this.act.death.reset().play(); this.act.death.setEffectiveWeight(1); } }
   revive() { this.die = 0; this.body.rotation.set(0, 0, 0); this.body.position.set(0, 0, 0); if (this.act.death) this.act.death.stop(); }
   // s: {spd, fwd, side, onG, crouch, rx, alive, reload, dt, ry}
@@ -244,6 +264,7 @@ export class Char {
     this.aim.rotation.x = rx;
     const per = rx / Math.max(1, this.spine.length) * 0.55;
     if (!this.robot) { for (const b of this.spine) b.rotateX(per); if (this.head) this.head.rotateX(rx * 0.25); }
+    if (this.flinch > 0) { this.flinch = Math.max(0, this.flinch - dt * 5); const f = Math.sin(this.flinch * Math.PI) * 0.22; for (const b of this.spine) { b.rotateX(-f * 0.6); b.rotateZ(f * 0.4 * this.flinchS); } if (this.head) this.head.rotateX(-f); }
     // 재장전: 총 내리고 기울이기
     this.rl = lerp(this.rl, s.reload ? 1 : 0, Math.min(1, dt * 8));
     this.slash = Math.max(0, this.slash - dt * 4);

@@ -1,6 +1,6 @@
 // 오량 스쿼드 맵: 충돌 · 레이캐스트 · 길찾기 · 3D 장면
 import * as THREE from 'three';
-import { RAD, STEP, TEAMC } from './config.js?v=18';
+import { RAD, STEP, TEAMC } from './config.js?v=19';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rnd = (a, b) => a + Math.random() * (b - a);
@@ -29,6 +29,9 @@ const LAYOUT = {
     M(14, 16.15, 6, 0.3, 0.9, 1.8, 'wood');
     M(-12, 17, 2.5, 2, 1.3, 0, 'crate'); M(3, 17, 2, 2, 1.2, 0, 'crate'); M(-3, 19.5, 1.6, 1.6, 1.0, 0, 'crate');
     M(20, 15, 2, 2, 1.3, 0, 'crate'); M(-19, 14.5, 3, 2.4, 2.6, 0, 'cont');
+    // 사이트 엄폐물
+    M(16.5, 15.2, 1.5, 1.5, 1.25, 0, 'crate'); M(14.6, 13.1, 2.2, 0.5, 1.05, 0, 'stone'); M(16.2, -16, 1.4, 1.4, 1.3, 0, 'crate'); M(13.8, -13.2, 0.5, 2.4, 1.05, 0, 'stone');
+    M(21.2, 12.2, 2.4, 0.5, 2.2, 0, 'wall'); M(21.2, -11.8, 2.4, 0.5, 2.2, 0, 'wall');
   },
   harbor() {
     M(25, 0, 1.2, 8.2, 0.3, 4.2, 'trim');
@@ -42,6 +45,9 @@ const LAYOUT = {
     M(-3, 12, 2, 2, 1.2, 0, 'crate');
     M(0, 16, 5, 3, 1.6, 0, 'stone'); M(-3, 16, 1, 2.4, 1.1, 0, 'stone'); M(-4, 16, 1, 2.4, 0.55, 0, 'stone');
     M(9, 19.5, 1.6, 1.6, 1.0, 0, 'crate'); M(21, 15, 2.4, 2, 1.3, 0, 'crate');
+    // 사이트 엄폐물 + 컨테이너 문
+    M(17.2, 18.6, 1.5, 1.5, 1.25, 0, 'crate'); M(19.4, -14.2, 1.5, 1.5, 1.3, 0, 'crate'); M(17, -10.6, 2.4, 0.5, 1.1, 0, 'vent');
+    M(18.5, 0, 0.5, 4, 2.6, 0, 'cont', 0x8e44ad, 0x2f9e5a); M(18.5, 0, 0.5, 9, 0.5, 2.6, 'cont', 0x8e44ad, 0x2f9e5a);
   },
   roof() {
     B(0, 0, 6, 4, 3.4, 0, 'wall'); B(0, 0, 6.4, 4.4, 0.3, 3.4, 'trim');
@@ -51,6 +57,9 @@ const LAYOUT = {
     M(5, 15, 2.2, 2.2, 2.6, 0, 'tank'); M(-2, 17, 6, 1, 1.2, 0, 'vent');
     M(12, 18, 3, 3, 1.6, 0, 'stone'); M(10, 18, 1, 2.4, 1.1, 0, 'stone'); M(9, 18, 1, 2.4, 0.55, 0, 'stone');
     M(-14, 6, 1, 1, 1.2, 0, 'vent'); M(20, -15, 2, 2, 1.3, 0, 'crate');
+    // 사이트 엄폐물 + 계단실 위 문틀
+    M(17, 16.2, 1.4, 1.4, 1.2, 0, 'crate'); M(17.2, -16.4, 1.4, 1.4, 1.2, 0, 'crate'); M(13.2, -15.8, 2.2, 0.5, 1.0, 0, 'vent');
+    M(21, 10.2, 0.5, 2.2, 2.6, 0, 'wall'); M(21, 4.8, 0.5, 2.2, 2.6, 0, 'wall'); M(21, 7.5, 0.6, 7.6, 0.45, 2.6, 'trim');
   },
 };
 function layout(id) {
@@ -69,7 +78,7 @@ export const SPAWN = [[[-29, -8], [-29, 0], [-29, 8]], [[29, 8], [29, 0], [29, -
 /* ── 충돌 ── */
 export function groundAt(x, z, y, r = RAD * 0.9) {
   let g = 0;
-  for (const b of BOX) {
+  for (const b of BOX) { if (b.nocol) continue;
     if (b.y1 > y + STEP + 0.001) continue;
     const cx = clamp(x, b.x0, b.x1), cz = clamp(z, b.z0, b.z1);
     if ((cx - x) ** 2 + (cz - z) ** 2 < r * r && b.y1 > g) g = b.y1;
@@ -78,11 +87,11 @@ export function groundAt(x, z, y, r = RAD * 0.9) {
 }
 export function ceilAt(x, z, y, h) { // 머리 위 천장
   let c = 99;
-  for (const b of BOX) { if (b.y0 < y + 0.1 || b.y0 > y + h + 0.6) continue; const cx = clamp(x, b.x0, b.x1), cz = clamp(z, b.z0, b.z1); if ((cx - x) ** 2 + (cz - z) ** 2 < RAD * RAD * 0.8 && b.y0 < c) c = b.y0; }
+  for (const b of BOX) { if (b.nocol) continue; if (b.y0 < y + 0.1 || b.y0 > y + h + 0.6) continue; const cx = clamp(x, b.x0, b.x1), cz = clamp(z, b.z0, b.z1); if ((cx - x) ** 2 + (cz - z) ** 2 < RAD * RAD * 0.8 && b.y0 < c) c = b.y0; }
   return c;
 }
 export function pushOut(p, h = 1.8) {
-  for (const b of BOX) {
+  for (const b of BOX) { if (b.nocol) continue;
     if (b.y1 <= p.y + STEP || b.y0 >= p.y + h) continue;
     const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1);
     const dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;

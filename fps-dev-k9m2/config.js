@@ -1,5 +1,5 @@
 // 오량 스쿼드 설정값: 무기 · 요원 · 규칙
-import { I, WI } from './icons.js?v=18';
+import { I, WI } from './icons.js?v=19';
 export const HP = 100, RESPAWN = 4, MATCH_T = 240, WIN_K = 20;
 export const EYE = 1.62, EYE_C = 1.18, RAD = 0.38, STEP = 0.55, GRAV = 27, JUMP = 7.9;
 export const RUN = 6.2, WALK = 3.3, CROUCH = 2.7;
@@ -25,7 +25,7 @@ export const WDESC = { lmg: '총알 50발 · 벽 뚫기', dmr: '반자동 · 몸
 // 요원: q, e = 일반 스킬(쿨타임), x = 궁극기(게이지 100)
 export const AG = {
   wind: {
-    n: '윈드', role: '타격대', col: 0x3fe3d4, col2: 0xeaffff, ic: I.wind, model: 'soldier', tint: 0xc8fff8, deco: ['scarf', 'shoulder'], diff: 2,
+    n: '윈드', role: '타격대', col: 0x3fe3d4, col2: 0xeaffff, ic: I.wind, model: 'soldier', tint: 0xc8fff8, deco: ['goggles', 'scarf', 'shoulder'], diff: 2,
     d: '갈고리로 날아다니는 기동형',
     bio: '바람을 다루는 돌격 전문가. 남들보다 먼저 들어가서 먼저 빠진다.',
     q: { n: '바람 갈고리', ic: I.hook, cd: 8, d: '조준한 벽·바닥으로 갈고리를 쏴서 날아감' },
@@ -33,7 +33,7 @@ export const AG = {
     x: { n: '태풍의 눈', ic: I.typhoon, d: '4초간 주변 12m 적을 나한테 끌어당김. 그동안 내 총은 안 퍼짐' },
   },
   blaze: {
-    n: '블레이즈', role: '척후대', col: 0xff8a3d, col2: 0xffe0b0, ic: I.blaze, model: 'soldier', tint: 0xffd2b0, deco: ['pack', 'packglow', 'band'], diff: 2,
+    n: '블레이즈', role: '척후대', col: 0xff8a3d, col2: 0xffe0b0, ic: I.blaze, model: 'soldier', tint: 0xffd2b0, deco: ['tanks', 'mask', 'band'], diff: 2,
     d: '조종 섬광과 불길로 판을 흔듦',
     bio: '불꽃 장비를 든 정찰병. 팀이 싸우기 전에 판을 깔아준다.',
     q: { n: '조종 섬광', ic: I.flash, cd: 14, d: 'Q로 던진 뒤 마우스로 조종, Q/클릭으로 터뜨림. 바라본 적은 앞이 하얘짐' },
@@ -41,7 +41,7 @@ export const AG = {
     x: { n: '화염 폭주', ic: I.fire, d: '7초간 빨라지고 지나간 자리에 불길을 남김' },
   },
   guard: {
-    n: '가디언', role: '감시자', col: 0x67d86a, col2: 0xe6ffd8, ic: I.guard, model: 'xbot', tint: 0xe8ffe8, suit: 0x26402c, deco: ['shoulder', 'pack', 'packglow'], diff: 1,
+    n: '가디언', role: '감시자', col: 0x67d86a, col2: 0xe6ffd8, ic: I.guard, model: 'xbot', tint: 0xe8ffe8, suit: 0x26402c, deco: ['helm', 'shieldback', 'pauldron'], diff: 1,
     d: '막고 띄우고 묶는 방어형',
     bio: '전투 로봇 껍데기를 입은 방어 담당. 쉽고 튼튼해서 입문용으로 좋아.',
     q: { n: '반사 방패', ic: I.shield, cd: 12, d: '4초간 앞에서 오는 총알을 전부 막음 (그동안 못 쏨)' },
@@ -49,7 +49,7 @@ export const AG = {
     x: { n: '중력 감옥', ic: I.grav, d: '조준한 곳 8m 안의 적을 6초간 바닥에 묶고 느리게' },
   },
   shade: {
-    n: '섀도', role: '전략가', col: 0xa77bff, col2: 0xeadcff, ic: I.shade, model: 'xbot', tint: 0xe6dcff, suit: 0x2a2140, deco: ['horns', 'pack'], diff: 3,
+    n: '섀도', role: '전략가', col: 0xa77bff, col2: 0xeadcff, ic: I.shade, model: 'xbot', tint: 0xe6dcff, suit: 0x2a2140, deco: ['hood', 'cape', 'horns'], diff: 3,
     d: '조종 연막과 시간 왜곡',
     bio: '그림자 속에서 판을 짜는 전략가. 연막 하나로 싸움의 방향을 바꾼다.',
     q: { n: '조종 연막', ic: I.smoke, cd: 14, d: 'Q로 날린 뒤 마우스로 조종, Q/클릭으로 원하는 곳에 연막' },
@@ -57,7 +57,7 @@ export const AG = {
     x: { n: '위치 교환', ic: I.swap, d: '조준한 적과 순간 자리 바꾸기 (45m)' },
   },
   bolt: {
-    n: '볼트', role: '척후대', col: 0xffd21f, col2: 0xfff4b0, ic: I.bolt, model: 'robot', tint: 0xffffff, deco: ['antenna'], diff: 2,
+    n: '볼트', role: '척후대', col: 0xffd21f, col2: 0xfff4b0, ic: I.bolt, model: 'robot', tint: 0xffffff, deco: ['antenna', 'pauldron'], diff: 2,
     d: '끌어당기고 들이받는 근접형',
     bio: '오량고 과학실에서 깨어난 로봇. 자석으로 끌어당기고 몸으로 들이받는다.',
     q: { n: '자기 지뢰', ic: I.mine, cd: 14, d: '밟은 적을 끌어당기고 느리게 + 위치 노출' },
@@ -65,7 +65,7 @@ export const AG = {
     x: { n: '오버클럭', ic: I.gear, d: '7초간 연사 1.8배, 총알 무한, 반동 없음' },
   },
   frost: {
-    n: '프로스트', role: '감시자', col: 0x7fd6ff, col2: 0xeefaff, ic: I.frost, model: 'xbot', tint: 0xe0f6ff, suit: 0xdfe9f2, deco: ['scarf', 'band'], diff: 2,
+    n: '프로스트', role: '감시자', col: 0x7fd6ff, col2: 0xeefaff, ic: I.frost, model: 'xbot', tint: 0xe0f6ff, suit: 0xdfe9f2, deco: ['fur', 'crystals', 'band'], diff: 2,
     d: '얼려서 묶고 미끄러지는 견제형',
     bio: '차가운 머리로 싸우는 감시자. 들어오는 적은 전부 느려진다.',
     q: { n: '조종 얼음탄', ic: I.shard, cd: 13, d: 'Q로 날린 뒤 조종, 터진 곳 적을 1.6초 얼림 (+20)' },
@@ -73,7 +73,7 @@ export const AG = {
     x: { n: '얼음 관', ic: I.coffin, d: '3초간 무적+체력 회복, 끝나면 주변 6m에 60 피해' },
   },
   raven: {
-    n: '레이븐', role: '타격대', col: 0xff3d6e, col2: 0xffd0dc, ic: I.raven, model: 'soldier', tint: 0x8a8d99, deco: ['band', 'pack', 'packglow'], diff: 3,
+    n: '레이븐', role: '타격대', col: 0xff3d6e, col2: 0xffd0dc, ic: I.raven, model: 'soldier', tint: 0x8a8d99, deco: ['beak', 'coat', 'band'], diff: 3,
     d: '되감기와 흡혈의 암살자',
     bio: '보이지 않는 곳에서 나타나는 암살자. 처치할수록 강해진다.',
     q: { n: '역행', ic: I.rewind, cd: 14, d: '3초 전 위치와 체력으로 되돌아감' },
@@ -81,7 +81,7 @@ export const AG = {
     x: { n: '피의 계약', ic: I.blood, d: '체력 40% 소모, 10초간 피해량의 60% 흡혈 + 피해 20% 증가' },
   },
   nova: {
-    n: '노바', role: '감시자', col: 0xff8fd8, col2: 0xffe8f6, ic: I.nova, model: 'xbot', tint: 0xfff0f8, suit: 0xf3eef2, deco: ['halo', 'shoulder'], diff: 1,
+    n: '노바', role: '감시자', col: 0xff8fd8, col2: 0xffe8f6, ic: I.nova, model: 'xbot', tint: 0xfff0f8, suit: 0xf3eef2, deco: ['halo', 'wings', 'shoulder'], diff: 1,
     d: '치유·계단·부활 지원형',
     bio: '빛으로 팀을 지키는 지원가. 쓰러진 동료를 다시 일으킨다.',
     q: { n: '치유의 끈', ic: I.tether, cd: 14, d: '조준한(없으면 가까운) 아군과 연결해 6초간 둘 다 회복' },
@@ -89,15 +89,15 @@ export const AG = {
     x: { n: '재기', ic: I.revive, d: '죽은 아군 전원을 내 옆에서 바로 부활' },
   },
   spark: {
-    n: '스파크', role: '척후대', col: 0xc6ff3d, col2: 0xf2ffd0, ic: I.spark, model: 'robot', tint: 0xeaffc0, deco: ['antenna'], diff: 2,
+    n: '스파크', role: '척후대', col: 0xc6ff3d, col2: 0xf2ffd0, ic: I.spark, model: 'robot', tint: 0x9dff6a, deco: ['coil', 'antenna'], diff: 2,
     d: '레이더로 찾고 번개로 지지는 정보형',
     bio: '오량고 방송실 장비를 몸에 단 로봇. 적이 어디 숨었는지 제일 먼저 안다.',
     q: { n: '레이더 파동', ic: I.radar, cd: 15, d: '주변 30m 적 위치를 3초간 벽 너머로 보여줌' },
-    e: { n: '전기 울타리', ic: I.fence, cd: 14, d: '조준한 곳에 10초짜리 전기선 설치. 지나가는 적 30 피해 + 느려짐' },
+    e: { n: '전기 울타리', ic: I.fence, cd: 14, d: '조준한 곳에 10초짜리 전기 울타리. 총알을 막고, 지나가는 적 30 피해 + 느려짐' },
     x: { n: '낙뢰', ic: I.storm, d: '조준한 곳에 1.4초 뒤 번개가 떨어짐. 4m 안 최대 120 피해' },
   },
   tide: {
-    n: '타이드', role: '감시자', col: 0x3a8bff, col2: 0xd6e8ff, ic: I.tide, model: 'xbot', tint: 0xdbe9ff, suit: 0x1c2f55, deco: ['shoulder', 'pack', 'packglow'], diff: 1,
+    n: '타이드', role: '감시자', col: 0x3a8bff, col2: 0xd6e8ff, ic: I.tide, model: 'xbot', tint: 0xdbe9ff, suit: 0x1c2f55, deco: ['dome', 'airtank'], diff: 1,
     d: '물벽으로 막고 해일로 밀어내는 방어형',
     bio: '수영부 에이스 출신 감시자. 물길을 막고 터뜨려서 자리를 지킨다.',
     q: { n: '물의 장벽', ic: I.wall2, cd: 16, d: '조준한 곳에 8초간 총알도 막는 물벽을 세움' },
@@ -105,7 +105,7 @@ export const AG = {
     x: { n: '해일', ic: I.wave, d: '앞으로 큰 파도를 보냄. 맞은 적 45 피해 + 밀려나고 느려짐' },
   },
   ghost: {
-    n: '고스트', role: '타격대', col: 0xd8dee8, col2: 0xffffff, ic: I.ghost, model: 'soldier', tint: 0x5a5f6b, deco: ['band', 'scarf'], diff: 3,
+    n: '고스트', role: '타격대', col: 0xd8dee8, col2: 0xffffff, ic: I.ghost, model: 'soldier', tint: 0x5a5f6b, deco: ['hood', 'cape'], diff: 3,
     d: '순간이동과 투명화의 암살형',
     bio: '아무도 본 적 없는 오량고 7대 불가사의. 보였다면 이미 늦었다.',
     q: { n: '그림자 도약', ic: I.blink, cd: 9, d: '보는 방향으로 8m 순간이동' },
@@ -113,7 +113,7 @@ export const AG = {
     x: { n: '유령 사냥', ic: I.hunt, d: '8초간 모든 적 위치가 보이고 빨라짐. 처치하면 도약 쿨 초기화' },
   },
   echo: {
-    n: '에코', role: '전략가', col: 0xffb02e, col2: 0xfff0d0, ic: I.echo, model: 'xbot', tint: 0xfff1dc, suit: 0x3a2a12, deco: ['halo', 'pack'], diff: 2,
+    n: '에코', role: '전략가', col: 0xffb02e, col2: 0xfff0d0, ic: I.echo, model: 'xbot', tint: 0xfff1dc, suit: 0x3a2a12, deco: ['headphones', 'speaker'], diff: 2,
     d: '소리로 흔들고 공명으로 지키는 지원형',
     bio: '음악실 스피커를 개조한 전략가. 적은 흔들고 아군은 단단하게.',
     q: { n: '음파탄', ic: I.sonic, cd: 13, d: '터진 곳 5m 적 20 피해 + 2.5초간 화면이 흔들리고 느려짐' },
