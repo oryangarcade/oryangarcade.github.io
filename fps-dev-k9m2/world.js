@@ -1,34 +1,49 @@
-// 오량 스쿼드 맵: 충돌 · 레이캐스트 · 길찾기 · 3D 장면
+// 오량 프로토콜 맵: 충돌 · 레이캐스트 · 길찾기 · 3D 장면
 import * as THREE from 'three';
-import { RAD, STEP, TEAMC } from './config.js?v=20';
+import { RAD, STEP, TEAMC } from './config.js?v=21';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rnd = (a, b) => a + Math.random() * (b - a);
 
 /* ── 맵 데이터 ── */
-export const AX = 32, AZ = 22;
+export let AX = 32, AZ = 22, MSC = 1; // MSC: 폭탄전에서 맵을 넓히는 배율
 export const BOX = [];          // {x0,x1,y0,y1,z0,z1,c, dyn}
 export const SMOKES = [];       // {x,y,z,r,until}
 function B(x, z, w, d, h, y0 = 0, c = 'crate', col) { const b = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1: y0 + h, c }; if (col) b.col = col; BOX.push(b); return b; }
 function M(x, z, w, d, h, y0 = 0, c, col, col2) { B(x, z, w, d, h, y0, c, col); B(-x, -z, w, d, h, y0, c, col2 || col); }
 export let MAP_ID = 'plaza';
+const SIZE = { yard: [60, 40] };
 const LAYOUT = {
-  yard() { // 오량 공사장: 폭탄전용 — A 길목 · 미드 · B 길목, 사이트는 오른쪽(수비) 기준
-    // 길목 나누는 긴 벽 (문 하나씩)
-    M(-9.5, 8, 15, 1, 3.6, 0, 'wall'); M(6.5, 8, 11, 1, 3.6, 0, 'wall'); M(18.5, 8, 9, 1, 3.6, 0, 'wall');
-    M(-9.5, 8, 15.2, 1.2, 0.25, 3.6, 'trim'); M(6.5, 8, 11.2, 1.2, 0.25, 3.6, 'trim'); M(18.5, 8, 9.2, 1.2, 0.25, 3.6, 'trim');
-    // A 메인 길목 / B 메인 길목
-    M(4, 17.75, 1, 8.5, 3.6, 0, 'stone'); M(6, -17, 1, 6, 3.6, 0, 'stone');
-    // 미드
-    B(0, 0, 3, 3, 1.3, 0, 'crate'); B(0, 0, 1.6, 1.6, 1.0, 1.3, 'crate');
-    M(9, 2.5, 2, 2, 1.1, 0, 'crate'); M(13, -3, 1, 4, 2.6, 0, 'stone'); M(-5, 4.5, 4, 1, 1.1, 0, 'vent');
+  yard() { // 오량 공사장 (120×80, 폭탄전용): 왼쪽 공격 · 오른쪽 수비. A 로비/A 롱 · 미드 · B 터널/B 롱
+    const W = (x0, z0, x1, z1, h = 4, c = 'wall') => { const t = 1; if (x0 === x1) B(x0, (z0 + z1) / 2, t, Math.abs(z1 - z0), h, 0, c); else B((x0 + x1) / 2, z0, Math.abs(x1 - x0), t, h, 0, c); };
+    // 구역 나누는 큰 벽
+    W(-42, 14, -14, 14); W(-8, 14, 16, 14); W(22, 14, 34, 14);
+    W(-42, -14, -22, -14); W(-16, -14, 16, -14); W(22, -14, 34, -14);
+    W(-36, 27, 10, 27, 4, 'stone'); W(-36, -26, 8, -26, 4, 'stone');
+    // 수비 진입 문 (x=16): A 메인·A 롱 / 미드 / B 메인·B 롱
+    W(16, 14, 16, 19); W(16, 24, 16, 30); W(16, 35, 16, 40);
+    W(16, -14, 16, -3); W(16, 3, 16, 14);
+    W(16, -14, 16, -18); W(16, -23, 16, -27); W(16, -27, 16, -34);
+    for (const [x, z, w, d] of [[-28, 14, 28, 1.2], [4, 14, 24, 1.2], [-25, -14, 34, 1.2], [-13, 27, 46, 1.2], [-14, -26, 44, 1.2]]) B(x, z, w, d, 0.25, 4, 'trim');
+    // B 메인 터널 지붕
     // A 사이트
-    M(16, 16.6, 2, 2, 1.3, 0, 'crate'); M(13.3, 13, 1.5, 1.5, 1.3, 0, 'crate'); M(19.6, 19, 3, 2.4, 2.6, 0, 'cont', 0xd4ac0d, 0x2f6fbf);
-    M(21.8, 12.2, 2.6, 2.6, 1.6, 0, 'stone'); M(21.8, 14.1, 2.6, 1.2, 1.05, 0, 'stone'); M(21.8, 15.3, 2.6, 1.2, 0.55, 0, 'stone');
+    B(29, 33, 7, 2.4, 2.6, 0, 'cont', 0xd4ac0d); B(29, 35.4, 7, 2.4, 2.6, 0, 'cont', 0x2f6fbf); B(29, 34.2, 7, 4.8, 2.6, 2.6, 'cont', 0xc0392b);
+    B(25, 20, 2, 2, 1.4, 0, 'crate'); B(25, 20, 1.3, 1.3, 1.0, 1.4, 'crate'); B(36, 24, 2, 2, 1.3, 0, 'crate'); B(20.5, 30, 1, 4, 1.1, 0, 'stone');
+    B(41, 33, 5, 6, 2.4, 0, 'stone'); B(41, 29.25, 2.4, 1.5, 1.6, 0, 'stone'); B(41, 27.75, 2.4, 1.5, 0.8, 0, 'stone'); // 헤븐
     // B 사이트
-    M(15, -16.3, 3, 2.4, 2.6, 0, 'cont', 0xc0392b, 0x2f9e5a); M(18.6, -12.6, 1.5, 1.5, 1.3, 0, 'crate'); M(12, -11.2, 2.4, 0.6, 1.1, 0, 'vent');
-    // 공격 쪽 대기 엄폐
-    M(-14, 13, 2, 2, 1.3, 0, 'crate'); M(-19, -2, 2, 2, 1.3, 0, 'crate'); M(-12, 0, 1, 3, 1.6, 0, 'stone');
+    B(30, -20.5, 5, 3, 3.4, 0, 'wall'); B(30, -20.5, 5.4, 3.4, 0.25, 3.4, 'trim');
+    B(24, -31, 2, 2, 1.3, 0, 'crate'); B(36, -33, 2, 2, 1.4, 0, 'crate'); B(36, -33, 1.3, 1.3, 1.0, 1.4, 'crate'); B(38.5, -24, 2.4, 6, 2.6, 0, 'cont', 0x2f9e5a); B(21.5, -26, 1, 4, 1.1, 0, 'stone');
+    // 수비 미드
+    B(26, 0, 2, 5, 1.2, 0, 'vent'); B(32, -6, 2, 2, 1.3, 0, 'crate'); B(37, 6, 2.4, 6, 2.6, 0, 'cont', 0xe07b2a);
+    // 미드
+    B(-4, 0, 4, 4, 1.5, 0, 'crate'); B(-4, 0, 2, 2, 1.0, 1.5, 'crate'); B(-18, 0, 1, 8, 3.6, 0, 'stone');
+    B(8, -8, 2, 2, 1.3, 0, 'crate'); B(8, 8, 2, 2, 1.3, 0, 'crate'); B(-28, 6, 3, 1, 1.1, 0, 'vent'); B(-30, -7, 2, 2, 1.3, 0, 'crate');
+    // A 로비 · A 롱
+    B(-20, 20, 2, 2, 1.3, 0, 'crate'); B(0, 22, 2.4, 2.4, 1.4, 0, 'crate'); B(-10, 33, 4, 2, 1.4, 0, 'stone'); B(5, 37, 2, 2, 1.3, 0, 'crate'); B(-28, 36, 7, 2.4, 2.6, 0, 'cont', 0x8e44ad);
+    // B 메인 · B 롱
+    B(-14, -20, 2, 2, 1.3, 0, 'crate'); B(12, -17, 2, 2, 1.3, 0, 'crate'); B(-15, -33, 7, 2.4, 2.6, 0, 'cont', 0xc0392b); B(0, -37, 2, 2, 1.3, 0, 'crate'); B(-26, -30, 1, 4, 1.1, 0, 'stone');
+    // 공격 쪽
+    B(-46, 20, 2, 2, 1.3, 0, 'crate'); B(-46, -20, 2, 2, 1.3, 0, 'crate'); B(-40, 0, 1, 5, 3.6, 0, 'stone');
   },
   plaza() {
     B(0, 0, 6, 6, 1.6, 0, 'stone');
@@ -79,18 +94,41 @@ const LAYOUT = {
     M(21, 10.2, 0.5, 2.2, 2.6, 0, 'wall'); M(21, 4.8, 0.5, 2.2, 2.6, 0, 'wall'); M(21, 7.5, 0.6, 7.6, 0.45, 2.6, 'trim');
   },
 };
+const SPAWN0 = [[[-29, -8], [-29, 0], [-29, 8]], [[29, 8], [29, 0], [29, -8]]];
+// 맵 넓히기: 붙어 있는 상자끼리 묶어서(계단·쌓은 상자 등) 모양은 그대로 두고 위치만 벌림. 긴 벽 묶음은 길이도 같이 늘림
+function spread(sc) {
+  const n = BOX.length, par = [...Array(n).keys()], f = i => par[i] === i ? i : (par[i] = f(par[i])), T = 0.06;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = BOX[i], b = BOX[j]; if (a.x0 <= b.x1 + T && b.x0 <= a.x1 + T && a.z0 <= b.z1 + T && b.z0 <= a.z1 + T) par[f(i)] = f(j); }
+  const G = new Map(); for (let i = 0; i < n; i++) { const r = f(i); if (!G.has(r)) G.set(r, []); G.get(r).push(BOX[i]); }
+  for (const g of G.values()) {
+    const long = g.every(b => Math.max(b.x1 - b.x0, b.z1 - b.z0) >= 3); let an = g[0];
+    for (const b of g) if ((b.x1 - b.x0) * (b.z1 - b.z0) > (an.x1 - an.x0) * (an.z1 - an.z0)) an = b;
+    const ax = (an.x0 + an.x1) / 2, az = (an.z0 + an.z1) / 2, dx = ax * (sc - 1), dz = az * (sc - 1);
+    for (const b of g) {
+      const cx = (b.x0 + b.x1) / 2 + dx, cz = (b.z0 + b.z1) / 2 + dz; let w = b.x1 - b.x0, d = b.z1 - b.z0;
+      if (long) { if (w >= 3) w *= sc; if (d >= 3) d *= sc; }
+      b.x0 = cx - w / 2; b.x1 = cx + w / 2; b.z0 = cz - d / 2; b.z1 = cz + d / 2;
+    }
+  }
+}
 function layout(id) {
   BOX.length = 0;
+  const sz = SIZE[id];
+  if (sz) { // 큰 맵: 크기에 맞춰 스폰 방
+    const sx = sz[0] - 7, zz = sz[1]; M(sx, -zz * 0.775, 1, zz * 0.45, 4.2, 0, 'wall'); M(sx, zz * 0.775, 1, zz * 0.45, 4.2, 0, 'wall'); M(sx, 0, 1, zz * 0.36, 4.2, 0, 'wall');
+  } else { M(25, -17, 1, 10, 4.2, 0, 'wall'); M(25, 17, 1, 10, 4.2, 0, 'wall'); M(25, 0, 1, 8, 4.2, 0, 'wall'); }
+  (LAYOUT[id] || LAYOUT.plaza)();
+  if (MSC !== 1) spread(MSC);
+  AX = Math.round((sz ? sz[0] : 32) * MSC); AZ = Math.round((sz ? sz[1] : 22) * MSC);
+  const kx = sz ? (sz[0] - 3) / 29 : MSC, kz = sz ? sz[1] / 22 : MSC;
+  for (let t = 0; t < 2; t++) for (let k = 0; k < 3; k++) { SPAWN[t][k][0] = SPAWN0[t][k][0] * kx; SPAWN[t][k][1] = SPAWN0[t][k][1] * kz; }
   // 외벽
   B(0, -AZ - 0.5, AX * 2 + 2, 1, 6, 0, 'outer'); B(0, AZ + 0.5, AX * 2 + 2, 1, 6, 0, 'outer');
   B(-AX - 0.5, 0, 1, AZ * 2, 6, 0, 'outer'); B(AX + 0.5, 0, 1, AZ * 2, 6, 0, 'outer');
-  // 스폰 방 벽 (모든 맵 공통)
-  M(25, -17, 1, 10, 4.2, 0, 'wall'); M(25, 17, 1, 10, 4.2, 0, 'wall'); M(25, 0, 1, 8, 4.2, 0, 'wall');
-  (LAYOUT[id] || LAYOUT.plaza)();
 }
-export function loadMap(id) { MAP_ID = LAYOUT[id] ? id : 'plaza'; layout(MAP_ID); SMOKES.length = 0; rebuildGrid(); }
-layout('plaza');
+export function loadMap(id, sc = 1) { MAP_ID = LAYOUT[id] ? id : 'plaza'; MSC = sc; layout(MAP_ID); SMOKES.length = 0; rebuildGrid(); }
 export const SPAWN = [[[-29, -8], [-29, 0], [-29, 8]], [[29, 8], [29, 0], [29, -8]]];
+layout('plaza');
 
 /* ── 충돌 ── */
 export function groundAt(x, z, y, r = RAD * 0.9) {
@@ -158,8 +196,9 @@ export function los(a, b, smoke = true) {
 }
 
 /* ── 봇 길찾기 ── */
-const GX = AX * 2, GZ = AZ * 2; export const GRID = new Uint8Array(GX * GZ);
+let GX = AX * 2, GZ = AZ * 2; export let GRID = new Uint8Array(GX * GZ);
 function rebuildGrid() {
+  if (GX !== AX * 2 || GZ !== AZ * 2) { GX = AX * 2; GZ = AZ * 2; GRID = new Uint8Array(GX * GZ); }
   for (let i = 0; i < GX; i++) for (let j = 0; j < GZ; j++) {
     const x = -AX + i + 0.5, z = -AZ + j + 0.5; let bl = 0;
     for (const b of BOX) { if (b.y0 > 1.7 || b.dyn) continue; if (x > b.x0 - 0.55 && x < b.x1 + 0.55 && z > b.z0 - 0.55 && z < b.z1 + 0.55) { bl = 1; break; } }
@@ -178,7 +217,7 @@ export function astar(sx, sz, tx, tz) {
   const push = (n, f) => { heap.push([f, n]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
   g[start] = 0; push(start, 0); let it = 0;
-  while (heap.length && it++ < 5000) {
+  while (heap.length && it++ < 14000) {
     const [, n] = pop(); if (n === goal) break; if (closed[n]) continue; closed[n] = 1;
     const ni = n % GX, nj = (n / GX) | 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
@@ -372,7 +411,7 @@ export function buildWorld(scene, Q) {
     if (TH.bg === 'school') { const base = add(new THREE.Mesh(new THREE.BoxGeometry(AX * 2 + 1, 14, AZ * 2 + 1), new THREE.MeshLambertMaterial({ map: win }))); base.position.y = -7.02; }
   }
   // 소품 (장식, 충돌 없음 — 벽 가까이에만 둠)
-  const R2 = (x, z, fn) => { fn(x, z, 1); fn(-x, -z, -1); };
+  const KX = AX / 32, KZ = AZ / 22; const R2 = (x, z, fn) => { x *= KX; z *= KZ; fn(x, z, 1); fn(-x, -z, -1); };
   const mesh = (geo, mat, x, y, z, ry = 0) => { const m = add(new THREE.Mesh(geo, mat)); m.position.set(x, y, z); m.rotation.y = ry; if (Q !== 'low') m.castShadow = true; return m; };
   const poleM = new THREE.MeshLambertMaterial({ color: 0x3a3f47 }), lampM = new THREE.MeshBasicMaterial({ color: night ? 0xffd9a0 : 0xfff6e0 });
   const lamp = (x, z, s2) => { mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 8), poleM, x, 2.3, z); const arm = mesh(new THREE.BoxGeometry(0.08, 0.08, 1), poleM, x, 4.55, z + 0.45 * s2); const h = mesh(new THREE.BoxGeometry(0.35, 0.12, 0.5), lampM, x, 4.48, z + 0.85 * s2); if (night) { const sp = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexW, color: 0xffc070, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); sp.position.set(x, 4.3, z + 0.85 * s2); sp.scale.setScalar(3.2); const pool = add(new THREE.Mesh(new THREE.CircleGeometry(3.5, 24), new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }))); pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.02, z + 1.2 * s2); } };
@@ -382,10 +421,10 @@ export function buildWorld(scene, Q) {
   const pallet = (x, z, ry) => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 0.14), MATS.wood); b.position.set(0, 0.13, -0.5 + i * 0.25); g.add(b); } for (const zz of [-0.5, 0, 0.5]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.12), MATS.wood); b.position.set(0, 0.06, zz); g.add(b); } g.position.set(x, 0, z); g.rotation.y = ry; add(g); };
   if (MAP_ID === 'yard') { // 공사장 소품: 비계, 라바콘, 드럼통, 시멘트 포대, 타워크레인
     const pipe = new THREE.MeshLambertMaterial({ color: 0x9aa3ad }), plank = new THREE.MeshLambertMaterial({ color: 0x9a6a3a }), bagM = new THREE.MeshLambertMaterial({ color: 0xd8d0c0 });
-    for (const zz of [-21.3, 21.3]) for (let x = -28; x <= 28; x += 3) { mesh(new THREE.CylinderGeometry(0.04, 0.04, 6, 6), pipe, x, 3, zz); if (x < 28) for (const y of [2, 4]) { const h = mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 6), pipe, x + 1.5, y, zz); h.rotation.z = Math.PI / 2; mesh(new THREE.BoxGeometry(3, 0.05, 0.5), plank, x + 1.5, y, zz + (zz < 0 ? 0.35 : -0.35)); } }
+    for (const zz of [-(AZ - 0.7), AZ - 0.7]) for (let x = -AX + 4; x <= AX - 4; x += 3) { mesh(new THREE.CylinderGeometry(0.04, 0.04, 6, 6), pipe, x, 3, zz); if (x < AX - 4) for (const y of [2, 4]) { const h = mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 6), pipe, x + 1.5, y, zz); h.rotation.z = Math.PI / 2; mesh(new THREE.BoxGeometry(3, 0.05, 0.5), plank, x + 1.5, y, zz + (zz < 0 ? 0.35 : -0.35)); } }
     let bi = 0; R2(-8, -20.6, (x, z) => { barrel(x, z, bi++); barrel(x + 0.7, z, bi++); }); R2(10, 20.6, (x, z) => { for (let i = 0; i < 3; i++) mesh(new THREE.ConeGeometry(0.18, 0.55, 10), coneM, x + i * 0.6, 0.27, z); });
     R2(-24, 20.4, (x, z) => { for (let i = 0; i < 6; i++) mesh(new THREE.BoxGeometry(0.7, 0.18, 0.45), bagM, x + (i % 3) * 0.72, 0.09 + Math.floor(i / 3) * 0.18, z); });
-    const tc = new THREE.MeshLambertMaterial({ color: 0xf2b01e }); const g = new THREE.Group(); const mast = new THREE.Mesh(new THREE.BoxGeometry(2, 48, 2), tc); mast.position.y = 24; g.add(mast); const jib = new THREE.Mesh(new THREE.BoxGeometry(60, 1.6, 1.6), tc); jib.position.set(14, 48, 0); g.add(jib); const cw = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3), new THREE.MeshLambertMaterial({ color: 0x555b63 })); cw.position.set(-12, 46.5, 0); g.add(cw); const cab = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshLambertMaterial({ color: 0xe8e8e8 })); cab.position.set(2.5, 45.5, 0); g.add(cab); g.position.set(-20, 0, -70); g.rotation.y = 0.6; add(g);
+    const tc = new THREE.MeshLambertMaterial({ color: 0xf2b01e }); const g = new THREE.Group(); const mast = new THREE.Mesh(new THREE.BoxGeometry(2, 48, 2), tc); mast.position.y = 24; g.add(mast); const jib = new THREE.Mesh(new THREE.BoxGeometry(60, 1.6, 1.6), tc); jib.position.set(14, 48, 0); g.add(jib); const cw = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3), new THREE.MeshLambertMaterial({ color: 0x555b63 })); cw.position.set(-12, 46.5, 0); g.add(cw); const cab = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshLambertMaterial({ color: 0xe8e8e8 })); cab.position.set(2.5, 45.5, 0); g.add(cab); g.position.set(-20 * KX, 0, -70 * KZ); g.rotation.y = 0.6; add(g);
   }
   if (TH.bg === 'city') {
     R2(-12, -20.8, (x, z, s2) => lamp(x, z, s2)); R2(12, -20.8, (x, z, s2) => lamp(x, z, s2)); R2(-31, -10, (x, z, s2) => lamp(x, z, s2 * 0));

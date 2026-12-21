@@ -1,4 +1,4 @@
-// 오량 스쿼드 아이콘 (이모지 대신 쓰는 자체 SVG)
+// 오량 프로토콜 아이콘 (이모지 대신 쓰는 자체 SVG)
 const S = (p, vb = '0 0 24 24') => `<svg class="svi" viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const F = (p, vb) => `<svg class="svw" viewBox="${vb}" fill="currentColor" aria-hidden="true">${p}</svg>`;
 

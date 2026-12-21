@@ -1,4 +1,4 @@
-// 오량 스쿼드 3:3 — 요원 · 스킬 · 3D 팀 데스매치
+// 오량 프로토콜 3:3 — 요원 · 스킬 · 3D 팀 데스매치
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=20';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=20';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=20';
-import { ViewModel, gunModel } from './chars.js?v=20';
-import { Char, loadAgentModel } from './models.js?v=20';
-import { I, WI } from './icons.js?v=20';
+import { NET, net } from './net.js?v=21';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=21';
+import { clamp, rnd, AX, AZ, MSC, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=21';
+import { ViewModel, gunModel } from './chars.js?v=21';
+import { Char, loadAgentModel } from './models.js?v=21';
+import { I, WI } from './icons.js?v=21';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -65,7 +65,7 @@ function gunSfx(kind, pos, vol) {
 function surfOf(e) { if (e.pos.y > 0.05) for (const b of BOX) if (Math.abs(b.y1 - e.pos.y) < 0.08 && e.pos.x > b.x0 - 0.3 && e.pos.x < b.x1 + 0.3 && e.pos.z > b.z0 - 0.3 && e.pos.z < b.z1 + 0.3) return b.c === 'cont' || b.c === 'vent' || b.c === 'trim' || b.c === 'tank' || b.c === 'skill' ? 'stepm' : b.c === 'crate' || b.c === 'wood' ? 'stepw' : 'step'; return MAP_ID === 'roof' ? 'steps' : 'step'; }
 function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); if (master) master.gain.value = S.snd ? S.vol : 0; return AC; }
 function noise() { if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.8, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; }
-function nz(t, len, f0, f1, vol, type = 'lowpass', q = 0.7) { const s = AC.createBufferSource(); s.buffer = noise(); const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + len); const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f); f.connect(g); g.connect(OUT || master); s.start(t); s.stop(t + len + 0.02); }
+function nz(t, len, f0, f1, vol, type = 'lowpass', q = 0.7) { const s = AC.createBufferSource(); s.buffer = noise(); s.loop = true; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + len); const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f); f.connect(g); g.connect(OUT || master); s.start(t); s.stop(t + len + 0.02); }
 function tone(t, len, f0, f1, vol, type = 'sine', att = 0.006) { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + len); const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0008, t + len); o.connect(g); g.connect(OUT || master); o.start(t); o.stop(t + len + 0.02); }
 // FM 종소리: 반짝이는 금속성 '팅'
 function fm(t, f, ratio, idx, len, vol, att = 0.002) {
@@ -74,21 +74,29 @@ function fm(t, f, ratio, idx, len, vol, att = 0.002) {
   m.connect(mg); mg.connect(c.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0006, t + len);
   c.connect(g); g.connect(OUT || master); c.start(t); m.start(t); c.stop(t + len + 0.05); m.stop(t + len + 0.05);
 }
-// 킬 사운드: 묵직한 타격 + 쨍한 종 + 반짝이 꼬리, 연속 킬마다 음이 올라가며 겹겹이 쌓임
-const KNOTE = [987.8, 1174.7, 1318.5, 1568, 1975.5];
+// 금관 스탭: 디튠된 톱니파 여러 개 + 필터가 확 열렸다 닫힘 (오케스트라 히트 느낌)
+function brass(t, fs, len, vol, att = 0.015, open = 3200) {
+  const a = AC, lp = a.createBiquadFilter(), g = a.createGain(); lp.type = 'lowpass'; lp.Q.value = 2;
+  lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(open, t + att + 0.03); lp.frequency.exponentialRampToValueAtTime(500, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.setValueAtTime(vol, t + Math.min(len * 0.3, 0.25)); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+  lp.connect(g); g.connect(OUT || master);
+  for (const f of fs) for (const dt of [-7, 0, 7]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.detune.setValueAtTime(dt, t); o.connect(lp); o.start(t); o.stop(t + len + 0.05); }
+}
+// 킬 사운드: 팀파니 쿵 + 금관 화음 스탭, 연속 킬마다 화음이 올라가고 커짐
+const KROOT = [73.42, 82.41, 98.0, 110.0, 130.81];
 function killSnd(t, n, vol) {
-  tone(t, 0.28, 150, 42, 0.85 * vol, 'sine', 0.001); tone(t, 0.12, 320, 90, 0.35 * vol, 'triangle', 0.001); // 쿵
-  nz(t, 0.03, 12000, 6000, 0.35 * vol, 'highpass', 0.8); nz(t, 0.06, 3000, 800, 0.25 * vol, 'bandpass', 1.2); // 탁
-  for (let i = 0; i < n; i++) { const tt = t + 0.02 + i * 0.05, f = KNOTE[i], last = i === n - 1; fm(tt, f, 3.5, last ? 2.2 : 1.4, last ? 1.1 : 0.55, (last ? 0.2 : 0.11) * vol); fm(tt, f * 2, 1.41, 0.8, last ? 0.8 : 0.35, (last ? 0.07 : 0.04) * vol); }
-  const tl = t + 0.02 + (n - 1) * 0.05; nz(tl, 0.7, 6000, 12000, 0.07 * vol * (0.7 + n * 0.15), 'bandpass', 3); // 반짝이 꼬리
-  if (n >= 2) tone(tl, 0.5, KNOTE[n - 1] / 4, KNOTE[n - 1] / 4, 0.06 * vol * n, 'sawtooth', 0.01);
-  if (n >= 3) { tone(t + 0.05, 0.9, 62, 36, 0.5 * vol, 'sine', 0.003); nz(t + 0.02, 0.5, 300, 4000, 0.12 * vol, 'bandpass', 1.4); }
+  const r = KROOT[n - 1], len = 0.55 + n * 0.18;
+  tone(t, 0.9, 95, 38, 0.95 * vol, 'sine', 0.002); nz(t, 0.35, 900, 60, 0.45 * vol, 'lowpass', 0.8); // 팀파니
+  nz(t, 0.05, 9000, 2500, 0.3 * vol, 'highpass', 0.7); // 타격 어택
+  brass(t + 0.005, [r * 2, r * 3, r * 4], len, 0.05 * vol * (1 + n * 0.12), 0.012, 2600 + n * 500);
+  brass(t + 0.005, [r], len * 1.1, 0.06 * vol, 0.01, 900);
+  if (n >= 2) brass(t + 0.01, [r * 5, r * 6], len, 0.025 * vol * n, 0.02, 4200); // 위로 화음 쌓기
+  if (n >= 3) { nz(t + 0.02, 1.6, 7000, 3000, 0.14 * vol, 'highpass', 0.5); tone(t, 1.5, 48, 30, 0.6 * vol, 'sine', 0.004); } // 심벌 + 서브
 }
 function aceSnd(t, vol) {
-  tone(t, 1.6, 75, 30, 0.9 * vol, 'sine', 0.002); nz(t, 0.08, 9000, 3000, 0.4 * vol, 'highpass');
-  for (let i = 0; i < 5; i++) fm(t + 0.04 + i * 0.07, KNOTE[i], 3.5, 2, 1.4 - i * 0.1, 0.13 * vol);
-  for (const f of [KNOTE[0] / 2, KNOTE[2] / 2, KNOTE[4] / 2]) tone(t + 0.4, 1.8, f, f, 0.05 * vol, 'sawtooth', 0.25);
-  nz(t + 0.3, 1.6, 4000, 14000, 0.1 * vol, 'bandpass', 2); fm(t + 0.45, 3951, 2.4, 1.2, 1.6, 0.08 * vol);
+  tone(t, 2.0, 80, 28, 1.0 * vol, 'sine', 0.002); nz(t, 0.6, 900, 50, 0.6 * vol, 'lowpass', 0.8); nz(t, 0.06, 9000, 2500, 0.4 * vol, 'highpass');
+  const r = 65.41; [[r, r * 1.5, r * 2], [r * 1.1225, r * 1.6818, r * 2.245], [r * 1.335, r * 2, r * 2.67]].forEach((ch, i) => brass(t + i * 0.16, ch.flatMap(f => [f * 2, f * 4]), i === 2 ? 2.4 : 0.5, 0.045 * vol, 0.015, 3600));
+  tone(t + 0.32, 2.0, 55, 40, 0.5 * vol, 'sine', 0.01); nz(t + 0.3, 2.4, 8000, 2500, 0.16 * vol, 'highpass', 0.5);
 }
 function crack(t, vol) { nz(t, 0.025, 11000, 5000, 0.55 * vol, 'highpass', 0.9); }
 function mech(t, vol) { tone(t + 0.004, 0.025, 2600, 1700, 0.045 * vol, 'square', 0.001); nz(t + 0.006, 0.03, 4500, 2500, 0.06 * vol, 'bandpass', 4); }
@@ -140,6 +148,10 @@ function sfx(kind, vol = 1, lv = 1) {
     case 'tick': tone(t, 0.05, 800, 0, 0.12 * vol); break;
     case 'onetap': tone(t, 0.5, 2600, 2500, 0.16 * vol, 'sine', 0.002); tone(t, 0.6, 1300, 1290, 0.12 * vol, 'sine', 0.002); bell(t + 0.02, 1975, 0.9, 0.12 * vol); nz(t, 0.25, 9000, 3000, 0.12 * vol, 'highpass'); tone(t, 0.25, 90, 40, 0.5 * vol, 'sine', 0.001); break;
     case 'beep': tone(t, 0.09, 1900, 1850, 0.16 * vol, 'square', 0.002); break;
+    case 'plantS': nz(t, 0.25, 2000, 600, 0.35 * vol, 'bandpass', 1.5); tone(t, 0.3, 140, 70, 0.4 * vol, 'sine', 0.003); tone(t + 0.05, 0.12, 1400, 1400, 0.12 * vol, 'square', 0.002); tone(t + 0.17, 0.12, 1760, 1760, 0.12 * vol, 'square', 0.002); break;
+    case 'plantK': { const f = [1200, 1350, 1500, 1650, 1800][Math.random() * 5 | 0]; tone(t, 0.06, f, f, 0.13 * vol, 'square', 0.002); nz(t, 0.02, 6000, 3000, 0.12 * vol, 'highpass'); break; }
+    case 'defS': nz(t, 0.18, 5000, 1500, 0.45 * vol, 'bandpass', 2); tone(t, 0.5, 90, 160, 0.35 * vol, 'sawtooth', 0.01); tone(t + 0.08, 0.35, 2200, 2600, 0.12 * vol, 'sine', 0.005); break;
+    case 'defK': nz(t, 0.04, 7000, 4000, 0.3 * vol, 'highpass'); tone(t, 0.05, 2600, 2000, 0.12 * vol, 'square', 0.001); nz(t + 0.09, 0.05, 3500, 1200, 0.22 * vol, 'bandpass', 3); tone(t, 0.32, 110, 115, 0.1 * vol, 'sawtooth', 0.02); break;
     case 'go': bell(t, 784, 0.6, 0.18 * vol); bell(t + 0.1, 1047, 0.7, 0.16 * vol); break;
     case 'click': tone(t, 0.03, 300, 0, 0.1 * vol, 'square'); break;
   }
@@ -256,7 +268,7 @@ function buildModel(e) {
   e.C.root.visible = e !== ME || !e.alive;
 }
 function spawnAt(e, at) {
-  const p = SPAWN[e.team][e.slot % 3];
+  const p = SPAWN[spawnSide(e)][e.slot % 3];
   if (at) e.pos.copy(at); else e.pos.set(p[0] + rnd(-0.6, 0.6), 0, p[1] + rnd(-0.6, 0.6));
   e.vel.set(0, 0, 0);
   if (!at) e.ry = e.team ? Math.PI / 2 : -Math.PI / 2;
@@ -340,12 +352,12 @@ function dealDmg(e, to, d, head, kb, src) {
   if (e.lsT > 0) e.hp = Math.min(HP, e.hp + d * 0.6);
   hitEnt(e.slot, to, d, head, kb, src);
 }
-function muzzleOf(e) { const v = eyeOf(e, V3()); v.y -= 0.25; const d = dirOf(e.ry, e.rx, V3()); const r = V3(Math.cos(e.ry), 0, -Math.sin(e.ry)); return v.addScaledVector(d, 0.85).addScaledVector(r, 0.15); }
+function muzzleOf(e) { if (e.C && e.C.muzzleWorld) { const m = e.C.muzzleWorld(V3()); if (m) return m; } const v = eyeOf(e, V3()); v.y -= 0.25; const d = dirOf(e.ry, e.rx, V3()); const r = V3(Math.cos(e.ry), 0, -Math.sin(e.ry)); return v.addScaledVector(d, 0.85).addScaledVector(r, 0.15); }
 function remoteShotFX(e, n) {
   const w = W[e.cur] || W.rifle; if (w.melee) { sfx('knife', distVol(e.pos, 20)); if (e.C) e.C.slash = 1; return; }
   const eye = eyeOf(e, V3()); const mz = muzzleOf(e);
   for (let p = 0; p < Math.min(n * w.pel, 4); p++) { const d = dirOf(e.ry + rnd(-w.sp, w.sp) * 2, e.rx + rnd(-w.sp, w.sp) * 2, V3()).normalize(); const t = rayWorld(eye, d, w.range); const hn = HITN.clone(), hb = HITB; const end = eye.clone().addScaledVector(d, t); tracer(mz, end, w.col); if (p === 0) { if (t < w.range - 0.1) impact(end, hn, hb); nearMiss(eye, d, t); } }
-  glow(mz, 0xffc070, 0.7, 0.05); gunSfx(e.cur, e.pos, distVol(e.pos, 70) * 1.15); e.shotT = now();
+  glow(mz, 0xffc070, 0.7, 0.05); gunSfx(e.cur, e.pos, distVol(e.pos, 70) * 1.15); e.shotT = now(); if (e.C && e.C.fire) e.C.fire(W[e.cur].pel > 1 ? 1.3 : 0.8);
 }
 // 칼: 앞쪽 부채꼴 안 가장 가까운 적
 function melee(e, heavy) {
@@ -407,7 +419,7 @@ function onEvent(ev) {
     if (a === ME) {
       const t = now(); multi.n = t - multi.t < 4.5 ? multi.n + 1 : 1; multi.t = t;
       if (aceByA) { killBanner(5, ev.hd, '에이스!', ev.w); at(null, () => sfx('ace', 1), 0.7); shake = Math.max(shake, 0.2); }
-      else { killBanner(multi.n, ev.hd, first ? '퍼스트 블러드' : null, ev.w, ev.ot); at(null, () => sfx('kill', 1, multi.n), 0.55); if (ev.hd) at(null, () => { const t = AC.currentTime; fm(t + 0.01, 3520, 2, 1, 0.25, 0.08); nz(t, 0.02, 14000, 8000, 0.25, 'highpass'); }, 0.3); if (first) setTimeout(() => sfx('fb', 0.7), 280); }
+      else { killBanner(multi.n, ev.hd, first ? '퍼스트 블러드' : null, ev.w, ev.ot); at(null, () => sfx('kill', 1, multi.n), 0.55); if (ev.hd) at(null, () => { const t = AC.currentTime; nz(t, 0.03, 12000, 6000, 0.3, 'highpass'); tone(t, 0.18, 260, 120, 0.25, 'triangle', 0.001); }, 0.3); if (first) setTimeout(() => sfx('fb', 0.7), 280); }
       if (ev.ot) { sfx('onetap', 1); oneTapFX(v); }
       statKill(ev);
       killFlash(aceByA || multi.n >= 3 ? 'gold' : 'red'); fovPunch = 3.5;
@@ -807,7 +819,7 @@ function moveInput() {
 }
 function pickPrimary(k) {
   S.w = k; saveS(); if (!ME) return;
-  const early = ME.alive && (isRange() || now() - ME.spawnedAt < 8 || Math.abs(ME.pos.x - SPAWN[ME.team][0][0]) < 5);
+  const early = ME.alive && (isRange() || now() - ME.spawnedAt < 8 || Math.abs(ME.pos.x - SPAWN[spawnSide(ME)][0][0]) < 5);
   if (early) { ME.prim = k; ME.ammo[k] = W[k].mag; ME.nextPrim = null; swap(ME, k, true); toast(`${W[k].n}(으)로 바꿨어`, 1000); }
   else { ME.nextPrim = k; toast(`다음 부활 때 ${W[k].n}`, 1000); }
   wpnButtons($('dW'), k, pickPrimary); wpnButtons($('loW'), k, pickPrimary);
@@ -827,7 +839,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') reload(ME);
   if (e.code === 'Digit1') swap(ME, ME.prim); if (e.code === 'Digit2') swap(ME, ME.sec || 'pistol'); if (e.code === 'Digit3') swap(ME, 'knife'); if (e.code === 'Digit4' && ME.bladeT > 0) swap(ME, 'blade');
   if (e.code === 'KeyQ') useSkill(ME, 'q'); if (e.code === 'KeyE') useSkill(ME, 'e'); if (e.code === 'KeyX') useSkill(ME, 'x');
-  if (e.code === 'KeyY') VM.look();
+  if (e.code === 'KeyY') { const was = VM.inspect > 0; VM.look(); if (!was && VM.inspect > 0 && ME && ME.cur === 'knife') for (const [t, k] of [[0.5, 'knife'], [0.9, 'knife'], [1.6, 'blade'], [2.45, 'stab'], [3.95, 'knife'], [4.35, 'knife']]) setTimeout(() => { if (VM.inspect > 0) sfx(k, 0.45); }, t * 1000); }
   if (e.code === 'KeyZ') ping();
   if (e.code === 'KeyB') { if (isBomb()) { if (canBuy()) buyMenu(); else toast('상점은 라운드 시작 전에만 열려', 1000); } else toggleLoadout(); }
 });
@@ -859,8 +871,8 @@ addEventListener('beforeunload', e => { if (G && !G.over && G.started) { e.preve
 // 탭 나갔다 오기 / 앱 전환
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = performance.now(); fireHeld = false; fire2 = false; for (const k in K) K[k] = false; if (TOUCH) { TT.joy = TT.look = TT.fire = null; TT.mx = TT.my = 0; } return; }
-  last = performance.now();
+  if (document.hidden) { hiddenAt = performance.now(); $('buy').hidden = true; fireHeld = false; fire2 = false; for (const k in K) K[k] = false; if (TOUCH) { TT.joy = TT.look = TT.fire = null; TT.mx = TT.my = 0; } return; }
+  last = performance.now(); resize(); VM.fixState && VM.fixState();
   try { ac(); if (AC && AC.state !== 'running') AC.resume(); } catch (e) {}
   if (G && !G.over && G.started && !TOUCH && !locked) { $('pause').hidden = false; }
 });
@@ -871,12 +883,15 @@ setInterval(() => {
   while (el > 0) { const d = Math.min(0.05, el); el -= d; try { step(d); } catch (e) { console.error(e); break; } }
 }, 250);
 // 그래픽 문맥 잃어버림(폰 앱 전환 등) 처리
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('그래픽 복구 중…', 2000); }, false);
-cv.addEventListener('webglcontextrestored', () => { toast('복구 완료', 1000); resize(); }, false);
+let ctxLost = false; const LOSE = (() => { try { return R.getContext().getExtension('WEBGL_lose_context'); } catch (e) { return null; } })();
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ctxLost = true; toast('그래픽 복구 중…', 2000); const tryR = n => setTimeout(() => { if (!ctxLost) return; try { LOSE && LOSE.restoreContext(); } catch (er) {} if (n > 0) tryR(n - 1); }, 1000); tryR(5); }, false);
+cv.addEventListener('webglcontextrestored', () => { ctxLost = false; toast('복구 완료', 1000); resize(); VM.fixState && VM.fixState(); }, false);
+addEventListener('focus', () => { resize(); VM.fixState && VM.fixState(); });
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === cv;
+  if (locked) { $('pause').hidden = true; $('buy').hidden = true; $('lockHint').hidden = true; } // 마우스 다시 잡히면 일시정지·상점 닫기
   if (!locked) { fireHeld = false; fire2 = false; ads = false; }
-  if (G && !TOUCH) { $('lockHint').hidden = locked || !!G.over || !$('pause').hidden || !$('set').hidden || !$('lo').hidden; if (!locked && !G.over && G.started && $('set').hidden && $('lo').hidden) $('pause').hidden = false; }
+  if (G && !TOUCH) { $('lockHint').hidden = locked || !!G.over || !$('pause').hidden || !$('set').hidden || !$('lo').hidden || !$('buy').hidden; if (!locked && !G.over && G.started && $('set').hidden && $('lo').hidden && $('buy').hidden) $('pause').hidden = false; }
 });
 addEventListener('mousemove', e => { if (locked) { if (Math.abs(e.movementX) > 700 || Math.abs(e.movementY) > 700) return; mdx += e.movementX; mdy += e.movementY; } }); // 가끔 튀는 값 무시
 
@@ -1119,17 +1134,26 @@ function stepBot(e, dt) {
     const aimY = tp.y + (T.crouch ? 1.1 : 1.45) + b.aimOff.y * dist * 0.1;
     const want = Math.atan2(-dx, -dz) + b.aimOff.x * 0.3, wantX = Math.atan2(aimY - (e.pos.y + eyeH(e)), dist);
     const dy = angD(e.ry, want);
-    e.ry += clamp(dy * Math.min(1, dt * 12), -L.turn * dt, L.turn * dt); e.rx += clamp((wantX - e.rx) * Math.min(1, dt * 12), -L.turn * dt, L.turn * dt);
+    b.av = lerp(b.av || 0, clamp(dy * 14, -L.turn, L.turn), Math.min(1, dt * 18)); e.ry += b.av * dt; // 조준 속도에 관성 e.rx += clamp((wantX - e.rx) * Math.min(1, dt * 12), -L.turn * dt, L.turn * dt);
     const pref = e.cur === 'shotgun' ? 5 : e.cur === 'sniper' ? 24 : e.cur === 'smg' ? 9 : 14;
-    const fwd = dist > pref + 3 ? 1 : dist < pref - 4 ? -0.7 : 0;
-    b.strT -= dt; if (b.strT <= 0) { b.strT = rnd(0.35, 1.2); b.strafe = Math.random() < 0.5 ? -1 : 1; if (Math.random() < 0.12 && e.onG) e.vel.y = JUMP; b.crT = Math.random() < 0.15 ? rnd(0.5, 1.2) : 0; b.stop = Math.random() < 0.35; }
-    b.crT -= dt; e.crouch = b.crT > 0 || e.slideT > 0;
-    const s = Math.sin(e.ry), c = Math.cos(e.ry); const stop = b.stop && b.react <= 0 ? 0.2 : 1;
-    mvx = (-s * fwd + c * b.strafe * 0.85) * stop; mvz = (-c * fwd - s * b.strafe * 0.85) * stop;
+    const runGun = e.cur === 'shotgun' || e.cur === 'smg' || dist < 6;
+    // 사람처럼: 옆으로 피킹(AD) → 멈춰서 짧게 끊어쏘기 → 다시 이동. 체력 낮거나 장전 중이면 뒤로 빠짐
+    const low = e.hp < 35 || e.rlT > 0; let fwd = low ? -0.8 : dist > pref + 3 ? 0.8 : dist < pref - 4 ? -0.6 : 0;
+    b.mode = b.mode || 'move'; b.modeT = (b.modeT || 0) - dt;
+    if (b.modeT <= 0) {
+      if (b.mode === 'move') { b.mode = 'shoot'; b.modeT = runGun ? rnd(0.5, 0.9) : rnd(0.32, 0.6); if (Math.random() < 0.22 && !runGun) b.crT = rnd(0.4, 0.9); }
+      else { b.mode = 'move'; b.modeT = rnd(0.28, 0.6); b.strafe = Math.random() < 0.7 ? -(b.strafe || 1) : (b.strafe || 1); if (Math.random() < 0.04 && e.onG && !low) e.vel.y = JUMP; }
+    }
+    b.crT = (b.crT || 0) - dt; e.crouch = b.crT > 0 || e.slideT > 0;
+    const s = Math.sin(e.ry), c = Math.cos(e.ry); const shooting = b.mode === 'shoot' && b.react <= 0;
+    const st = shooting && !runGun ? 0 : shooting ? 0.45 : 1, fw = shooting && !runGun ? 0 : fwd;
+    mvx = (-s * fw + c * (b.strafe || 1) * 0.9) * st; mvz = (-c * fw - s * (b.strafe || 1) * 0.9) * st;
+    if (!shooting && !low) { mvx *= 0.62; mvz *= 0.62; } // 교전 중엔 뛰지 않고 걷기
     b.react -= dt;
-    if (b.react <= 0 && Math.abs(dy) < 0.12 && dist < w.range * 0.9 && e.fireT <= 0 && e.equipT <= 0 && e.blind <= 0 && !busy(e)) {
+    const settled = runGun || Math.hypot(e.vel.x, e.vel.z) < 2.2;
+    if (b.react <= 0 && settled && (shooting || runGun) && Math.abs(dy) < 0.12 && dist < w.range * 0.9 && e.fireT <= 0 && e.equipT <= 0 && e.blind <= 0 && !busy(e)) {
       if (w.shell && e.rlT > 0 && e.ammo[e.cur] > 0) e.rlT = 0;
-      if (e.rlT <= 0 && e.ammo[e.cur] > 0) { if (e.overT <= 0) e.ammo[e.cur]--; e.fireT = w.rof * (w.auto ? rnd(1, 1.5) : rnd(1.2, 2.2)) * (e.overT > 0 ? 0.55 : 1) * (e.warpT > 0 ? 1.8 : 1); e.seq++; e.spray = Math.min(0.05, e.spray + w.spray); shoot(e); gunSfx(e.cur, e.pos, distVol(e.pos, 70) * 1.15); }
+      if (e.rlT <= 0 && e.ammo[e.cur] > 0) { if (e.overT <= 0) e.ammo[e.cur]--; e.fireT = w.rof * (w.auto ? rnd(1, 1.5) : rnd(1.2, 2.2)) * (e.overT > 0 ? 0.55 : 1) * (e.warpT > 0 ? 1.8 : 1); e.seq++; e.spray = Math.min(0.05, e.spray + w.spray); shoot(e); gunSfx(e.cur, e.pos, distVol(e.pos, 70) * 1.15); if (e.C && e.C.fire) e.C.fire(w.pel > 1 ? 1.3 : 0.8); }
     }
     if (b.skT <= 0) { b.skT = rnd(1.2, 2.6); if (Math.random() < L.skill) botSkills(e, T, dist); }
     b.path = [];
@@ -1141,7 +1165,7 @@ function stepBot(e, dt) {
       b.pathT = 3;
       let dest = b.last;
       if (isBomb() && (!dest || dest.distanceTo(e.pos) < 2)) { b.last = null; dest = bombDest(e); if (dest) { const [fx, fz] = freeSpot(dest.x, dest.z); dest.set(fx, 0, fz); } }
-      if (!dest || dest.distanceTo(e.pos) < 2) { b.last = null; const sgn = e.team ? -1 : 1; const [fx, fz] = freeSpot(rnd(-4, 24) * sgn, rnd(-19, 19)); dest = V3(fx, 0, fz); }
+      if (!dest || dest.distanceTo(e.pos) < 2) { b.last = null; const sgn = e.team ? -1 : 1; const [fx, fz] = freeSpot(rnd(-4, 24) * sgn * AX / 32, rnd(-AZ + 3, AZ - 3)); dest = V3(fx, 0, fz); }
       b.path = astar(e.pos.x, e.pos.z, dest.x, dest.z);
     }
     if (b.path.length) {
@@ -1231,7 +1255,7 @@ function stepRemote(e, dt) {
 function stateOf(e) { return { t: Math.round(clock()), x: +e.pos.x.toFixed(2), y: +e.pos.y.toFixed(2), z: +e.pos.z.toFixed(2), r: +e.ry.toFixed(3), p: +e.rx.toFixed(3), h: Math.round(e.hp), ar: Math.round(e.armor), a: e.alive ? 1 : 0, w: e.cur, ag: e.agent, q: e.seq, c: e.crouch ? 1 : 0, rl: e.rlT > 0 ? 1 : 0, fx: e.fx }; }
 
 /* ───────── HUD ───────── */
-function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); VM.setAspect(w / h); if (composer) { composer.setPixelRatio(R.getPixelRatio()); composer.setSize(w, h); if (fxaa) fxaa.material.uniforms.resolution.value.set(1 / (w * R.getPixelRatio()), 1 / (h * R.getPixelRatio())); } drawMiniBase(); }
+function resize() { const w = innerWidth, h = innerHeight; if (!w || !h) return; /* 창 최소화로 0이 되면 총 카메라가 깨짐 */ R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); VM.setAspect(w / h); if (composer) { composer.setPixelRatio(R.getPixelRatio()); composer.setSize(w, h); if (fxaa) fxaa.material.uniforms.resolution.value.set(1 / (w * R.getPixelRatio()), 1 / (h * R.getPixelRatio())); } drawMiniBase(); }
 addEventListener('resize', resize);
 function toast(t, ms = 2200) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), ms); }
 function center(t, col = '#fff') { const el = $('center'); el.textContent = t; el.style.color = col; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(center._t); center._t = setTimeout(() => el.textContent = '', 1800); }
@@ -1363,15 +1387,21 @@ function abilityHUD() {
 }
 
 /* ───────── 폭탄전 (라운드제) ───────── */
-const BOMB = { WIN: 4, BUY: 12, ROUND: 100, SPIKE: 40, PLANT: 3.5, DEFUSE: 6, HALF: 3, START: 800, MAXC: 9000 };
+const BOMB_SC = 1; // 폭탄전은 전용 큰 맵(공사장)에서 // 폭탄전은 맵을 넓게
+const BOMB = { WIN: 7, BUY: 15, ROUND: 110, SPIKE: 40, PLANT: 3.5, DEFUSE: 6, HALF: 6, START: 800, MAXC: 9000 };
 const SHOP = [['smg', 1600], ['shotgun', 1850], ['dmr', 2500], ['rifle', 2900], ['lmg', 3200], ['sniper', 4700], ['revolver', 800], ['a25', 400], ['a50', 1000]];
 const SHOPN = { a25: '가벼운 방어구 (+25)', a50: '무거운 방어구 (+50)' };
 const isBomb = () => G && G.rule === 'bomb';
 const isRange = () => G && G.rule === 'range';
 // 사이트: 수비 팀이 1(오른쪽)일 때 기준, 0이면 원점 대칭
-const SITES = { harbor: { A: [17.5, 17.5], B: [19.5, -13] }, yard: { A: [16, 14.3], B: [17.5, -13.6] } };
-function siteOf(k) { const B = G.R; const d = B ? 1 - B.atk : 1; const SS = SITES[MAP_ID] || { A: [16, 15], B: [16, -15] }; const p = SS[k]; return d === 1 ? { x: p[0], z: p[1] } : { x: -p[0], z: -p[1] }; }
-const SITE_R = 3.6;
+const SITES = { harbor: { A: [17.5, 17.5], B: [19.5, -13] }, yard: { A: [30, 26], B: [30, -27] } };
+function siteOf(k) { const B = G.R; const d = B ? 1 - B.atk : 1; const SS = SITES[MAP_ID] || { A: [16, 15], B: [16, -15] }; const p = SS[k]; const x = siteAt(p[0], p[1]); return d === 1 || SIDE_SPAWN() ? x : { x: -x.x, z: -x.z }; }
+// 비대칭 큰 맵: 사이트는 항상 오른쪽, 대신 공격·수비에 따라 스폰 위치를 바꿈
+const SIDE_SPAWN = () => MAP_ID === 'yard' && isBomb();
+function spawnSide(e) { return SIDE_SPAWN() && G.R ? (e.team === G.R.atk ? 0 : 1) : e.team; }
+// 넓힌 맵에서 사이트 위치: 가장 가까운 엄폐물 묶음과 같이 이동한 것처럼 그냥 배율 적용 후 빈 자리로
+const siteAt = (x, z) => ({ x: x * MSC, z: z * MSC });
+const SITE_R = 4.2;
 function inSite(p) { for (const k of ['A', 'B']) { const s = siteOf(k); if (Math.hypot(p.x - s.x, p.z - s.z) < SITE_R) return k; } return null; }
 let siteMeshes = [], spikeMesh = null;
 function siteTex(ch) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.strokeStyle = 'rgba(255,214,90,.9)'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 116, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,214,90,.85)'; g.font = '900 150px "Black Han Sans",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 136); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -1433,7 +1463,8 @@ function bombEvent(ev) {
   }
 }
 function buyMenu(refresh) {
-  const el = $('buy'); if (!refresh) el.hidden = !el.hidden; if (el.hidden) return;
+  const el = $('buy'); if (!refresh) el.hidden = !el.hidden; if (el.hidden) { if (!refresh && G && !TOUCH && !G.over) lockMouse(); return; }
+  $('pause').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
   const me = ME.slot; $('buyCr').textContent = credits(me);
   const list = $('buyL'); list.replaceChildren();
@@ -1462,6 +1493,18 @@ function actTick(e, dt, want) {
   if (e.act.t >= need) { e.act = null; if (kind === 'plant') emit({ k: 'pl', s: e.slot, ...xyz(e.pos), site: inSite(e.pos), t: Math.round(clock()) }); else emit({ k: 'df', s: e.slot }); }
 }
 // 폭탄 떨어뜨림/줍기 (로컬)
+// 설치·해체 소리: 근처 모두에게 들림 (상대 해체 소리 듣고 견제 가능)
+function actSounds() {
+  const B = G.R; const tn = now();
+  for (const o of G.ents) {
+    if (!o) continue; const acting = o.alive && (o.act || (o.ctrl === 'remote' && (o.fx & 4096)));
+    if (!acting) { o._acting = false; continue; }
+    const kind = o.act ? o.act.k : (o.team === B.atk ? 'plant' : 'defuse'); const loud = o === ME ? 0.7 : 1.25;
+    if (!o._acting) { o._acting = true; o._asT = tn; at(o.pos, () => sfx(kind === 'plant' ? 'plantS' : 'defS', loud), 0.5);
+      if (o !== ME && kind === 'defuse' && ME.team === B.atk) center('적이 폭탄 해체 중!', '#ff6b78'); else if (o !== ME && kind === 'plant' && ME.team !== B.atk) center('적이 폭탄 설치 중!', '#ff6b78'); }
+    const iv = kind === 'plant' ? 0.22 : 0.3; if (tn - o._asT > iv) { o._asT = tn; at(o.pos, () => sfx(kind === 'plant' ? 'plantK' : 'defK', loud), 0.45); }
+  }
+}
 function spikeTick() {
   const B = G.R; if (!B || B.planted) return;
   const c = B.carrier >= 0 ? G.ents[B.carrier] : null;
@@ -1507,6 +1550,7 @@ function roundStep(dt) {
   G.live = B.phase === 'live'; G.started = true;
   if (B.phase === 'buy' && amHost) botBuy();
   if (B.phase === 'live') spikeTick();
+  actSounds();
   // 시간 표시
   let left, red = false;
   if (B.phase === 'buy') left = BOMB.BUY - el; else if (B.planted && !B.over) { left = BOMB.SPIKE - (t - B.planted.t) / 1000; red = true; } else if (B.phase === 'live') left = BOMB.ROUND - (el - BOMB.BUY); else left = 0;
@@ -1524,7 +1568,7 @@ function roundStep(dt) {
   if ($('bombHint').textContent !== hint) $('bombHint').textContent = hint; $('bombHint').hidden = !hint || !!ME.act;
   if ($('mAct')) $('mAct').hidden = !(TOUCH && hint && B.phase === 'live');
   // 구매 단계엔 스폰 밖으로 못 나감
-  if (B.phase === 'buy') for (const e of G.ents) if (e && local(e)) { const sx = SPAWN[e.team][0][0]; if (sx > 0) e.pos.x = Math.max(e.pos.x, 26); else e.pos.x = Math.min(e.pos.x, -26); }
+  if (B.phase === 'buy') for (const e of G.ents) if (e && local(e)) { const sx = SPAWN[spawnSide(e)][0][0]; if (sx > 0) e.pos.x = Math.max(e.pos.x, AX - 6); else e.pos.x = Math.min(e.pos.x, -AX + 6); }
 }
 // 봇: 폭탄전 목표 지점
 function bombDest(e) {
@@ -1544,8 +1588,9 @@ function botAct(e, dt) { // 봇 설치/해체: 적이 안 보이고 목표 위�
 async function startMatch(cfg) {
   if (G) cleanupMatch();
   showScreen(null); $('loading').hidden = false;
-  const mapId = cfg.map && MAPS[cfg.map] ? cfg.map : 'plaza';
-  if (mapId !== MAP_ID) { loadMap(mapId); buildWorld(scene, Q); }
+  const mapId = cfg.rule === 'bomb' ? 'yard' : cfg.map && MAPS[cfg.map] ? cfg.map : 'plaza';
+  const msc = cfg.rule === 'bomb' ? BOMB_SC : 1;
+  if (mapId !== MAP_ID || msc !== MSC) { loadMap(mapId, msc); buildWorld(scene, Q); }
   try { await preload([S.ag, ...cfg.slots.filter(Boolean).map(s => s.a || 'wind')]); } catch (e) { console.warn(e); }
   $('loading').hidden = true;
   for (const m of siteMeshes) scene.remove(m); siteMeshes = []; if (spikeMesh) scene.remove(spikeMesh);
@@ -1700,7 +1745,7 @@ function render(dt) {
       C.root.visible = o.alive || tnow - o.diedAt < 3;
       C.root.position.copy(o.pos); C._ry = C._ry === undefined ? o.ry : C._ry + angD(C._ry, o.ry) * Math.min(1, dt * 16); C.root.rotation.y = o.alive ? C._ry : o.ry; // 몸 돌리기 부드럽게
       if (o.alive) C.setGun(o.cur);
-      C.update({ spd: o.spd, fwd: o.fwd, side: o.side, onG: o.onG, crouch: o.crouch || !!o.act || !!(o.ctrl === 'remote' && (o.fx & 4096)), rx: o.rx, alive: o.alive, dt, ry: o.ry, reload: o.ctrl === 'remote' ? o.rlFlag : o.rlT > 0 });
+      C.update({ spd: o.spd, fwd: o.fwd, side: o.side, onG: o.onG, crouch: o.crouch || !!o.act || !!(o.ctrl === 'remote' && (o.fx & 4096)), act: !!o.act || !!(o.ctrl === 'remote' && (o.fx & 4096)), rx: o.rx, alive: o.alive, dt, ry: o.ry, reload: o.ctrl === 'remote' ? o.rlFlag : o.rlT > 0 });
       const enemy = enemyOf(o, ME); C.setOutline(enemy, enemy && o.reveal > 0);
       const key = `${o.name}|${Math.round(o.hp)}|${Math.round(o.armor)}|${enemy}`; if (key !== o._tag) { o._tag = key; C.drawTag(o.name, o.hp, !enemy, o.armor); }
       C.tag.visible = o.alive && !enemy; // 적 이름표는 안 보임 (위치 노출 방지)
@@ -1967,7 +2012,7 @@ function showDetailTab(tab) {
 $('dtAg').onclick = () => showDetailTab('ag'); $('dtW').onclick = () => showDetailTab('w'); $('bDvClose').onclick = () => $('detail').hidden = true;
 $('bWDetail').onclick = () => openDetail(S.ag, 'w');
 $('bBuyClose').onclick = () => { $('buy').hidden = true; if (G && !TOUCH && !G.over) lockMouse(); };
-function ruleBtns() { document.querySelectorAll('#ruleP button').forEach(b => { b.classList.toggle('on', b.dataset.r === S.rule); b.onclick = () => { S.rule = b.dataset.r; saveS(); ruleBtns(); }; }); }
+function ruleBtns() { document.querySelectorAll('#ruleP button').forEach(b => { b.classList.toggle('on', b.dataset.r === S.rule); b.onclick = () => { S.rule = b.dataset.r; saveS(); ruleBtns(); }; }); const pm = $('pMap'); if (pm) { pm.disabled = S.rule === 'bomb'; pm.title = S.rule === 'bomb' ? '폭탄전은 전용 맵(오량 공사장)' : ''; } }
 ruleBtns(); $('pRule').value = S.rule;
 
 // 설정창
@@ -2086,7 +2131,7 @@ $('bPMake').onclick = async () => { if (!NET.ok) return toast('서버 연결이 
 $('bPJoin').onclick = async () => { if (!NET.ok) return toast('서버 연결이 필요해'); const c = $('pIn').value.trim().toUpperCase(); const r = await net.joinParty(c, { n: S.nick }); if (r !== true) toast(r); refreshLobby(); };
 $('bPLeave').onclick = () => { net.leaveParty(); refreshLobby(); };
 $('bPCopy').onclick = () => copy(net.party && net.party.code, 'P');
-function copy(t, k) { if (!t) return; const url = `${location.origin}${location.pathname}#${k}-${t}`; const txt = `오량 스쿼드 ${k === 'R' ? '친선전' : '파티'} 같이 하자! 코드 ${t}\n${url}`; try { navigator.clipboard.writeText(txt).then(() => toast('링크 복사했어: ' + t), () => toast('코드: ' + t)); } catch (e) { toast('코드: ' + t); } }
+function copy(t, k) { if (!t) return; const url = `${location.origin}${location.pathname}#${k}-${t}`; const txt = `오량 프로토콜 ${k === 'R' ? '친선전' : '파티'} 같이 하자! 코드 ${t}\n${url}`; try { navigator.clipboard.writeText(txt).then(() => toast('링크 복사했어: ' + t), () => toast('코드: ' + t)); } catch (e) { toast('코드: ' + t); } }
 net.onToast = toast;
 
 showScreen('lobby'); refreshLobby();

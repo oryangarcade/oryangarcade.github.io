@@ -1,10 +1,10 @@
-// 오량 스쿼드 캐릭터: 실제 3D 모델(glTF) + 애니메이션 + 손 IK + 외곽선
+// 오량 프로토콜 캐릭터: 실제 3D 모델(glTF) + 애니메이션 + 손 IK + 외곽선
 // 모델: Soldier·Xbot·Michelle (Mixamo), RobotExpressive (Quaternius, CC0)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-import { AG, OUTC, HP } from './config.js?v=20';
-import { gunModel } from './chars.js?v=20';
+import { AG, OUTC, HP } from './config.js?v=21';
+import { gunModel } from './chars.js?v=21';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -209,6 +209,8 @@ export class Char {
     if (ally) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(58, 42, 140, 12); g.fillStyle = '#56c7ff'; g.fillRect(60, 44, 136 * clamp(hp / HP, 0, 1), 8); if (armor > 0) { g.fillStyle = '#e8f4ff'; g.fillRect(60, 44, 136 * clamp(armor / 50, 0, 1), 3); } }
     this.t.needsUpdate = true;
   }
+  fire(k = 1) { this.kickT = Math.min(1.4, (this.kickT || 0) + k); }
+  muzzleWorld(v) { if (!this.gun || !this.gun.userData.muzzle || !this.root.visible) return null; this.gun.userData.muzzle.getWorldPosition(v); return v; }
   hit() { this.flash = 1; this.flinch = 1; this.flinchS = Math.random() < 0.5 ? -1 : 1; }
   kill(dir) { this.die = 0.0001; if (dir) this.fall.copy(dir).setY(0).normalize(); if (this.act.death) { this.act.death.reset().play(); this.act.death.setEffectiveWeight(1); } }
   revive() { this.die = 0; this.body.rotation.set(0, 0, 0); this.body.position.set(0, 0, 0); if (this.act.death) this.act.death.stop(); }
@@ -260,7 +262,8 @@ export class Char {
       }
     }
     // 조준 각도: 상체 숙이기 + 총 방향
-    const rx = clamp(s.rx, -1.1, 1.1);
+    this.ak = lerp(this.ak || 0, s.act ? 1 : 0, Math.min(1, dt * 7)); this.at = (this.at || 0) + dt; // 설치/해체: 상체 숙이고 손을 바닥으로
+    const rx = clamp(s.rx, -1.1, 1.1) * (1 - this.ak) + this.ak * (0.95 + Math.sin(this.at * 13) * 0.05);
     this.aim.position.y = (this.robot ? 1.05 : 1.36) - this.cr * (this.robot ? 0.22 : 0.38);
     this.aim.rotation.x = rx;
     const per = rx / Math.max(1, this.spine.length) * 0.55;
@@ -269,8 +272,10 @@ export class Char {
     // 재장전: 총 내리고 기울이기
     this.rl = lerp(this.rl, s.reload ? 1 : 0, Math.min(1, dt * 8));
     this.slash = Math.max(0, this.slash - dt * 4);
-    this.gunHold.rotation.set(-this.rl * 0.5 + this.slash * 1.2, this.slash * 0.8, this.rl * 0.7);
-    this.gunHold.position.set(0.16, -0.08 - this.rl * 0.08, -0.34 + this.slash * 0.15);
+    this.kickT = Math.max(0, (this.kickT || 0) - dt * 9); const kk = Math.min(1, this.kickT);
+    if (kk > 0 && !this.robot) for (const b of this.spine) b.rotateX(-kk * 0.04);
+    this.gunHold.rotation.set(-this.rl * 0.5 + this.slash * 1.2 - this.ak * 0.9 + kk * 0.22, this.slash * 0.8 + this.ak * 0.5, this.rl * 0.7 + this.ak * 0.6);
+    this.gunHold.position.set(0.16 - this.ak * 0.12 + 0, -0.08 - this.rl * 0.08 - this.ak * (0.1 + Math.abs(Math.sin(this.at * 13)) * 0.04), -0.34 + this.slash * 0.15 + this.ak * 0.1 + kk * 0.06);
     this.root.updateMatrixWorld(true);
     // 손을 총에 붙이기
     if (this.gun) {
