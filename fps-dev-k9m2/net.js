@@ -35,7 +35,8 @@ export const net = {
         if (!firebase.apps.find(a => a.name === '[DEFAULT]')) firebase.initializeApp(CFG);
         firebase.auth().onAuthStateChanged(u => { if (u && u.displayName && /^플레이어\d+$/.test(this.nick)) { const n = u.displayName.split(' ')[0].slice(0, 10); this.onToast(`${n} 님 환영해!`); this._gname = n; this.onChange(); } });
       } catch (e) {}
-      const app = firebase.apps.find(a => a.name === 'fps') || firebase.initializeApp(CFG, 'fps');
+      const AN = 'fps' + ((new URLSearchParams(location.search).get('u') || '').replace(/\W/g, '').slice(0, 4)); // ?u=2 → 같은 브라우저에서 두 번째 플레이어 테스트
+      const app = firebase.apps.find(a => a.name === AN) || firebase.initializeApp(CFG, AN);
       const auth = app.auth();
       const user = await new Promise(ok => { const un = auth.onAuthStateChanged(u => { un(); ok(u); }); });
       this.uid = user ? user.uid : (await auth.signInAnonymously()).user.uid;
