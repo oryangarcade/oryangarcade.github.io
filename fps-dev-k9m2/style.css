@@ -211,24 +211,24 @@ tr.mine td{background:rgba(255,212,71,.16)}
 #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35)}
 .mb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(15,25,35,.45);font-weight:900;font-size:12px;color:#fff;touch-action:none;width:56px;height:56px}
 .mb.on{background:rgba(255,212,71,.35)}
-.mb.fire{right:36px;bottom:70px;width:92px;height:92px;background:rgba(255,70,85,.3);border-color:rgba(255,120,130,.7);font-size:30px}
-#mAds{right:140px;bottom:150px}
-#mJump{right:140px;bottom:30px}
-#mCrouch{right:205px;bottom:72px;width:50px;height:50px}
-#mRel{right:40px;bottom:180px;width:50px;height:50px}
-#mSwap{right:100px;bottom:220px;width:50px;height:50px}
+.mb.fire{right:30px;bottom:60px;width:92px;height:92px;background:rgba(255,70,85,.3);border-color:rgba(255,120,130,.7);font-size:30px}
+#mAds{right:140px;bottom:115px}
+#mJump{right:140px;bottom:28px}
+#mCrouch{right:205px;bottom:55px;width:50px;height:50px}
+#mRel{right:30px;bottom:172px;width:50px;height:50px}
+#mSwap{right:95px;bottom:188px;width:50px;height:50px}
 .mb.sk{width:52px;height:52px;border-radius:6px}
 .mb.sk span{font-size:22px}
 .mb.sk kbd{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-size:9px;height:15px;min-width:16px}
 .mb.sk.cool{opacity:.4}
-#mQ{right:280px;bottom:20px}#mE{right:280px;bottom:84px}#mX{right:280px;bottom:148px}
+#mQ{right:205px;bottom:255px}#mE{right:145px;bottom:255px}#mX{right:85px;bottom:255px}
 .mb.sk.ult.ready{border-color:var(--gold);box-shadow:0 0 14px rgba(255,212,71,.9)}
 body.touch #bot{left:auto;right:auto;left:50%;bottom:6px;transform:translateX(-50%) scale(.78);transform-origin:bottom center}
 body.touch #abil{display:none}
 body.touch #ammo{right:auto;left:180px;bottom:8px;transform:scale(.8);transform-origin:bottom left}
 body.touch #mini{top:54px;left:8px}
 body.touch #top{transform:translateX(-50%) scale(.85);transform-origin:top center}
-body.touch #feed{font-size:11px;top:52px}
+body.touch #feed{font-size:11px;top:64px;right:50%;transform:translateX(50%);align-items:center}
 
 #toast{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:60;background:rgba(15,25,35,.92);border-left:4px solid var(--en);padding:10px 18px;border-radius:3px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90vw}
 #toast.on{opacity:1}
