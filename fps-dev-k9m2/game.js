@@ -146,7 +146,7 @@ function newEnt(slot, info) {
 function buildModel(e) {
   if (e.C) scene.remove(e.C.root);
   e.C = makeChar(e.agent, Q !== 'low'); scene.add(e.C.root); e.C.gunKey = ''; setCharGun(e.C, e.cur); e._tag = '';
-  if (ME) setOutline(e.C, enemyOf(e, ME), e.team === ME.team);
+  if (ME) setOutline(e.C, enemyOf(e, ME), false);
 }
 function spawnAt(e) {
   const p = SPAWN[e.team][e.slot % 3];
@@ -828,7 +828,7 @@ function startMatch(cfg) {
   ME = G.ents[cfg.mySlot];
   ME.ctrl = 'me'; ME.agent = S.ag; ME.prim = S.w; buildModel(ME); spawnAt(ME); ME.C.root.visible = false;
   if (!G.net) for (const e of G.ents) if (e && e !== ME) e.ctrl = 'bot';
-  for (const e of G.ents) if (e) setOutline(e.C, enemyOf(e, ME), e.team === ME.team);
+  for (const e of G.ents) if (e) setOutline(e.C, enemyOf(e, ME), false);
   showScreen(null); $('hud').hidden = false; document.body.classList.add('playing');
   $('mob').hidden = !TOUCH; $('dead').hidden = true; $('feed').replaceChildren();
   $('goal').textContent = `먼저 ${WIN_K}킬 · ${cfg.mode === 'friendly' ? '친선전 (보상 없음)' : '빠른 대전'}`;
@@ -933,7 +933,7 @@ function render(dt) {
       C.root.position.copy(o.pos); C.root.rotation.y = o.ry;
       setCharGun(C, o.cur);
       animChar(C, { spd: o.spd, onG: o.onG, crouch: o.crouch, rx: o.rx, alive: o.alive, t: tnow, fwd: o.fwd, reload: o.ctrl === 'remote' ? o.rlFlag : o.rlT > 0 }, dt);
-      const enemy = enemyOf(o, ME); setOutline(C, enemy, !enemy || o.reveal > 0);
+      const enemy = enemyOf(o, ME); setOutline(C, enemy, enemy && o.reveal > 0);
       const key = `${o.name}|${Math.round(o.hp)}|${Math.round(o.armor)}|${enemy}`; if (key !== o._tag) { o._tag = key; drawTag(C, o.name, o.hp, !enemy, o.armor); }
       C.tag.visible = o.alive && (!enemy || (o.pos.distanceTo(ME.pos) < 30 && o.seenT > tnow));
       if (o.prot > 0 && o.alive) C.root.visible = Math.floor(tnow * 10) % 2 === 0;
