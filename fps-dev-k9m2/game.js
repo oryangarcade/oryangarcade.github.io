@@ -248,7 +248,7 @@ const vmMeshes = {};
   for (const k in vmMeshes) { vmMeshes[k].visible = false; VM.add(vmMeshes[k]); }
   const hand = mk(VM, 0.09, 0.09, 0.2, skinMat, 0, -0.1, 0.05);
 }
-VM.position.set(0.24, -0.22, -0.35);
+VM.position.set(0.2, -0.2, -0.42); VM.scale.setScalar(0.72);
 const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,220,1)'); gr.addColorStop(0.3, 'rgba(255,200,80,.8)'); gr.addColorStop(1, 'rgba(255,120,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 flash.scale.set(0.35, 0.35, 1); flash.visible = false; VM.add(flash);
 
@@ -310,7 +310,7 @@ function shoot(e, scoped) {
       const tb = rayBox(eye, d, bb); if (tb >= 0 && tb < t) { t = tb; hitE = o; head = false; }
     }
     const end = eye.clone().addScaledVector(d, t);
-    if (p < 3) { const mz = e === ME ? cam.localToWorld(new THREE.Vector3(0.24, -0.18, -0.95)) : eye.clone().add(new THREE.Vector3(0, -0.2, 0)).addScaledVector(d, 0.8); tracer(mz, end, w.col); }
+    if (p < 3) { const mz = e === ME ? cam.localToWorld(new THREE.Vector3(0.2, -0.17, -0.95)) : eye.clone().add(new THREE.Vector3(0, -0.2, 0)).addScaledVector(d, 0.8); tracer(mz, end, w.col); }
     if (hitE) {
       let dmg = w.dmg * (head ? w.head : 1); if (w.fall) dmg *= clamp(1 - (t - 7) / 22, 0.3, 1);
       dmgTo[hitE.slot] = (dmgTo[hitE.slot] || 0) + dmg; if (head) anyHead = true; firstHit = firstHit || end;
@@ -693,7 +693,7 @@ function render(dt) {
     cam.position.set(ME.pos.x, ME.pos.y + EYE, ME.pos.z); cam.rotation.set(ME.rx, ME.ry, 0, 'YXZ');
     // 총 흔들림
     ME.recoil = Math.max(0, ME.recoil - dt * 8); const bob = Math.hypot(ME.vel.x, ME.vel.z) > 1 && ME.onG ? Math.sin(now() * 11) : 0;
-    VM.position.set(0.24 + bob * 0.01, -0.22 + Math.abs(bob) * 0.012 - (ME.rlT > 0 ? 0.12 : 0), -0.35 + ME.recoil * 0.06);
+    VM.position.set(0.2 + bob * 0.01, -0.2 + Math.abs(bob) * 0.012 - (ME.rlT > 0 ? 0.1 : 0), -0.42 + ME.recoil * 0.05);
     VM.rotation.x = ME.recoil * 0.12 + (ME.rlT > 0 ? -0.5 : 0);
     for (const e of G.ents) {
       if (!e || e === ME) continue;
@@ -857,4 +857,4 @@ showScreen('lobby'); refreshLobby();
 net.init(S.nick).then(() => refreshLobby()).catch(() => refreshLobby());
 
 // 개발용 접근
-window.__fps = { get G() { return G; }, get ME() { return ME; }, soloQuick, S };
+window.__fps = { get G() { return G; }, get ME() { return ME; }, soloQuick, S, emit: ev => emit(ev) };
