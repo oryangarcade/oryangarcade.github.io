@@ -35,9 +35,24 @@ export function gunModel(key, fp) {
     const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); p.add(o); return o;
   };
   const cyl = (r, l, m, x, y, z, p = g, seg = 14) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, fp ? seg : 8), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); p.add(o); return o; };
-  const rail = (z0, z1, y) => { if (!fp) return; box(0.03, 0.008, z1 - z0, M.dsteel, 0, y, (z0 + z1) / 2); for (let z = z0 + 0.008; z < z1; z += 0.016) box(0.034, 0.006, 0.006, M.dsteel, 0, y + 0.006, z); };
+  const rail = (z0, z1, y) => { if (!fp) return; box(0.03, 0.008, z1 - z0, M.dsteel, 0, y, (z0 + z1) / 2); for (let z = z0 + 0.008; z < z1; z += 0.016) { const t = box(0.034, 0.004, 0.006, M.dsteel, 0, y + 0.004, z); } };
   const guard = (z, y) => { if (!fp) return; const t = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0045, 6, 16, Math.PI), M.poly); t.rotation.set(0, Math.PI / 2, Math.PI); t.position.set(0, y, z); g.add(t); const tr = box(0.006, 0.022, 0.006, M.dsteel, 0, y - 0.008, z + 0.004); tr.rotation.x = 0.35; };
-  const reddot = (z, y) => { box(0.034, 0.012, 0.05, M.dsteel, 0, y, z); const h = box(0.034, 0.036, 0.008, M.gun, 0, y + 0.022, z - 0.02); box(0.006, 0.03, 0.044, M.gun, 0.015, y + 0.02, z); box(0.006, 0.03, 0.044, M.gun, -0.015, y + 0.02, z); box(0.034, 0.006, 0.044, M.gun, 0, y + 0.036, z); if (fp) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.024), new THREE.MeshStandardMaterial({ color: 0x66ccff, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.25 })); l.position.set(0, y + 0.02, z - 0.016); g.add(l); const d = new THREE.Mesh(new THREE.SphereGeometry(0.0018, 6, 4), M.dot); d.position.set(0, y + 0.02, z - 0.0165); g.add(d); } return h; };
+  const reddot = (z, y) => { // 반사식 조준경 (렌즈 + 빛나는 점)
+    box(0.03, 0.01, 0.056, M.dsteel, 0, y, z); box(0.036, 0.008, 0.03, M.gun, 0, y + 0.007, z + 0.008);
+    const cy = y + 0.03, fz = z - 0.026;
+    box(0.004, 0.046, 0.044, M.gun, 0.024, cy, z - 0.01); box(0.004, 0.046, 0.044, M.gun, -0.024, cy, z - 0.01);
+    const top = box(0.052, 0.004, 0.046, M.gun, 0, cy + 0.024, z - 0.01); top.rotation.x = -0.05;
+    box(0.052, 0.006, 0.005, acc, 0, cy - 0.021, fz); box(0.052, 0.004, 0.005, M.gun, 0, cy + 0.0225, fz);
+    if (fp) {
+      const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.046, 0.042), new THREE.MeshStandardMaterial({ color: 0x8fd4ff, metalness: 0.5, roughness: 0.02, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); lens.position.set(0, cy, fz + 0.001); g.add(lens);
+      const rc = document.createElement('canvas'); rc.width = rc.height = 64; const x = rc.getContext('2d');
+      const gl = x.createRadialGradient(32, 32, 0, 32, 32, 12); gl.addColorStop(0, 'rgba(255,90,100,1)'); gl.addColorStop(0.35, 'rgba(255,40,60,.9)'); gl.addColorStop(1, 'rgba(255,0,30,0)'); x.fillStyle = gl; x.fillRect(0, 0, 64, 64);
+      x.strokeStyle = 'rgba(255,60,80,.75)'; x.lineWidth = 2.2; x.beginPath(); x.arc(32, 32, 22, 0, Math.PI * 2); x.stroke();
+      const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace;
+      const ret = new THREE.Mesh(new THREE.PlaneGeometry(0.014, 0.014), new THREE.MeshBasicMaterial({ map: rt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); ret.position.set(0, cy, fz + 0.002); ret.renderOrder = 5; g.add(ret); u.reticle = ret;
+    }
+    u.dotY = cy; return top;
+  };
   const muzzle = new THREE.Object3D(); const eject = new THREE.Object3D();
   if (key === 'pistol') {
     box(0.038, 0.03, 0.19, M.poly, 0, 0.026, -0.058); u.bolt = box(0.042, 0.036, 0.21, M.gun, 0, 0.058, -0.062);
@@ -45,8 +60,8 @@ export function gunModel(key, fp) {
     if (fp) { for (let i = 0; i < 6; i++) box(0.0435, 0.022, 0.0035, M.dsteel, 0, 0.06, 0.012 + i * 0.008); box(0.03, 0.012, 0.04, M.dsteel, 0, 0.074, -0.055); }
     const gr = box(0.036, 0.115, 0.052, M.poly, 0, -0.045, 0.022); gr.rotation.x = 0.25;
     u.mag = box(0.03, 0.1, 0.042, M.dsteel, 0, -0.056, 0.031); u.mag.rotation.x = 0.25;
-    box(0.008, 0.012, 0.01, M.white, 0, 0.082, -0.158); box(0.014, 0.012, 0.008, M.white, 0, 0.082, 0.03); guard(-0.03, -0.006); cyl(0.0085, 0.012, M.dsteel, 0, 0.056, -0.171);
-    muzzle.position.set(0, 0.056, -0.18); eject.position.set(0.03, 0.07, -0.04); u.adsY = 0.084;
+    box(0.005, 0.011, 0.008, M.white, 0, 0.081, -0.158); box(0.006, 0.012, 0.008, M.gun, 0.008, 0.082, 0.03); box(0.006, 0.012, 0.008, M.gun, -0.008, 0.082, 0.03); guard(-0.03, -0.006); cyl(0.0085, 0.012, M.dsteel, 0, 0.056, -0.171);
+    muzzle.position.set(0, 0.056, -0.18); eject.position.set(0.03, 0.07, -0.04); u.adsY = 0.089;
   } else if (key === 'smg') {
     box(0.055, 0.08, 0.34, M.gun, 0, 0, -0.1); box(0.05, 0.034, 0.2, acc, 0, 0.05, -0.12);
     cyl(0.02, 0.06, M.dsteel, 0, 0.01, -0.29); cyl(0.016, 0.12, M.steel, 0, 0.01, -0.33);
@@ -62,7 +77,7 @@ export function gunModel(key, fp) {
     u.mag = box(0.042, 0.17, 0.07, M.poly, 0, -0.12, -0.14); u.mag.rotation.x = -0.25;
     box(0.05, 0.09, 0.22, acc, 0, -0.02, 0.18); box(0.054, 0.1, 0.025, M.poly, 0, -0.025, 0.295);
     rail(-0.3, 0.02, 0.054); reddot(-0.1, 0.064);
-    box(0.012, 0.03, 0.012, M.dsteel, 0, 0.07, -0.46); u.bolt = box(0.02, 0.025, 0.05, M.steel, 0.035, 0.03, -0.1);
+    u.bolt = box(0.02, 0.025, 0.05, M.steel, 0.035, 0.03, -0.1);
     muzzle.position.set(0, 0.01, -0.74); eject.position.set(0.04, 0.03, -0.1); u.adsY = 0.112;
   } else if (key === 'shotgun') {
     box(0.065, 0.08, 0.36, M.gun, 0, 0, -0.12); cyl(0.024, 0.46, M.dsteel, 0, 0.03, -0.43); cyl(0.022, 0.36, M.gun, 0, -0.025, -0.4);
@@ -100,6 +115,7 @@ export function gunModel(key, fp) {
     for (let i = 0; i < 3; i++) { const b = box(0.012, 0.03, 0.22, acc, (i - 1) * 0.05, 0.0, -0.12); b.rotation.y = (i - 1) * 0.15; }
     box(0.05, 0.04, 0.06, M.dsteel, 0, -0.02, 0.02); muzzle.position.set(0, 0, -0.25); eject.position.set(0, 0, 0); u.adsY = 0.02;
   }
+  if (u.dotY) u.adsY = u.dotY;
   g.add(muzzle, eject); u.muzzle = muzzle; u.eject = eject; u.key = key;
   if (u.mag) { u.magPos = u.mag.position.clone(); u.magRot = u.mag.rotation.clone(); }
   if (u.bolt) u.boltPos = u.bolt.position.clone();

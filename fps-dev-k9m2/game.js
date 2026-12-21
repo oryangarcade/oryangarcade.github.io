@@ -1208,7 +1208,7 @@ function step(dt) {
   fovPunch = Math.max(0, fovPunch - dt * 14);
   const tf = S.fov / lerp(1, w.zoom, adsK) - fovPunch; if (Math.abs(cam.fov - tf) > 0.01) { cam.fov = tf; cam.updateProjectionMatrix(); }
   const gap = clamp(spreadOf(ME) * innerHeight / (cam.fov * Math.PI / 180) * 0.9 + 3, 3, 60); const xs = $('xh');
-  xs.style.setProperty('--g', gap + 'px'); xs.style.display = scoped || !ME.alive || guide ? 'none' : '';
+  xs.style.setProperty('--g', gap + 'px'); xs.style.display = scoped || !ME.alive || guide || (adsK > 0.55 && !w.melee) ? 'none' : '';
   blindT = Math.max(0, blindT - dt); $('blind').style.opacity = blindT > 0 ? Math.min(1, blindT / Math.min(1.0, blindMax)) : 0;
   const dk = ME.dark > 0 ? 1 : 0; G._dk = lerp(G._dk || 0, dk, Math.min(1, dt * 4)); $('dark').style.opacity = G._dk;
   scene.fog.near = lerp(60, 1, G._dk); scene.fog.far = lerp(230, 10, G._dk); scene.fog.color.lerpColors(FOG, new THREE.Color(0x05030a), G._dk);
@@ -1508,4 +1508,4 @@ net.onToast = toast;
 
 showScreen('lobby'); refreshLobby();
 net.init(S.nick).then(() => refreshLobby()).catch(() => refreshLobby());
-window.__fps = { VM, step, get G() { return G; }, get ME() { return ME; }, soloQuick, S, emit: ev => emit(ev), useSkill, cam, R, scene, hitTest, eyeOf, dirOf, rayWorld, get guide() { return guide; }, detonateGuide, openDetail, killBanner, blindFX, flashMark, killFlash, sfx };
+window.__fps = { VM, step, setAds: v => { ads = v; }, get G() { return G; }, get ME() { return ME; }, soloQuick, S, emit: ev => emit(ev), useSkill, cam, R, scene, hitTest, eyeOf, dirOf, rayWorld, get guide() { return guide; }, detonateGuide, openDetail, killBanner, blindFX, flashMark, killFlash, sfx };
