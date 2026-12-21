@@ -412,3 +412,27 @@ body.touch #feed>.kl{height:24px;font-size:11px}body.touch .kl .kn .agi{width:18
 .dws{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 #dwPick.done{opacity:.55;pointer-events:none}
 @media (max-width:720px){.dvw2{grid-template-columns:1fr}.dwv{height:38vh}}
+/* 킬로그 v2 */
+#feed{gap:4px}
+#feed>.kl{position:relative;height:34px;padding:0 14px;gap:0;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);background:linear-gradient(90deg,var(--kg) 0%,rgba(12,16,22,.82) 42%,rgba(12,16,22,.82) 58%,var(--vg) 100%);outline:none;box-shadow:none;font-size:14px;animation:kl2In .35s cubic-bezier(.12,1.25,.3,1)}
+#feed>.kl.al{--kg:rgba(40,150,255,.55);--vg:rgba(255,60,80,.35)}
+#feed>.kl.en{--kg:rgba(255,60,80,.55);--vg:rgba(40,150,255,.35)}
+.kl .kn,.kl .kw{background:none!important;padding:0 6px}
+.kl .kn:first-child{border:none}
+.kl .kn .agi{width:24px;height:24px;border-radius:2px;background:var(--c);color:#0b0e13;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.kl .kn .agi .svi{width:70%;height:70%;stroke-width:2.6}
+.kl .kn b{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.kl .kn.al b{color:#bfe4ff}.kl .kn.en b{color:#ffc2c8}
+.kl .kw{gap:6px;padding:0 10px!important}
+.kl .kw .svw{height:17px;filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
+.kl .hs .svi{width:17px;height:17px;filter:drop-shadow(0 0 5px rgba(255,212,71,.9))}
+#feed>.kl.mine{--kg:rgba(255,200,60,.75);background:linear-gradient(90deg,var(--kg) 0%,rgba(40,30,10,.85) 45%,rgba(40,30,10,.85) 60%,var(--vg) 100%);animation:kl2In .35s cubic-bezier(.12,1.25,.3,1)}
+#feed>.kl.mine .kn b{color:#fff}
+#feed>.kl.mine::before{content:'';position:absolute;inset:0;border:2px solid #ffd447;clip-path:inherit;pointer-events:none}
+#feed>.kl.mine::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:klShine 1.1s .1s ease-out forwards;pointer-events:none}
+#feed>.kl.died{--vg:rgba(255,60,80,.7);background:linear-gradient(90deg,var(--kg) 0%,rgba(60,8,16,.85) 42%,rgba(60,8,16,.85) 58%,var(--vg) 100%);outline:none}
+#feed>.kl.died::before{content:'';position:absolute;inset:0;border:2px solid #ff4655;pointer-events:none}
+#feed>.kl.out{opacity:0;transform:translateX(30px)}
+@keyframes kl2In{0%{opacity:0;transform:translateX(60px) skewX(-12deg)}60%{opacity:1;transform:translateX(-4px) skewX(2deg)}100%{transform:none}}
+@keyframes klShine{to{left:120%}}
+body.touch #feed>.kl{height:26px;font-size:11px}

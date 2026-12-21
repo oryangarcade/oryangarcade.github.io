@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=11';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=11';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=11';
-import { ViewModel, gunModel } from './chars.js?v=11';
-import { Char, loadAgentModel } from './models.js?v=11';
-import { I, WI } from './icons.js?v=11';
+import { NET, net } from './net.js?v=12';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=12';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=12';
+import { ViewModel, gunModel } from './chars.js?v=12';
+import { Char, loadAgentModel } from './models.js?v=12';
+import { I, WI } from './icons.js?v=12';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -103,7 +103,7 @@ const cv = $('gl');
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: Q === 'high', powerPreference: 'high-performance' });
 R.setPixelRatio(Math.min(devicePixelRatio || 1, Q === 'high' ? 1.5 : Q === 'mid' ? 1.25 : 1));
 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
-if (Q !== 'low') { R.shadowMap.enabled = true; R.shadowMap.type = Q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; }
+if (Q !== 'low') { R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; }
 const scene = new THREE.Scene();
 const FOG = new THREE.Color(0xdfd2c0); scene.fog = new THREE.Fog(FOG, 60, 230);
 const cam = new THREE.PerspectiveCamera(S.fov, 1, 0.03, 600); scene.add(cam);
@@ -461,7 +461,7 @@ function skillFX(ev) {
         if (!los(oe, P)) continue; const f = dirOf(o.ry, o.rx, V3()).dot(to);
         const dur = f > 0.35 ? 2.6 : f > -0.2 ? 1.2 : 0.3; o.blind = Math.max(o.blind, dur);
         if (o === ME) blindFX(dur, P);
-        if (dur >= 1) emit({ k: 'fh', f: ev.f, t: o.slot, d: dur });
+        if (dur >= 0.3) emit({ k: 'fh', f: ev.f, t: o.slot, d: dur });
       }
       break;
     }
@@ -1171,7 +1171,7 @@ async function startMatch(cfg) {
 }
 function cleanupMatch() {
   if (!G) return;
-  for (const e of G.ents) if (e && e.C) scene.remove(e.C.root);
+  for (const e of G.ents) if (e && e.C) { scene.remove(e.C.root); if (e.C._fl) scene.remove(e.C._fl); }
   clearZones(); if (G.net && net._m && net._m.id === G.mid) net.leaveMatch();
   G = null; ME = null; ads = false;
 }
@@ -1252,6 +1252,17 @@ function entFX(o, dt) {
   if ((fx & (4 | 8 | 16 | 32 | 128)) && Math.random() < dt * 20) { const col = fx & 16 ? 0xff7020 : fx & 32 ? 0xff2040 : fx & 4 ? 0xffd21f : 0x9ff7ff; parts(V3(o.pos.x + rnd(-0.3, 0.3), o.pos.y + rnd(0.3, 1.6), o.pos.z + rnd(-0.3, 0.3)), col, 1, 0.5, 0.06, 0.5, -2); }
   if ((fx & 64) && Math.random() < dt * 8) parts(V3(o.pos.x, o.pos.y + 0.2, o.pos.z), 0xbfefff, 1, 0.5, 0.05, 0.6, -1);
 }
+// 섬광 맞은 사람 머리 위 표시
+let FLT = null;
+function flashHead(o, tnow) {
+  const C = o.C; const on = o.alive && o.flashedT > tnow;
+  if (!on) { if (C._fl) C._fl.visible = false; return; }
+  if (!FLT) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,230,.95)'); gr.addColorStop(0.45, 'rgba(255,240,170,.35)'); gr.addColorStop(1, 'rgba(255,230,120,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); x.globalCompositeOperation = 'lighter'; x.strokeStyle = 'rgba(255,255,240,.95)'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; x.lineWidth = i % 2 ? 2 : 4; x.beginPath(); x.moveTo(64 + Math.cos(a) * 14, 64 + Math.sin(a) * 14); x.lineTo(64 + Math.cos(a) * (i % 2 ? 44 : 62), 64 + Math.sin(a) * (i % 2 ? 44 : 62)); x.stroke(); } FLT = new THREE.CanvasTexture(c); FLT.colorSpace = THREE.SRGBColorSpace; }
+  if (!C._fl) { C._fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: FLT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2.2, 2.1, 1.8) })); scene.add(C._fl); }
+  const f = C._fl; f.visible = true; const hp = V3(); if (C.head) C.head.getWorldPosition(hp); else hp.set(o.pos.x, o.pos.y + (o.crouch ? 1.25 : 1.65), o.pos.z);
+  hp.y += 0.08; f.position.copy(hp); const left = o.flashedT - tnow; const k = Math.min(1, left / 0.4);
+  f.scale.setScalar((0.75 + Math.sin(tnow * 18) * 0.08) * k); f.material.rotation = tnow * 2.5; f.material.opacity = k;
+}
 function render(dt) {
   if (G && ME) {
     const e = ME;
@@ -1279,7 +1290,8 @@ function render(dt) {
       C.update({ spd: o.spd, fwd: o.fwd, side: o.side, onG: o.onG, crouch: o.crouch, rx: o.rx, alive: o.alive, dt, ry: o.ry, reload: o.ctrl === 'remote' ? o.rlFlag : o.rlT > 0 });
       const enemy = enemyOf(o, ME); C.setOutline(enemy, enemy && o.reveal > 0);
       const key = `${o.name}|${Math.round(o.hp)}|${Math.round(o.armor)}|${enemy}`; if (key !== o._tag) { o._tag = key; C.drawTag(o.name, o.hp, !enemy, o.armor); }
-      C.tag.visible = o.alive && (!enemy || (o.pos.distanceTo(ME.pos) < 30 && o.seenT > tnow));
+      C.tag.visible = o.alive && !enemy; // 적 이름표는 안 보임 (위치 노출 방지)
+      flashHead(o, tnow);
       if (o.prot > 0 && o.alive) C.root.visible = Math.floor(tnow * 10) % 2 === 0;
       entFX(o, dt);
     }

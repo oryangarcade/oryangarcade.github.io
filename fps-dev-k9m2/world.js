@@ -1,6 +1,6 @@
 // 오량 스쿼드 맵: 충돌 · 레이캐스트 · 길찾기 · 3D 장면
 import * as THREE from 'three';
-import { RAD, STEP, TEAMC } from './config.js?v=11';
+import { RAD, STEP, TEAMC } from './config.js?v=12';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rnd = (a, b) => a + Math.random() * (b - a);
@@ -230,11 +230,11 @@ export function boxMesh(b, mat) {
 export function buildWorld(scene, Q) {
   const T = makeTextures();
   const PR = { wall: [0.88, 0], outer: [0.92, 0], stone: [0.85, 0], crate: [0.8, 0], wood: [0.75, 0], cont: [0.55, 0.45], trim: [0.5, 0.35] };
-  for (const k in PR) MATS[k] = Q === 'low' ? new THREE.MeshLambertMaterial({ map: T[k].map }) : new THREE.MeshStandardMaterial({ map: T[k].map, normalMap: T[k].normalMap, roughness: PR[k][0], metalness: PR[k][1], envMapIntensity: 0.45 });
+  for (const k in PR) MATS[k] = Q === 'low' ? new THREE.MeshLambertMaterial({ map: T[k].map }) : Q === 'mid' ? new THREE.MeshLambertMaterial({ map: T[k].map, normalMap: T[k].normalMap }) : new THREE.MeshPhongMaterial({ map: T[k].map, normalMap: T[k].normalMap, shininess: 6 + (1 - PR[k][0]) * 40, specular: new THREE.Color(0.06 + PR[k][1] * 0.2, 0.06 + PR[k][1] * 0.2, 0.06 + PR[k][1] * 0.2) });
   for (const b of BOX) { const m = boxMesh(b); scene.add(m); }
   // 바닥
   T.floor.map.repeat.set(AX * 2 / 8, AZ * 2 / 8); T.floor.normalMap.repeat.copy(T.floor.map.repeat);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(AX * 2, AZ * 2), Q === 'low' ? new THREE.MeshLambertMaterial({ map: T.floor.map }) : new THREE.MeshStandardMaterial({ map: T.floor.map, normalMap: T.floor.normalMap, roughness: 0.78, metalness: 0, envMapIntensity: 0.5 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(AX * 2, AZ * 2), Q === 'low' ? new THREE.MeshLambertMaterial({ map: T.floor.map }) : new THREE.MeshLambertMaterial({ map: T.floor.map, normalMap: T.floor.normalMap })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
   if (Q !== 'low') { // 벽·상자 밑 바닥 그늘 (가짜 AO)
     const W = 1024, H = Math.round(1024 * AZ / AX); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.filter = 'blur(10px)';
