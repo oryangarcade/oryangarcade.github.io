@@ -6,8 +6,8 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<link rel="stylesheet" href="style.css?v=7">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="/assets/landscape.js"></script>
 </head><body>
 <canvas id="gl"></canvas>
@@ -24,7 +24,7 @@
     <div class="sec">요원</div>
     <div class="agPick" id="agPick"></div>
     <div class="agDesc" id="agDesc"></div>
-    <div class="sec">주무기 <small>(보조무기 권총은 항상)</small></div>
+    <div class="sec">주무기 <small>(권총·칼은 항상)</small> <button class="mini" id="bWDetail">📊 무기 자세히</button></div>
     <div class="wpnPick" id="wpnPick"></div>
     <div class="modes">
       <button class="big go" id="bQuick"><b>빠른 대전</b><small>3:3 · 빈자리는 봇 · 트로피</small></button>
@@ -79,23 +79,24 @@
   </div>
   <div id="feed"></div>
   <div id="vig"></div><div id="dirs"></div>
-  <div id="smk"></div><div id="dark"></div><div id="blind"></div>
+  <div id="smk"></div><div id="dark"></div><div id="ice"></div><div id="slowv"></div><div id="boostv"></div><div id="kf"></div><div id="blind"></div><div id="flashIc"></div><div id="fhit"></div>
   <div id="scope"><i></i></div>
-  <div id="xh"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="xh"><i></i><i></i><i></i><i></i><b></b></div><div id="xk"></div>
   <div id="hm"></div>
   <div id="kb"></div>
   <div id="cd"></div>
   <div id="center"></div>
+  <div id="stat"></div>
   <div id="bot">
     <div id="hpBox"><b id="hpN">100</b><div class="bars"><div id="arBar"><i id="arI"></i></div><div id="hpBar"><i id="hpI"></i></div></div><span id="arN"></span></div>
     <div id="abil">
-      <div class="ab" id="aQ"><span></span><em></em><kbd>Q</kbd></div>
-      <div class="ab" id="aE"><span></span><em></em><kbd>E</kbd></div>
-      <div class="ab ult" id="aX"><span></span><em></em><kbd>X</kbd></div>
+      <div class="ab" id="aQ"><span></span><em></em><kbd>Q</kbd><u></u></div>
+      <div class="ab" id="aE"><span></span><em></em><kbd>E</kbd><u></u></div>
+      <div class="ab ult" id="aX"><span></span><em></em><kbd>X</kbd><u></u></div>
     </div>
   </div>
-  <div id="ammo"><div id="wsl"><span id="w1">1</span><span id="w2">2 권총</span></div><span id="wN"></span><div><b id="aN">25</b><small id="aM">/ 25</small></div><div id="rlBar" hidden><i id="rlI"></i></div></div>
-  <div id="dead" hidden><div class="dt">처치당함</div><div id="dBy"></div><div id="dTm">4</div><div class="dw">다음 주무기</div><div id="dW" class="wpnPick sm"></div></div>
+  <div id="ammo"><div id="wsl"><span id="w1">1</span><span id="w2">2 권총</span><span id="w3">3 칼</span></div><span id="wN"></span><div><b id="aN">25</b><small id="aM">/ 25</small></div><div id="rlBar" hidden><i id="rlI"></i></div></div>
+  <div id="dead" hidden><div class="dt">처치당함</div><div id="dBy"></div><div id="dTm">4</div><div class="dw">다음 주무기 · 숫자키 1~4 또는 클릭</div><div id="dW" class="wpnPick sm"></div></div>
   <button id="bBoard" class="hb">📋</button>
   <button id="bMenu" class="hb">⏸</button>
   <div id="mob" hidden>
@@ -109,6 +110,8 @@
     <button id="mQ" class="mb sk"><span></span><kbd>Q</kbd></button>
     <button id="mE" class="mb sk"><span></span><kbd>E</kbd></button>
     <button id="mX" class="mb sk ult"><span></span><kbd>X</kbd></button>
+    <button id="mPing" class="mb sm">📍</button>
+    <button id="mLo" class="mb sm">🎒</button>
   </div>
 </div>
 
@@ -144,7 +147,20 @@
   </div>
 </div>
 
+
+<div id="loading" hidden><div class="spin"></div><b>요원 불러오는 중…</b></div>
+<div id="lo" hidden><div class="card"><h2>무기 바꾸기</h2><p class="hint">부활 직후 8초 안이거나 스폰 근처면 바로 바뀌어. 아니면 다음 부활 때 적용</p><div id="loW" class="wpnPick"></div><button class="ghost" id="bLoClose">닫기 (B)</button></div></div>
+<div id="detail" hidden>
+  <div class="dvbox">
+    <div class="dvtop"><div class="dtabs"><button id="dtAg" class="on">요원</button><button id="dtW">무기</button></div><button class="ghost" id="bDvClose">✕ 닫기</button></div>
+    <div id="dvAg" class="dvag">
+      <div class="dvl"><canvas id="dvc"></canvas><div class="dvhint">드래그해서 돌려보기</div><div id="dvNav" class="dvnav"></div></div>
+      <div class="dvr"><div id="dvName" class="dvn"></div><div id="dvRole" class="dvrole"></div><p id="dvBio" class="dvbio"></p><div id="dvSk" class="dvsk"></div><button class="big go" id="dvPick"><b>이 요원 선택</b></button></div>
+    </div>
+    <div id="dvW" class="dvw" hidden></div>
+  </div>
+</div>
 <div id="toast"></div>
 <div id="lockHint" hidden>클릭하면 조작 시작</div>
-<script type="module" src="game.js?v=6"></script>
+<script type="module" src="game.js?v=7"></script>
 </body></html>

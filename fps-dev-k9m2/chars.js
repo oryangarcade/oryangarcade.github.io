@@ -1,7 +1,7 @@
 // 오량 스쿼드 캐릭터(3인칭) · 1인칭 총/팔 · 애니메이션
 import * as THREE from 'three';
-import { AG, W, OUTC, HP } from './config.js?v=5';
-import { clamp } from './world.js?v=5';
+import { AG, W, OUTC, HP } from './config.js?v=7';
+import { clamp } from './world.js?v=7';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -25,7 +25,7 @@ const shared = {
 export function gunModel(key, fp) {
   const g = new THREE.Group(); const u = { adsY: 0.06 };
   const gm = fp ? new THREE.MeshLambertMaterial({ color: 0x2f333d }) : shared.dark;
-  const acc = key === 'blade' ? new THREE.MeshLambertMaterial({ color: 0x8ff6ff, emissive: 0x2aa6b8 }) : new THREE.MeshLambertMaterial({ color: { pistol: 0x6b7280, smg: 0x3e7cff, rifle: 0xc8723a, shotgun: 0x8a5a33, sniper: 0x4a5a3a }[key] || 0x666666 });
+  const acc = key === 'blade' ? new THREE.MeshLambertMaterial({ color: 0x8ff6ff, emissive: 0x2aa6b8 }) : new THREE.MeshLambertMaterial({ color: { pistol: 0x6b7280, smg: 0x3e7cff, rifle: 0xc8723a, shotgun: 0x8a5a33, sniper: 0x4a5a3a, knife: 0xff4655 }[key] || 0x666666 });
   const box = (w, h, d, m, x, y, z, p = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
   const cyl = (r, l, m, x, y, z, p = g) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 10), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); p.add(o); return o; };
   const muzzle = new THREE.Object3D(); const eject = new THREE.Object3D();
@@ -57,6 +57,11 @@ export function gunModel(key, fp) {
     box(0.055, 0.12, 0.26, acc, 0, -0.03, 0.2); box(0.045, 0.1, 0.05, gm, 0, -0.08, 0.04).rotation.x = 0.25;
     u.mag = box(0.04, 0.08, 0.08, shared.dark2, 0, -0.08, -0.1); u.bolt = box(0.018, 0.018, 0.06, shared.metal, 0.05, 0.04, 0.0);
     muzzle.position.set(0, 0.01, -0.84); eject.position.set(0.04, 0.03, -0.02); u.adsY = 0.09;
+  } else if (key === 'knife') {
+    const bl = new THREE.MeshLambertMaterial({ color: 0xdfe6ee, emissive: 0x223040 });
+    box(0.006, 0.05, 0.2, bl, 0, 0.0, -0.15); const tip = box(0.006, 0.035, 0.05, bl, 0, -0.008, -0.27); tip.rotation.x = -0.35;
+    box(0.03, 0.015, 0.04, acc, 0, 0, -0.04); box(0.028, 0.035, 0.11, shared.dark, 0, -0.005, 0.04);
+    muzzle.position.set(0, 0, -0.3); eject.position.set(0, 0, 0); u.adsY = 0.02;
   } else { // blade
     for (let i = 0; i < 3; i++) { const b = box(0.012, 0.03, 0.22, acc, (i - 1) * 0.05, 0.0, -0.12); b.rotation.y = (i - 1) * 0.15; }
     box(0.05, 0.04, 0.06, shared.dark, 0, -0.02, 0.02); muzzle.position.set(0, 0, -0.25); eject.position.set(0, 0, 0); u.adsY = 0.02;
@@ -191,7 +196,7 @@ export class ViewModel {
     this.hold = new THREE.Group(); this.root.add(this.hold);
     this.guns = {}; this.key = ''; this.t = 0;
     this.sleeve = new THREE.MeshLambertMaterial({ color: 0x3fe3d4 });
-    this.swayX = 0; this.swayY = 0; this.kick = 0; this.kickR = 0; this.ads = 0; this.equip = 1; this.bob = 0; this.land = 0;
+    this.slash = 0; this.heavy = false; this.inspect = 0; this.cast = 0; this.swayX = 0; this.swayY = 0; this.kick = 0; this.kickR = 0; this.ads = 0; this.equip = 1; this.bob = 0; this.land = 0;
     // 팔 (총 기준 좌표)
     const box = (p, w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
     this.handR = new THREE.Group(); this.hold.add(this.handR);
@@ -210,13 +215,16 @@ export class ViewModel {
     if (this.key === key) return;
     if (!this.guns[key]) { const g = gunModel(key, true); g.traverse(m => { if (m.isMesh) m.renderOrder = 2; }); this.guns[key] = g; this.hold.add(g); }
     for (const k in this.guns) this.guns[k].visible = k === key;
+    if (key === 'knife') { this.guns[key].position.set(0.03, 0.02, -0.12); this.guns[key].rotation.set(0.25, 0.15, -0.3); }
     this.key = key; this.equip = 0;
     const g = this.guns[key]; g.add(this.flash); this.flash.position.copy(g.userData.muzzle.position).add(new THREE.Vector3(0, 0, -0.03));
     // 손 위치
-    const hp = { pistol: [[0, -0.06, 0.03], [-0.02, -0.08, 0.0]], smg: [[0, -0.07, 0.04], [0, -0.06, -0.25]], rifle: [[0, -0.08, 0.04], [0, -0.06, -0.33]], shotgun: [[0, -0.08, 0.04], [0, -0.06, -0.42]], sniper: [[0, -0.08, 0.05], [0, -0.06, -0.36]], blade: [[0, -0.03, 0.02], [-0.18, -0.08, -0.05]] }[key];
+    const hp = { pistol: [[0, -0.06, 0.03], [-0.02, -0.08, 0.0]], smg: [[0, -0.07, 0.04], [0, -0.06, -0.25]], rifle: [[0, -0.08, 0.04], [0, -0.06, -0.33]], shotgun: [[0, -0.08, 0.04], [0, -0.06, -0.42]], sniper: [[0, -0.08, 0.05], [0, -0.06, -0.36]], blade: [[0, -0.03, 0.02], [-0.18, -0.08, -0.05]], knife: [[0, -0.02, 0.03], [-0.32, -0.2, 0.08]] }[key];
     this.handR.position.set(...hp[0]); this.handL.position.set(...hp[1]); this.handLBase = this.handL.position.clone();
   }
-  fire() { this.kick = 1; this.kickR = (Math.random() - 0.5); this.flashT = 0.05; this.flash.visible = true; this.flash.material.rotation = Math.random() * 6; }
+  swing(heavy) { this.slash = 1; this.heavy = heavy; this.inspect = 0; }
+  look() { if (this.equip >= 1) this.inspect = 2.4; }
+  fire() { this.inspect = 0; this.kick = 1; this.kickR = (Math.random() - 0.5); this.flashT = 0.05; this.flash.visible = true; this.flash.material.rotation = Math.random() * 6; }
   // s: {dt, mdx, mdy, spd, onG, ads(0/1), reload(-1 or 0..1), crouch, scoped}
   update(s) {
     const dt = s.dt; this.t += dt; const g = this.guns[this.key]; if (!g) return;
@@ -262,6 +270,20 @@ export class ViewModel {
         const cock = seg(p, 0.68, 0.82); if (u.bolt && cock > 0) { u.bolt.position.z = u.boltPos.z + Math.sin(cock * Math.PI) * 0.06; rx += Math.sin(cock * Math.PI) * 0.05; }
       }
     }
+    // 칼 휘두르기
+    if (this.slash > 0) {
+      this.slash = Math.max(0, this.slash - dt * (this.heavy ? 1.8 : 3.2)); const q = 1 - this.slash;
+      if (this.heavy) { const k = Math.sin(Math.min(1, q * 1.4) * Math.PI); z -= k * 0.22; x -= k * 0.1; y += k * 0.04; rx -= k * 0.5; }
+      else { const k = ease(Math.min(1, q * 1.3)); const back = Math.sin(q * Math.PI); x += 0.1 - k * 0.32; y += 0.06 - k * 0.12; ry += 0.9 - k * 1.8; rz += -0.6 + k * 1.2; z -= back * 0.08; }
+    }
+    // 총 살펴보기 (F)
+    if (this.inspect > 0) {
+      this.inspect = Math.max(0, this.inspect - dt); const q = 1 - this.inspect / 2.4; const inA = ease(seg(q, 0, 0.18)) * (1 - ease(seg(q, 0.82, 1)));
+      const flip = ease(seg(q, 0.4, 0.62));
+      x -= inA * 0.12; y += inA * 0.04; z += inA * 0.04; ry += inA * (1.1 - flip * 2.0); rz += inA * (0.35 + Math.sin(q * 6) * 0.03); rx += inA * 0.15;
+    }
+    // 스킬 쓰는 손
+    this.cast = Math.max(0, this.cast - dt * 2.5); if (this.cast > 0) { const k = Math.sin(Math.min(1, (1 - this.cast)) * Math.PI); y -= k * 0.12; rx -= k * 0.4; this.handL.position.add(new THREE.Vector3(0.05, 0.14 * k, -0.05 * k)); }
     this.root.position.set(x, y, z); this.root.rotation.set(rx, ry, rz);
     this.root.visible = !s.scoped;
     if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) this.flash.visible = false; }

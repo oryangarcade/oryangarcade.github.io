@@ -147,7 +147,8 @@ export const net = {
     const ref = db.ref('fps/m/' + mid);
     const M = this._m = { id: mid, ref, slot: mySlot, fns: [] };
     const on = (r, ev, fn) => { r.on(ev, fn); M.fns.push([r, ev, fn]); };
-    this.onMatch({ id: mid, mode: m.mode, lvl: m.lvl, slots, start: (m.t0 || this.serverNow()) + 5000 }, mySlot);
+    await this.onMatch({ id: mid, mode: m.mode, lvl: m.lvl, slots, start: (m.t0 || this.serverNow()) + 6000 }, mySlot);
+    if (this._m !== M) return;
     const pr = ref.child('on/' + mySlot); pr.set(this.uid); pr.onDisconnect().remove(); M.pr = pr;
     on(ref.child('s'), 'child_added', c => this.onState(+c.key, c.val()));
     on(ref.child('s'), 'child_changed', c => this.onState(+c.key, c.val()));
