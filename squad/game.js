@@ -1552,6 +1552,8 @@ function hostCheck() {
 let wl = null; async function wakeLock(on) { try { if (on && navigator.wakeLock && !wl) wl = await navigator.wakeLock.request('screen'); if (!on && wl) { wl.release(); wl = null; } } catch (e) {} }
 
 function step(dt) {
+  if (!(dt > 0)) return; if (dt > 0.1) dt = 0.1;
+  if (G) for (const o of G.ents) if (o) { if (isFinite(o.pos.x) && isFinite(o.pos.y) && isFinite(o.pos.z)) { (o._okP || (o._okP = o.pos.clone())).copy(o.pos); } else { if (o._okP) o.pos.copy(o._okP); else spawnAt(o); o.vel.set(0, 0, 0); } if (!isFinite(o.ry)) o.ry = 0; if (!isFinite(o.rx)) o.rx = 0; }
   if (!G) return;
   const t = clock(); const pre = (G.start - t) / 1000; const cd = $('cd');
   let left = 1;
@@ -1691,7 +1693,7 @@ function dynRes(f) {
 }
 function loop(t) {
   requestAnimationFrame(loop);
-  let dt = (t - last) / 1000; last = t; if (dt > 0.1) dt = 0.1;
+  const tn = performance.now(); let dt = (tn - last) / 1000; last = tn; if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1; // 탭 전환 후 음수 dt로 위치가 깨져 화면이 까매지던 버그
   try { step(dt); } catch (e) { console.error(e); }
   try { if ($('detail').hidden || G) render(dt); } catch (e) { console.error(e); }
   try { if (!$('detail').hidden) detailTick(dt); } catch (e) { console.error(e); }
