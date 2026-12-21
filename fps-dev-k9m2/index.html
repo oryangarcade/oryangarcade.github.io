@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="/assets/landscape.js"></script>
 </head><body>
@@ -47,7 +47,7 @@
     <button class="big fr" id="bRoomMake"><b>방 만들기</b><small>코드를 친구한테 보내</small></button>
     <div class="prow"><input id="rIn" maxlength="5" placeholder="방 코드"><button id="bRoomJoin">입장</button></div>
     <div class="divider">혼자 연습</div>
-    <div class="prow"><select id="pLvl"><option value="easy">봇 쉬움</option><option value="normal" selected>봇 보통</option><option value="hard">봇 어려움</option></select><button id="bPractice">봇이랑 연습</button></div>
+    <div class="prow"><select id="pMap"><option value="random">맵 랜덤</option></select><select id="pLvl"><option value="easy">봇 쉬움</option><option value="normal" selected>봇 보통</option><option value="hard">봇 어려움</option></select><button id="bPractice">봇이랑 연습</button></div>
     <button class="ghost" id="bFrBack">← 뒤로</button>
   </div>
 </section>
@@ -60,7 +60,7 @@
       <div class="tcol blue"><div class="th">블루 팀</div><div id="rT0" class="chips"></div><div class="botc"><button class="mini hostOnly" data-b="0" data-d="-1">−</button><span>봇 <b id="rB0">0</b></span><button class="mini hostOnly" data-b="0" data-d="1">+</button></div></div>
       <div class="tcol red"><div class="th">레드 팀</div><div id="rT1" class="chips"></div><div class="botc"><button class="mini hostOnly" data-b="1" data-d="-1">−</button><span>봇 <b id="rB1">0</b></span><button class="mini hostOnly" data-b="1" data-d="1">+</button></div></div>
     </div>
-    <div class="rlvl">봇 난이도 <select id="rLvl"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select><span class="hint" id="rHint"></span></div>
+    <div class="rlvl">맵 <select id="rMap"><option value="random">랜덤</option></select> 봇 난이도 <select id="rLvl"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select><span class="hint" id="rHint"></span></div>
     <div class="prow"><button class="big go" id="bRStart">시작</button><button class="ghost" id="bRLeave">나가기</button></div>
   </div>
 </section>
@@ -163,5 +163,5 @@
 </div>
 <div id="toast"></div>
 <div id="lockHint" hidden>클릭하면 조작 시작</div>
-<script type="module" src="game.js?v=14"></script>
+<script type="module" src="game.js?v=15"></script>
 </body></html>

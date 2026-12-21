@@ -1,4 +1,5 @@
 // 오량 스쿼드 네트워크: Firebase Realtime Database (매칭 · 친선전 방 · 파티 · 경기 동기화)
+import { AK, MAPK } from './config.js?v=15';
 const CFG = {
   apiKey: 'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM', authDomain: 'oryang-survivor.firebaseapp.com', projectId: 'oryang-survivor',
   storageBucket: 'oryang-survivor.firebasestorage.app', messagingSenderId: '473275415662', appId: '1:473275415662:web:4232f14ba0a365093dfa7f',
@@ -7,7 +8,7 @@ const CFG = {
 const WAIT = 8;          // 빠른 대전: 이 시간(초) 안에 안 차면 빈자리 봇
 const BOTS = ['깡통봇', '삐빅', '오량봇', '급식봇', '야자봇', '매점봇', '체육봇', '수학봇', '로봇쌤', '철수봇', '영희봇', '배터리'];
 const WK = ['smg', 'rifle', 'shotgun', 'sniper'];
-const AGS = ['wind', 'blaze', 'guard', 'shade'];
+const AGS = AK;
 const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const code5 = () => Array.from({ length: 5 }, () => CODE_CH[Math.random() * CODE_CH.length | 0]).join('');
 const noop = () => {};
@@ -115,7 +116,8 @@ export const net = {
       .catch(() => {});
     this._gcMatches();
   },
-  async _makeMatch(mode, lvl, humans, fill) {
+  async _makeMatch(mode, lvl, humans, fill, map) {
+    if (!map || map === 'random' || !MAPK.includes(map)) map = MAPK[Math.random() * MAPK.length | 0];
     const slots = {}; const names = BOTS.slice().sort(() => Math.random() - 0.5); let bi = 0;
     for (const t of [0, 1]) {
       let s = t * 3;
@@ -123,7 +125,7 @@ export const net = {
       while (s < t * 3 + Math.min(3, humans[t].length + fill[t])) slots[s++] = { n: names[bi++ % names.length], w: WK[Math.random() * WK.length | 0], a: AGS[Math.random() * AGS.length | 0] };
     }
     const ref = db.ref('fps/m').push();
-    await ref.set({ mode, lvl, t0: SV, slots });
+    await ref.set({ mode, lvl, map, t0: SV, slots });
     return ref.key;
   },
   _gcMatches() { // 30분 지난 경기 지우기
@@ -147,7 +149,7 @@ export const net = {
     const ref = db.ref('fps/m/' + mid);
     const M = this._m = { id: mid, ref, slot: mySlot, fns: [] };
     const on = (r, ev, fn) => { r.on(ev, fn); M.fns.push([r, ev, fn]); };
-    await this.onMatch({ id: mid, mode: m.mode, lvl: m.lvl, slots, start: (m.t0 || this.serverNow()) + 6000 }, mySlot);
+    await this.onMatch({ id: mid, mode: m.mode, lvl: m.lvl, map: m.map, slots, start: (m.t0 || this.serverNow()) + 6000 }, mySlot);
     if (this._m !== M) return;
     const pr = ref.child('on/' + mySlot); pr.set(this.uid); pr.onDisconnect().remove(); M.pr = pr;
     on(ref.child('s'), 'child_added', c => this.onState(+c.key, c.val()));
@@ -229,7 +231,7 @@ export const net = {
     for (const [u, p] of Object.entries(r.p || {})) humans[p.t || 0].push({ u, n: p.n, w: 'rifle', a: p.a });
     const b = r.b || {}; const n0 = humans[0].length + (b[0] || 0), n1 = humans[1].length + (b[1] || 0);
     if (!n0 || !n1) return '양 팀에 최소 한 명(봇 포함)은 있어야 해';
-    this._makeMatch('friendly', r.lvl || 'normal', humans, [b[0] || 0, b[1] || 0]).then(mid => db.ref(`fps/r/${r.code}/m`).set(mid));
+    this._makeMatch('friendly', r.lvl || 'normal', humans, [b[0] || 0, b[1] || 0], r.map).then(mid => db.ref(`fps/r/${r.code}/m`).set(mid));
     return true;
   },
   backToRoom() { if (this.room) this.onRoom(this.room); },

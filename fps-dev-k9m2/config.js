@@ -1,5 +1,5 @@
 // 오량 스쿼드 설정값: 무기 · 요원 · 규칙
-import { I, WI } from './icons.js?v=14';
+import { I, WI } from './icons.js?v=15';
 export const HP = 100, RESPAWN = 4, MATCH_T = 240, WIN_K = 20;
 export const EYE = 1.62, EYE_C = 1.18, RAD = 0.38, STEP = 0.55, GRAV = 24, JUMP = 7.4;
 export const RUN = 6.2, WALK = 3.3, CROUCH = 2.7;
@@ -85,7 +85,41 @@ export const AG = {
     e: { n: '빛의 계단', ic: I.stairs, cd: 16, d: '조준한 곳에 높은 곳으로 올라가는 계단을 만듦 (12초)' },
     x: { n: '재기', ic: I.revive, d: '죽은 아군 전원을 내 옆에서 바로 부활' },
   },
+  spark: {
+    n: '스파크', role: '척후대', col: 0xc6ff3d, col2: 0xf2ffd0, ic: I.spark, model: 'robot', tint: 0xeaffc0, deco: ['antenna'], diff: 2,
+    d: '레이더로 찾고 번개로 지지는 정보형',
+    bio: '오량고 방송실 장비를 몸에 단 로봇. 적이 어디 숨었는지 제일 먼저 안다.',
+    q: { n: '레이더 파동', ic: I.radar, cd: 15, d: '주변 30m 적 위치를 3초간 벽 너머로 보여줌' },
+    e: { n: '전기 울타리', ic: I.fence, cd: 14, d: '조준한 곳에 10초짜리 전기선 설치. 지나가는 적 30 피해 + 느려짐' },
+    x: { n: '낙뢰', ic: I.storm, d: '조준한 곳에 1.4초 뒤 번개가 떨어짐. 4m 안 최대 120 피해' },
+  },
+  tide: {
+    n: '타이드', role: '감시자', col: 0x3a8bff, col2: 0xd6e8ff, ic: I.tide, model: 'xbot', tint: 0xdbe9ff, suit: 0x1c2f55, deco: ['shoulder', 'pack', 'packglow'], diff: 1,
+    d: '물벽으로 막고 해일로 밀어내는 방어형',
+    bio: '수영부 에이스 출신 감시자. 물길을 막고 터뜨려서 자리를 지킨다.',
+    q: { n: '물의 장벽', ic: I.wall2, cd: 16, d: '조준한 곳에 8초간 총알도 막는 물벽을 세움' },
+    e: { n: '샘물', ic: I.spring, cd: 18, d: '발밑에 6초간 아군 회복 샘 (초당 15)' },
+    x: { n: '해일', ic: I.wave, d: '앞으로 큰 파도를 보냄. 맞은 적 45 피해 + 밀려나고 느려짐' },
+  },
+  ghost: {
+    n: '고스트', role: '타격대', col: 0xd8dee8, col2: 0xffffff, ic: I.ghost, model: 'soldier', tint: 0x5a5f6b, deco: ['band', 'scarf'], diff: 3,
+    d: '순간이동과 투명화의 암살형',
+    bio: '아무도 본 적 없는 오량고 7대 불가사의. 보였다면 이미 늦었다.',
+    q: { n: '그림자 도약', ic: I.blink, cd: 9, d: '보는 방향으로 8m 순간이동' },
+    e: { n: '투명 망토', ic: I.cloak, cd: 16, d: '4초간 거의 안 보이게 됨 (총 쏘면 풀림)' },
+    x: { n: '유령 사냥', ic: I.hunt, d: '8초간 모든 적 위치가 보이고 빨라짐. 처치하면 도약 쿨 초기화' },
+  },
+  echo: {
+    n: '에코', role: '전략가', col: 0xffb02e, col2: 0xfff0d0, ic: I.echo, model: 'xbot', tint: 0xfff1dc, suit: 0x3a2a12, deco: ['halo', 'pack'], diff: 2,
+    d: '소리로 흔들고 공명으로 지키는 지원형',
+    bio: '음악실 스피커를 개조한 전략가. 적은 흔들고 아군은 단단하게.',
+    q: { n: '음파탄', ic: I.sonic, cd: 13, d: '터진 곳 5m 적 20 피해 + 2.5초간 화면이 흔들리고 느려짐' },
+    e: { n: '소리 표식', ic: I.mark, cd: 15, d: '꽂은 곳 12m 안 적을 6초 동안 1.5초마다 드러냄' },
+    x: { n: '공명장', ic: I.reso, d: '8초간 내 주변 7m 아군은 받는 피해 40% 감소' },
+  },
 };
 export const AK = Object.keys(AG);
+export const MAPS = { plaza: { n: '오량 광장', d: '해 질 녘 학교 앞 광장 · 가운데 단상' }, harbor: { n: '컨테이너 항구', d: '밤 항구 · 컨테이너 골목전' }, roof: { n: '오량고 옥상', d: '맑은 낮 옥상 · 물탱크와 계단실' } };
+export const MAPK = Object.keys(MAPS);
 export const BOT_NAMES = ['깡통봇', '삐빅', '오량봇', '급식봇', '야자봇', '매점봇', '체육봇', '수학봇', '로봇쌤', '철수봇', '영희봇', '배터리', '고철', '볼트'];
 export const LVL = { easy: { react: 0.7, err: 0.05, turn: 3.5, skill: 0.25 }, normal: { react: 0.42, err: 0.028, turn: 6, skill: 0.55 }, hard: { react: 0.24, err: 0.014, turn: 10, skill: 0.9 } };
