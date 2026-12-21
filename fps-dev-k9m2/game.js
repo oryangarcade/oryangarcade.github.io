@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=10';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=10';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=10';
-import { ViewModel, gunModel } from './chars.js?v=10';
-import { Char, loadAgentModel } from './models.js?v=10';
-import { I, WI } from './icons.js?v=10';
+import { NET, net } from './net.js?v=11';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=11';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=11';
+import { ViewModel, gunModel } from './chars.js?v=11';
+import { Char, loadAgentModel } from './models.js?v=11';
+import { I, WI } from './icons.js?v=11';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -1562,4 +1562,4 @@ net.onToast = toast;
 
 showScreen('lobby'); refreshLobby();
 net.init(S.nick).then(() => refreshLobby()).catch(() => refreshLobby());
-window.__fps = { VM, step, setAds: v => { ads = v; }, get G() { return G; }, get ME() { return ME; }, soloQuick, S, emit: ev => emit(ev), useSkill, cam, R, scene, hitTest, eyeOf, dirOf, rayWorld, get guide() { return guide; }, detonateGuide, openDetail, killBanner, blindFX, flashMark, killFlash, sfx };
+window.__fps = { get post() { return { composer, bloom, vmPass }; }, setComposer: v => { composer = v; }, VM, step, setAds: v => { ads = v; }, get G() { return G; }, get ME() { return ME; }, soloQuick, S, emit: ev => emit(ev), useSkill, cam, R, scene, hitTest, eyeOf, dirOf, rayWorld, get guide() { return guide; }, detonateGuide, openDetail, killBanner, blindFX, flashMark, killFlash, sfx };
