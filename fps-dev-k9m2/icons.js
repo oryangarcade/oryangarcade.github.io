@@ -80,6 +80,9 @@ export const WI = {
   rifle: F('<path d="M1 7l8-1 2-2h22l1-1h3v1h8v2h-8v3h-6l-1 2h-6l-2 3h-4l1-4h-2l-1 6H11l1-6H8L1 11z"/><path d="M24 9l2 0 1.5 7h-3z"/>', '0 0 50 20'),
   shotgun: F('<path d="M1 8l9-2 2-2h33v2.2H31v2h11V10H24l-2 1h-6l-1 5h-4l1-5H8L1 12z"/>', '0 0 46 20'),
   sniper: F('<path d="M1 7l9-1 2-2h14v-1h-3V1h12v2h-3v1h17v1.6H43V8H29l-2 3h-6l-1 5h-4l1-5h-3l-6 1H1z"/>', '0 0 56 20'),
+  lmg: F('<path d="M1 7l8-1 2-2h24l1-1h3v1h9v2h-9v3h-4l-1 2h-4l-1 3h-4l1-3h-6l-2 5H9l1-5H8L1 11z"/><rect x="20" y="10" width="7" height="6" rx="1"/><path d="M40 9l2 0 2 6h-2z"/>', '0 0 50 20'),
+  dmr: F('<path d="M1 7l9-1 2-2h16v-1.5h8V4h14v1.6H36V8H27l-2 3h-6l-1 5h-4l1-5h-3l-6 1H1z"/><rect x="22" y="9" width="3" height="6"/>', '0 0 52 20'),
+  revolver: F('<path d="M3 5h24v2.5H16v3h-3l-1 2h-3l-1 5H3l2-7H3z"/><circle cx="14" cy="8.5" r="2.6"/>', '0 0 30 20'),
   knife: F('<path d="M2 9h10l1-2h2v6h-2l-1-2H2z"/><path d="M15 7h4l15 2.5c-3 1.5-8 3-14 3.5h-5z"/>', '0 0 36 20'),
   blade: F('<path d="M2 9h8l2-3h2v8h-2l-2-3H2z"/><path d="M14 6l20-3-8 5 10 1-10 2 8 5-20-3z"/>', '0 0 38 20'),
 };

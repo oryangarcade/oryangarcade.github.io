@@ -1,8 +1,8 @@
 // 오량 스쿼드 — 총 모델(1·3인칭 공용) · 1인칭 팔/총 · 모션
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { AG } from './config.js?v=17';
-import { clamp } from './world.js?v=17';
+import { AG } from './config.js?v=18';
+import { clamp } from './world.js?v=18';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -24,7 +24,7 @@ const M = {
   dot: new THREE.MeshBasicMaterial({ color: 0xff2440 }), white: STD(0xf2f4f8, 0.1, 0.5),
   blade: STD(0xd9e0e8, 1, 0.16), bladeEdge: STD(0xf4f8ff, 1, 0.08), glove: STD(0x24262c, 0.05, 0.8), glove2: STD(0x3a3d45, 0.1, 0.7),
 };
-const ACC = { pistol: 0x6b7280, smg: 0x2f6fe8, rifle: 0xc26a32, shotgun: 0x7a4a2a, sniper: 0x4a5a3a, knife: 0xff4655 };
+const ACC = { lmg: 0x5a6a3a, dmr: 0x3a4a5a, revolver: 0x7a4a2a, pistol: 0x6b7280, smg: 0x2f6fe8, rifle: 0xc26a32, shotgun: 0x7a4a2a, sniper: 0x4a5a3a, knife: 0xff4655 };
 
 // 칼 날 재질: 검은 크롬 + 다마스커스 무늬
 let _km = null, _cm = null;
@@ -115,6 +115,32 @@ export function gunModel(key, fp) {
     u.mag = box(0.04, 0.08, 0.08, M.poly, 0, -0.08, -0.1); u.bolt = box(0.018, 0.018, 0.06, M.steel, 0.05, 0.04, 0.0);
     if (fp) { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), M.steel); kn.position.set(0.075, 0.04, 0.02); g.add(kn); }
     muzzle.position.set(0, 0.01, -0.9); eject.position.set(0.04, 0.03, -0.02); u.adsY = 0.095;
+  } else if (key === 'lmg') {
+    box(0.07, 0.1, 0.5, M.gun, 0, 0, -0.16); box(0.064, 0.05, 0.28, acc, 0, -0.03, -0.4);
+    for (let i = 0; i < 6; i++) cyl(0.024, 0.012, M.dsteel, 0, 0.012, -0.47 - i * 0.03);
+    cyl(0.018, 0.3, M.steel, 0, 0.012, -0.62); cyl(0.026, 0.07, M.dsteel, 0, 0.012, -0.8, g, 6);
+    u.mag = box(0.09, 0.1, 0.11, M.poly, -0.045, -0.06, -0.13); box(0.05, 0.04, 0.09, M.dsteel, 0.035, 0.02, -0.12);
+    const gr = box(0.045, 0.11, 0.06, M.poly, 0, -0.09, 0.05); gr.rotation.x = 0.25; guard(0, -0.04);
+    box(0.05, 0.1, 0.22, acc, 0, -0.025, 0.2); box(0.054, 0.11, 0.025, M.poly, 0, -0.03, 0.31);
+    const bp = box(0.012, 0.12, 0.012, M.dsteel, 0.02, -0.08, -0.55); bp.rotation.z = 0.3; const bp2 = box(0.012, 0.12, 0.012, M.dsteel, -0.02, -0.08, -0.55); bp2.rotation.z = -0.3;
+    rail(-0.3, 0.02, 0.058); reddot(-0.12, 0.068); u.bolt = box(0.02, 0.025, 0.05, M.steel, 0.04, 0.03, -0.05);
+    muzzle.position.set(0, 0.012, -0.84); eject.position.set(0.04, 0.03, -0.1);
+  } else if (key === 'dmr') {
+    box(0.058, 0.08, 0.5, M.gun, 0, 0, -0.17); box(0.054, 0.06, 0.2, acc, 0, -0.01, -0.36);
+    cyl(0.015, 0.36, M.steel, 0, 0.012, -0.62); cyl(0.022, 0.05, M.dsteel, 0, 0.012, -0.8, g, 8);
+    cyl(0.024, 0.2, M.dsteel, 0, 0.085, -0.13); cyl(0.03, 0.035, M.gun, 0, 0.085, -0.24); cyl(0.028, 0.03, M.gun, 0, 0.085, -0.03);
+    if (fp) { const l = cyl(0.025, 0.002, M.lens, 0, 0.085, -0.259); l.material = M.lens; }
+    box(0.018, 0.025, 0.03, M.dsteel, 0, 0.055, -0.19); box(0.018, 0.025, 0.03, M.dsteel, 0, 0.055, -0.07);
+    u.mag = box(0.038, 0.1, 0.06, M.poly, 0, -0.09, -0.12); u.mag.rotation.x = -0.15;
+    const gr = box(0.045, 0.1, 0.05, M.poly, 0, -0.08, 0.04); gr.rotation.x = 0.25; guard(-0.01, -0.035);
+    box(0.05, 0.1, 0.24, acc, 0, -0.025, 0.2); box(0.054, 0.11, 0.025, M.poly, 0, -0.03, 0.33); u.bolt = box(0.018, 0.02, 0.04, M.steel, 0.035, 0.03, -0.06);
+    muzzle.position.set(0, 0.012, -0.84); eject.position.set(0.04, 0.03, -0.06); u.adsY = 0.085;
+  } else if (key === 'revolver') {
+    box(0.036, 0.04, 0.09, M.gun, 0, 0.045, -0.02); cyl(0.014, 0.17, M.steel, 0, 0.055, -0.14); box(0.012, 0.014, 0.17, M.gun, 0, 0.072, -0.14);
+    u.mag = cyl(0.026, 0.05, M.dsteel, 0, 0.04, -0.035, g, 12); if (fp) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const h = cyl(0.006, 0.052, M.poly, Math.cos(a) * 0.015, 0.04 + Math.sin(a) * 0.015, -0.035, g, 6); }
+    const gr = box(0.034, 0.1, 0.045, M.wood, 0, -0.02, 0.04); gr.rotation.x = 0.4; guard(-0.005, 0.005);
+    box(0.006, 0.014, 0.008, M.white, 0, 0.085, -0.215); box(0.02, 0.016, 0.01, M.gun, 0, 0.074, 0.02); const hm = box(0.008, 0.02, 0.016, M.steel, 0, 0.07, 0.03); hm.rotation.x = -0.5;
+    muzzle.position.set(0, 0.055, -0.23); eject.position.set(0, 0.04, -0.03); u.adsY = 0.081;
   } else if (key === 'knife') {
     // 날: 옆모습(앞쪽 x+, 위 y+) → -z 방향으로 돌림
     const sh = new THREE.Shape();
@@ -224,7 +250,7 @@ export class ViewModel {
     this.key = key; this.equip = 0; this.inspect = 0; this.slash = 0;
     g.add(this.flash); this.flash.position.copy(g.userData.muzzle.position).add(new THREE.Vector3(0, 0, -0.04));
     // 손 위치 (총 기준)
-    const hp = { pistol: [[0, -0.058, 0.03], [-0.03, -0.078, 0.01]], smg: [[0, -0.07, 0.04], [0, -0.075, -0.24]], rifle: [[0, -0.08, 0.04], [0, -0.06, -0.33]], shotgun: [[0, -0.08, 0.04], [0, -0.06, -0.42]], sniper: [[0, -0.08, 0.05], [0, -0.06, -0.36]], blade: [[0, -0.03, 0.02], [-0.18, -0.08, -0.05]], knife: [[0, -0.004, 0.025], [-0.32, -0.3, 0.1]] }[key];
+    const hp = { pistol: [[0, -0.058, 0.03], [-0.03, -0.078, 0.01]], revolver: [[0, -0.045, 0.04], [-0.03, -0.065, 0.02]], lmg: [[0, -0.09, 0.05], [0, -0.07, -0.36]], dmr: [[0, -0.08, 0.05], [0, -0.06, -0.33]], smg: [[0, -0.07, 0.04], [0, -0.075, -0.24]], rifle: [[0, -0.08, 0.04], [0, -0.06, -0.33]], shotgun: [[0, -0.08, 0.04], [0, -0.06, -0.42]], sniper: [[0, -0.08, 0.05], [0, -0.06, -0.36]], blade: [[0, -0.03, 0.02], [-0.18, -0.08, -0.05]], knife: [[0, -0.004, 0.025], [-0.32, -0.3, 0.1]] }[key];
     this.handR.position.set(...hp[0]); this.handL.position.set(...hp[1]); this.handLBase = this.handL.position.clone(); this._hr = hp[0][1];
     this.handL.visible = key !== 'knife';
   }

@@ -1,5 +1,5 @@
 // 오량 스쿼드 설정값: 무기 · 요원 · 규칙
-import { I, WI } from './icons.js?v=17';
+import { I, WI } from './icons.js?v=18';
 export const HP = 100, RESPAWN = 4, MATCH_T = 240, WIN_K = 20;
 export const EYE = 1.62, EYE_C = 1.18, RAD = 0.38, STEP = 0.55, GRAV = 27, JUMP = 7.9;
 export const RUN = 6.2, WALK = 3.3, CROUCH = 2.7;
@@ -8,16 +8,19 @@ export const OUTC = [0x4fb0ff, 0xff3355];
 
 // 무기: dmg 몸통, hd 머리 배수, lg 다리 배수, rof 연사 간격, sp 기본 퍼짐(라디안), mv 이동 퍼짐, spray 연사 퍼짐 증가, kick 반동(위), kx 반동(좌우)
 export const W = {
-  pistol:  { n: '권총', ic: WI.pistol, slot: 2, dmg: 26, hd: 3, lg: 0.85, pel: 1, rof: 0.16, auto: false, mag: 12, rl: 1.5, sp: 0.004, mv: 0.035, spray: 0.012, kick: 0.012, kx: 0.004, range: 70, ads: 0.82, zoom: 1.15, col: 0xffe8a0 },
-  smg:     { n: '기관단총', ic: WI.smg, slot: 1, dmg: 20, hd: 2.5, lg: 0.8, pel: 1, rof: 0.075, auto: true, mag: 30, rl: 1.9, sp: 0.007, mv: 0.012, spray: 0.004, kick: 0.006, kx: 0.006, range: 60, ads: 0.75, zoom: 1.15, col: 0xffe8a0 },
-  rifle:   { n: '돌격소총', ic: WI.rifle, slot: 1, dmg: 27, hd: 4, lg: 0.85, pel: 1, rof: 0.105, auto: true, mag: 25, rl: 2.2, sp: 0.0025, mv: 0.06, spray: 0.009, kick: 0.012, kx: 0.006, range: 120, ads: 0.7, zoom: 1.25, col: 0xfff0b0 },
-  shotgun: { n: '샷건', ic: WI.shotgun, slot: 1, dmg: 12, hd: 2, lg: 0.8, pel: 10, rof: 0.85, auto: false, mag: 6, rl: 0.5, shell: true, sp: 0.06, mv: 0.03, spray: 0, kick: 0.05, kx: 0.01, range: 30, ads: 0.85, zoom: 1.1, fall: true, col: 0xffc080 },
-  sniper:  { n: '저격총', ic: WI.sniper, slot: 1, dmg: 110, hd: 1.5, lg: 0.8, pel: 1, rof: 1.25, auto: false, mag: 5, rl: 2.6, sp: 0.06, mv: 0.09, spray: 0, kick: 0.07, kx: 0.01, range: 250, ads: 0.0008, zoom: 3.6, scope: true, col: 0xa8ecff },
+  pistol:  { n: '권총', ic: WI.pistol, slot: 2, dmg: 26, hd: 3, lg: 0.85, pel: 1, rof: 0.16, auto: false, mag: 12, rl: 1.5, sp: 0.004, mv: 0.035, spray: 0.012, kick: 0.012, kx: 0.004, range: 70, ads: 0.82, zoom: 1.15, col: 0xffe8a0, pen: 0.3, fo: [15, 40, 0.75], price: 0 },
+  smg:     { n: '기관단총', ic: WI.smg, slot: 1, dmg: 20, hd: 2.5, lg: 0.8, pel: 1, rof: 0.075, auto: true, mag: 30, rl: 1.9, sp: 0.007, mv: 0.012, spray: 0.004, kick: 0.006, kx: 0.006, range: 60, ads: 0.75, zoom: 1.15, col: 0xffe8a0, pen: 0.3, fo: [15, 35, 0.7], price: 1600 },
+  rifle:   { n: '돌격소총', ic: WI.rifle, slot: 1, dmg: 27, hd: 4, lg: 0.85, pel: 1, rof: 0.105, auto: true, mag: 25, rl: 2.2, sp: 0.0025, mv: 0.06, spray: 0.009, kick: 0.012, kx: 0.006, range: 120, ads: 0.7, zoom: 1.25, col: 0xfff0b0, pen: 0.6, fo: [40, 80, 0.85], price: 2900 },
+  shotgun: { n: '샷건', ic: WI.shotgun, slot: 1, dmg: 12, hd: 2, lg: 0.8, pel: 10, rof: 0.85, auto: false, mag: 6, rl: 0.5, shell: true, sp: 0.06, mv: 0.03, spray: 0, kick: 0.05, kx: 0.01, range: 30, ads: 0.85, zoom: 1.1, fall: true, col: 0xffc080, pen: 0, price: 1850 },
+  sniper:  { n: '저격총', ic: WI.sniper, slot: 1, dmg: 110, hd: 1.5, lg: 0.8, pel: 1, rof: 1.25, auto: false, mag: 5, rl: 2.6, sp: 0.06, mv: 0.09, spray: 0, kick: 0.07, kx: 0.01, range: 250, ads: 0.0008, zoom: 3.6, scope: true, col: 0xa8ecff, pen: 1.2, price: 4700 },
+  lmg:     { n: '기관총', ic: WI.lmg, slot: 1, dmg: 22, hd: 2.5, lg: 0.85, pel: 1, rof: 0.07, auto: true, mag: 50, rl: 3.4, sp: 0.006, mv: 0.085, spray: 0.006, kick: 0.009, kx: 0.008, range: 100, ads: 0.72, zoom: 1.2, col: 0xffe0a0, pen: 1.0, fo: [30, 70, 0.8], price: 3200 },
+  dmr:     { n: '지정사수', ic: WI.dmr, slot: 1, dmg: 65, hd: 2.3, lg: 0.85, pel: 1, rof: 0.5, auto: false, mag: 10, rl: 2.4, sp: 0.002, mv: 0.07, spray: 0, kick: 0.03, kx: 0.006, range: 150, ads: 0.5, zoom: 1.6, col: 0xfff0c0, pen: 0.8, price: 2500 },
+  revolver:{ n: '리볼버', ic: WI.revolver, slot: 2, dmg: 55, hd: 2.9, lg: 0.85, pel: 1, rof: 0.45, auto: false, mag: 6, rl: 2.2, sp: 0.003, mv: 0.05, spray: 0.02, kick: 0.04, kx: 0.008, range: 90, ads: 0.8, zoom: 1.15, col: 0xffe8a0, pen: 0.6, fo: [25, 60, 0.8], price: 800 },
   knife:   { n: '칼', ic: WI.knife, slot: 3, dmg: 50, hd: 1, lg: 1, pel: 1, rof: 0.42, auto: true, mag: 1, rl: 0, sp: 0, mv: 0, spray: 0, kick: 0, kx: 0, range: 2.5, ads: 1, zoom: 1, col: 0xffffff, melee: true },
   blade:   { n: '칼바람', ic: WI.blade, slot: 3, dmg: 55, hd: 3, lg: 1, pel: 1, rof: 0.32, auto: false, mag: 5, rl: 0, sp: 0.001, mv: 0.003, spray: 0, kick: 0.01, kx: 0, range: 80, ads: 1, zoom: 1, col: 0x9ffcff, ult: true },
 };
-export const PRIMARY = ['smg', 'rifle', 'shotgun', 'sniper'];
-export const WDESC = { smg: '빠른 연사 · 이동 중 강함', rifle: '헤드 한 방 · 만능', shotgun: '근접 한 방', sniper: '몸샷 한 방 · 조준 필수' };
+export const PRIMARY = ['smg', 'rifle', 'shotgun', 'sniper', 'lmg', 'dmr'];
+export const WDESC = { lmg: '총알 50발 · 벽 뚫기', dmr: '반자동 · 몸 두 방', revolver: '보조 · 헤드 한 방', smg: '빠른 연사 · 이동 중 강함', rifle: '헤드 한 방 · 만능', shotgun: '근접 한 방', sniper: '몸샷 한 방 · 조준 필수' };
 
 // 요원: q, e = 일반 스킬(쿨타임), x = 궁극기(게이지 100)
 export const AG = {

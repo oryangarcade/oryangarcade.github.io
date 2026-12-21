@@ -33,7 +33,7 @@ body.playing #oaMark{display:none}
 .agh{font-weight:900}
 .sk{display:flex;gap:8px;align-items:center;color:#c9d0d6}
 kbd{display:inline-grid;place-items:center;min-width:22px;height:20px;border-radius:3px;background:#ece8e1;color:#0f1923;font:900 11px 'Rajdhani',sans-serif;padding:0 4px}
-.wpnPick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.wpnPick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .wpnPick button{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:6px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .wpnPick .ic{font-size:20px}.wpnPick b{font-size:13px}.wpnPick small{font-size:10.5px;color:#9aa4ad}
 .wpnPick button.on{border-color:var(--gold);background:rgba(255,212,71,.12)}
@@ -439,3 +439,27 @@ body.touch #feed>.kl{height:26px;font-size:11px}
 
 /* 화면 가장자리 어둡게 (가벼운 비네팅) */
 #hud::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.32) 100%);z-index:0}
+/* 폭탄전 */
+.ruleP{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.ruleP button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.1);border-radius:6px;color:#ece8e1;text-align:left}
+.ruleP button b{font-size:15px}.ruleP button small{font-size:11px;color:#9aa4ad}
+.ruleP button.on{border-color:#ff4655;background:rgba(255,70,85,.14)}
+#bombHint{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font-weight:900;font-size:15px;color:#ffe2a8;background:rgba(10,14,20,.7);padding:6px 16px;border-left:3px solid #ff4655;white-space:nowrap}
+#actBar{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:260px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#actBar b{font-size:15px;color:#fff;text-shadow:0 1px 3px #000}
+#actBar i{display:block;width:100%;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3)}
+#actBar u{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4655,#ffd447);text-decoration:none}
+#buy{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(5,8,12,.55);pointer-events:auto}
+#buy[hidden]{display:none}
+.buyc{width:min(640px,94vw)}
+.buyh{display:flex;align-items:center;justify-content:space-between}
+.buycr{font-weight:900;color:#9aa4ad}.buycr b{font:700 28px 'Rajdhani',sans-serif;color:#7dff9a;margin-left:6px}
+.buyl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.buyl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:4px;color:#ece8e1}
+.buyl button .ic{height:20px;display:flex;align-items:center}.buyl button .ic .svw{height:16px}.buyl button .ic .svi{width:20px;height:20px}
+.buyl button em{font:700 16px 'Rajdhani',sans-serif;color:#7dff9a;font-style:normal}
+.buyl button.no{opacity:.4}.buyl button.no em{color:#ff8a94}
+.buyl button.own{border-color:#ffd447;background:rgba(255,212,71,.12)}.buyl button.own em::after{content:' 보유'}
+#dead.bomb .dw,#dead.bomb #dW{display:none}
+#dead.bomb #dTm{font-size:18px}
+.mb.act{right:140px;bottom:170px;width:72px;height:72px;background:rgba(255,70,85,.35);font-size:12px;line-height:1.2}

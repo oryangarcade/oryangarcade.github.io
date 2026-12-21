@@ -1,5 +1,5 @@
 // 오량 스쿼드 네트워크: Firebase Realtime Database (매칭 · 친선전 방 · 파티 · 경기 동기화)
-import { AK, MAPK } from './config.js?v=17';
+import { AK, MAPK } from './config.js?v=18';
 const CFG = {
   apiKey: 'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM', authDomain: 'oryang-survivor.firebaseapp.com', projectId: 'oryang-survivor',
   storageBucket: 'oryang-survivor.firebasestorage.app', messagingSenderId: '473275415662', appId: '1:473275415662:web:4232f14ba0a365093dfa7f',
@@ -67,12 +67,12 @@ export const net = {
   /* ── 빠른 대전 ── */
   queue(me) {
     if (this._q) return;
-    const mem = { [this.uid]: { n: me.n, w: me.w, a: me.a || 'wind' } };
+    const mem = { [this.uid]: { n: me.n, w: me.w, a: me.a || 'wind' } }; const rule = me.r === 'bomb' ? 'bomb' : 'tdm';
     if (this.party) for (const [u, m] of Object.entries(this.party.mem || {})) if (u !== this.uid) mem[u] = { n: m.n, w: 'rifle', a: m.a || 'wind' };
     const ref = db.ref('fps/q').push();
     const q = this._q = { ref, id: ref.key, ts: 0, snap: null, made: false, n: Object.keys(mem).length };
     ref.onDisconnect().remove();
-    ref.set({ ts: SV, n: q.n, mem });
+    ref.set({ ts: SV, n: q.n, mem, r: rule }); q.r = rule;
     if (this.party) db.ref(`fps/pt/${this.party.code}/q`).set(ref.key);
     q.mOn = ref.child('m').on('value', s => { if (s.val()) this._gotMatch(s.val()); });
     q.listOn = db.ref('fps/q').on('value', s => { q.snap = s.val() || {}; });
@@ -94,7 +94,7 @@ export const net = {
     const all = Object.entries(q.snap).map(([id, v]) => ({ id, ...v }));
     const me = all.find(e => e.id === q.id); if (!me || !me.ts) return;
     if (me.m) return;
-    const fresh = all.filter(e => e.ts && !e.m && now - e.ts < 60000 && e.n >= 1).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
+    const fresh = all.filter(e => e.ts && !e.m && now - e.ts < 60000 && e.n >= 1 && (e.r || 'tdm') === q.r).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     // 팀 나누기 (파티는 같은 팀)
     const teams = [[], []], size = [0, 0]; let total = 0;
     for (const e of fresh) {
@@ -111,12 +111,12 @@ export const net = {
     for (const e of all) if ((e.ts && now - e.ts > 90000) || (!e.ts && e.m && !e.mem)) db.ref('fps/q/' + e.id).remove();
     if (total < 6 && left > 0) return;
     q.made = true;
-    this._makeMatch('quick', 'normal', teams.map(t => t.flatMap(e => Object.entries(e.mem || {}).map(([u, m]) => ({ u, n: m.n, w: m.w, a: m.a })))), [3, 3])
+    this._makeMatch('quick', 'normal', teams.map(t => t.flatMap(e => Object.entries(e.mem || {}).map(([u, m]) => ({ u, n: m.n, w: m.w, a: m.a })))), [3, 3], 'random', q.r)
       .then(mid => Promise.all([...teams[0], ...teams[1]].map(e => db.ref(`fps/q/${e.id}/m`).transaction(c => c ? undefined : mid))))
       .catch(() => {});
     this._gcMatches();
   },
-  async _makeMatch(mode, lvl, humans, fill, map) {
+  async _makeMatch(mode, lvl, humans, fill, map, rule) {
     if (!map || map === 'random' || !MAPK.includes(map)) map = MAPK[Math.random() * MAPK.length | 0];
     const slots = {}; const names = BOTS.slice().sort(() => Math.random() - 0.5); let bi = 0;
     for (const t of [0, 1]) {
@@ -125,7 +125,7 @@ export const net = {
       while (s < t * 3 + Math.min(3, humans[t].length + fill[t])) slots[s++] = { n: names[bi++ % names.length], w: WK[Math.random() * WK.length | 0], a: AGS[Math.random() * AGS.length | 0] };
     }
     const ref = db.ref('fps/m').push();
-    await ref.set({ mode, lvl, map, t0: SV, slots });
+    await ref.set({ mode, lvl, map, rule: rule === 'bomb' ? 'bomb' : 'tdm', t0: SV, slots });
     return ref.key;
   },
   _gcMatches() { // 30분 지난 경기 지우기
@@ -149,7 +149,7 @@ export const net = {
     const ref = db.ref('fps/m/' + mid);
     const M = this._m = { id: mid, ref, slot: mySlot, fns: [] };
     const on = (r, ev, fn) => { r.on(ev, fn); M.fns.push([r, ev, fn]); };
-    await this.onMatch({ id: mid, mode: m.mode, lvl: m.lvl, map: m.map, slots, start: (m.t0 || this.serverNow()) + 6000 }, mySlot);
+    await this.onMatch({ id: mid, mode: m.mode, rule: m.rule, lvl: m.lvl, map: m.map, slots, start: (m.t0 || this.serverNow()) + 6000 }, mySlot);
     if (this._m !== M) return;
     const pr = ref.child('on/' + mySlot); pr.set(this.uid); pr.onDisconnect().remove(); M.pr = pr;
     on(ref.child('s'), 'child_added', c => this.onState(+c.key, c.val()));
@@ -231,7 +231,7 @@ export const net = {
     for (const [u, p] of Object.entries(r.p || {})) humans[p.t || 0].push({ u, n: p.n, w: 'rifle', a: p.a });
     const b = r.b || {}; const n0 = humans[0].length + (b[0] || 0), n1 = humans[1].length + (b[1] || 0);
     if (!n0 || !n1) return '양 팀에 최소 한 명(봇 포함)은 있어야 해';
-    this._makeMatch('friendly', r.lvl || 'normal', humans, [b[0] || 0, b[1] || 0], r.map).then(mid => db.ref(`fps/r/${r.code}/m`).set(mid));
+    this._makeMatch('friendly', r.lvl || 'normal', humans, [b[0] || 0, b[1] || 0], r.map, r.rule).then(mid => db.ref(`fps/r/${r.code}/m`).set(mid));
     return true;
   },
   backToRoom() { if (this.room) this.onRoom(this.room); },
