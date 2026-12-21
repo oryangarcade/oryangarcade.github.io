@@ -1,6 +1,6 @@
 // 오량 스쿼드 3:3 — 3D 팀 데스매치 (three.js + Firebase Realtime Database)
 import * as THREE from 'three';
-import { NET, net } from './net.js?v=2';
+import { NET, net } from './net.js?v=3';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();

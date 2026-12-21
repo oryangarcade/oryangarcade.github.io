@@ -106,12 +106,12 @@ export const net = {
     const iAmMaker = fresh.length && fresh[0].id === q.id;
     if (!iAmMaker || q.made) return;
     // 오래된 찌꺼기 정리
-    for (const e of all) if (e.ts && now - e.ts > 90000) db.ref('fps/q/' + e.id).remove();
+    for (const e of all) if ((e.ts && now - e.ts > 90000) || (!e.ts && e.m && !e.mem)) db.ref('fps/q/' + e.id).remove();
     if (total < 6 && left > 0) return;
     q.made = true;
     this._makeMatch('quick', 'normal', teams.map(t => t.flatMap(e => Object.entries(e.mem || {}).map(([u, m]) => ({ u, n: m.n, w: m.w })))), [3, 3])
       .then(mid => Promise.all([...teams[0], ...teams[1]].map(e => db.ref(`fps/q/${e.id}/m`).transaction(c => c ? undefined : mid))))
-      .catch(e => { console.warn(e); q.made = false; });
+      .catch(() => {});
     this._gcMatches();
   },
   async _makeMatch(mode, lvl, humans, fill) {
