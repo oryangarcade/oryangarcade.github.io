@@ -1,8 +1,8 @@
 // 오량 스쿼드 — 총 모델(1·3인칭 공용) · 1인칭 팔/총 · 모션
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { AG } from './config.js?v=15';
-import { clamp } from './world.js?v=15';
+import { AG } from './config.js?v=16';
+import { clamp } from './world.js?v=16';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -177,7 +177,7 @@ function makeHand(right, sleeve) {
 
 /* ── 1인칭 ── */
 const GUN_INSPECT = [[0, 0, 0, 0, 0, 0, 0], [0.13, -0.13, 0.05, 0.06, 0.12, 0.95, 0.3], [0.4, -0.12, 0.065, 0.06, 0.18, 1.1, 0.38], [0.55, -0.09, 0.05, 0.05, 0.05, 0.15, -0.05], [0.66, -0.07, 0.035, 0.04, -0.12, -0.78, -0.48], [0.86, -0.065, 0.03, 0.035, -0.14, -0.9, -0.52], [1, 0, 0, 0, 0, 0, 0]];
-const KNIFE_INSPECT = [[0, 0, 0, 0, 0, 0, 0], [0.1, -0.1, 0.06, 0.04, 0.2, 0.35, 0.35], [0.38, -0.12, 0.07, 0.03, 0.15, 0.2, 0.2], [0.5, -0.11, 0.03, 0.03, 0.05, 0.1, 0.1], [0.6, -0.08, 0.06, 0.04, 0.3, 0.7, 0.6], [0.84, -0.08, 0.05, 0.04, 0.2, 0.5, 0.4], [0.95, -0.04, 0.02, 0.02, 0.1, 0.2, 0.1], [1, 0, 0, 0, 0, 0, 0]];
+const KNIFE_INSPECT = [[0, 0, 0, 0, 0, 0, 0], [0.13, -0.12, 0.05, -0.04, 0.9, -0.25, 2.2], [0.42, -0.12, 0.06, -0.04, 0.95, -0.2, 2.25], [0.7, -0.11, 0.05, -0.04, 0.88, -0.25, 2.2], [0.82, -0.06, 0.03, 0.02, 0.15, 0.1, 0.35], [0.95, -0.03, 0.02, 0.02, 0.05, 0.05, 0.1], [1, 0, 0, 0, 0, 0, 0]];
 const SLASH = d => [[0, 0, 0, 0, 0, 0, 0], [0.16, 0.13 * d, 0.1, 0.02, 0.25, 0.75 * d, 0.85 * d], [0.42, -0.2 * d, -0.11, -0.1, -0.15, -0.95 * d, -0.9 * d], [0.6, -0.17 * d, -0.1, -0.05, -0.1, -0.8 * d, -0.75 * d], [1, 0, 0, 0, 0, 0, 0]];
 const STAB = [[0, 0, 0, 0, 0, 0, 0], [0.3, 0.03, 0.06, 0.1, 0.55, 0.15, 0.4], [0.5, -0.06, 0.0, -0.26, -0.15, -0.05, 0.15], [0.66, -0.05, 0.0, -0.22, -0.1, -0.05, 0.1], [1, 0, 0, 0, 0, 0, 0]];
 
@@ -210,7 +210,7 @@ export class ViewModel {
     const tt = new THREE.CanvasTexture(tc);
     this.trail = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.4, 32, 1, 0, Math.PI * 0.75), new THREE.MeshBasicMaterial({ map: tt, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     this.trail.position.set(0, -0.02, -0.55); this.trail.visible = false; this.vcam.add(this.trail);
-    this._v = new THREE.Vector3();
+    this._v = new THREE.Vector3(); this._ax = new THREE.Vector3(); this._qa = new THREE.Quaternion(); this._qb = new THREE.Quaternion(); this._qc = new THREE.Quaternion();
   }
   setAspect(a) { this.vcam.aspect = a; this.vcam.updateProjectionMatrix(); }
   setEnv(env) { this.scene.environment = env; }
@@ -295,13 +295,10 @@ export class ViewModel {
       const k = kf(knife ? KNIFE_INSPECT : GUN_INSPECT, q);
       const w = Math.sin(this.t * 2.3) * 0.01 * seg(q, 0.1, 0.2) * (1 - seg(q, 0.85, 1));
       x += k[0]; y += k[1] + w * 0.5; z += k[2]; rx += k[3] + w; ry += k[4]; rz += k[5];
-      if (knife && u.spin) { // 차라락: 손에서 앞뒤로 돌리고, 던졌다 받고, 역수로 잡았다 돌려 잡기
-        const sp = u.spin; const fan = seg(q, 0.12, 0.36), toss = seg(q, 0.4, 0.56), rev = seg(q, 0.6, 0.72), back = seg(q, 0.74, 0.84), tw = seg(q, 0.85, 0.95);
-        const ax = -fan * Math.PI * 6 - ease(toss) * Math.PI * 4 + ease(rev) * Math.PI - ease(back) * Math.PI;
-        const az = ease(tw) * Math.PI * 2 + Math.sin(fan * Math.PI) * 0.4;
-        sp.rotation.set(ax, Math.sin(fan * Math.PI * 3) * 0.25, az);
-        sp.position.y = -0.002 + Math.sin(toss * Math.PI) * 0.16; sp.position.x = Math.sin(toss * Math.PI) * -0.03;
-        this.handR.position.y = this._hr + Math.sin(toss * Math.PI) * 0.03 - Math.sin(fan * Math.PI * 6) * 0.006;
+      if (knife && u.spin) { // 손바닥 위에서 칼 눕혀서 빙글빙글 (화면 기준 수평으로) → 앞으로 한 바퀴 휙 잡기
+        const palm = ease(seg(q, 0.05, 0.15)) * (1 - ease(seg(q, 0.7, 0.8)));
+        const sq = seg(q, 0.15, 0.7); const yaw = (sq < 0.5 ? 2 * sq * sq : 1 - Math.pow(-2 * sq + 2, 2) / 2) * Math.PI * 10;
+        this._kspin = { palm, yaw, flip: -ease(seg(q, 0.83, 0.96)) * Math.PI * 2, sq };
       }
       else if (u.bolt && this.key !== 'shotgun') { const c = seg(q, 0.88, 0.97); u.bolt.position.z = u.boltPos.z + Math.sin(c * Math.PI) * 0.05; }
       if (!knife && this.key !== 'pistol') { const tap = seg(q, 0.66, 0.9); this.handL.position.y += Math.sin(tap * Math.PI) * -0.015; }
@@ -309,6 +306,15 @@ export class ViewModel {
     // 스킬 쓰는 손
     this.cast = Math.max(0, this.cast - dt * 2.5); if (this.cast > 0) { const k = Math.sin(Math.min(1, (1 - this.cast)) * Math.PI); y -= k * 0.12; rx -= k * 0.4; this.handL.visible = true; this.handL.position.add(this._v.set(0.05, 0.14 * k, -0.05 * k)); } else if (knife) this.handL.visible = false;
     this.root.position.set(x, y, z); this.root.rotation.set(rx, ry, rz);
+    if (this._kspin && knife && u.spin) { // 칼을 카메라 기준 수평으로 눕혀 돌림
+      const K = this._kspin; this._kspin = null; const sp = u.spin;
+      this.root.updateMatrixWorld(true); g.getWorldQuaternion(this._qa); const inv = this._qa.clone().invert();
+      this._qb.setFromAxisAngle(this._ax.set(0, 1, 0), K.yaw); this._qc.setFromAxisAngle(this._ax.set(0, 0, 1), Math.PI / 2);
+      const flat = inv.clone().multiply(this._qb).multiply(this._qc); // 부모 기준 목표 회전
+      this._qc.setFromAxisAngle(this._ax.set(1, 0, 0), K.flip); sp.quaternion.copy(this._qc).slerp(flat, K.palm);
+      const lift = this._v.set(0, 0.045 * K.palm + Math.abs(Math.sin(K.yaw * 0.5)) * 0.006 * K.palm, 0).applyQuaternion(inv).multiplyScalar(1 / 0.72);
+      sp.position.set(0, -0.002, 0.05).add(lift);
+    }
     this.root.visible = !s.scoped;
     if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) this.flash.visible = false; }
     this.light.intensity = Math.max(0, this.light.intensity - dt * 40);
