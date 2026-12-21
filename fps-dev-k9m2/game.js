@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=16';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=16';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=16';
-import { ViewModel, gunModel } from './chars.js?v=16';
-import { Char, loadAgentModel } from './models.js?v=16';
-import { I, WI } from './icons.js?v=16';
+import { NET, net } from './net.js?v=17';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=17';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=17';
+import { ViewModel, gunModel } from './chars.js?v=17';
+import { Char, loadAgentModel } from './models.js?v=17';
+import { I, WI } from './icons.js?v=17';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -250,7 +250,7 @@ function clock() { return G && G.net ? net.serverNow() : Date.now(); }
 const busy = e => e.coffinT > 0 || e.shieldT > 0;
 
 /* ── 사격 ── */
-let punchX = 0, punchY = 0, lastFire = -9, ads = false, adsK = 0;
+let punchX = 0, punchY = 0, sprayN = 0, lastShotT = -9, lastFire = -9, ads = false, adsK = 0;
 function spreadOf(e) {
   const w = W[e.cur]; const hs = Math.hypot(e.vel.x, e.vel.z);
   if (e.typhT > 0 || e.overT > 0) return w.sp * 0.3;
@@ -837,7 +837,7 @@ document.addEventListener('pointerlockchange', () => {
   if (!locked) { fireHeld = false; fire2 = false; ads = false; }
   if (G && !TOUCH) { $('lockHint').hidden = locked || !!G.over || !$('pause').hidden || !$('set').hidden || !$('lo').hidden; if (!locked && !G.over && G.started && $('set').hidden && $('lo').hidden) $('pause').hidden = false; }
 });
-addEventListener('mousemove', e => { if (locked) { mdx += e.movementX; mdy += e.movementY; } });
+addEventListener('mousemove', e => { if (locked) { if (Math.abs(e.movementX) > 700 || Math.abs(e.movementY) > 700) return; mdx += e.movementX; mdy += e.movementY; } }); // 가끔 튀는 값 무시
 
 function setupTouch() {
   const joy = $('joy'), knob = joy.querySelector('i');
@@ -918,7 +918,11 @@ function stepMe(dt) {
   e.fwd = mz <= 0 ? 1 : -1; e.side = mx;
   if (e.pullT > 0 && e.pullTo) { const d = e.pullTo.clone().sub(e.pos); d.y += 0.3; const L = d.length(); if (L < 1.2) e.pullT = 0; else e.vel.copy(d.divideScalar(L).multiplyScalar(22)); e.pullT -= dt; }
   else if (e.dashT > 0) e.dashT -= dt;
-  else { const acc = e.slideT > 0 ? 6 : e.onG ? 16 : 3.5; e.vel.x += (tx - e.vel.x) * Math.min(1, acc * dt); e.vel.z += (tz - e.vel.z) * Math.min(1, acc * dt); }
+  else if (e.onG && e.slideT <= 0) { // 땅: 빠르게 붙고 빠르게 멈춤 (반대키로 바로 서기)
+    const vx = e.vel.x, vz = e.vel.z, dx = tx - vx, dz = tz - vz, L = Math.hypot(dx, dz);
+    const speeding = tx * vx + tz * vz >= vx * vx + vz * vz - 0.01 && (tx || tz); const rate = (speeding ? 58 : 80) * dt;
+    if (L <= rate) { e.vel.x = tx; e.vel.z = tz; } else { e.vel.x += dx / L * rate; e.vel.z += dz / L * rate; }
+  } else { const acc = e.slideT > 0 ? 6 : 3.2; e.vel.x += (tx - e.vel.x) * Math.min(1, acc * dt); e.vel.z += (tz - e.vel.z) * Math.min(1, acc * dt); }
   if (wantJump && e.onG && !e.crouch && !(e.noJump > 0) && e.rootT <= 0) { e.vel.y = JUMP; e.onG = false; sfx('jump', 0.6); } wantJump = false;
   const wasAir = !e.onG; const vy = e.vel.y;
   physics(e, dt);
@@ -940,7 +944,9 @@ function stepMe(dt) {
         e.fireT = w.rof * (e.overT > 0 ? 0.55 : 1) * (e.warpT > 0 ? 1.8 : 1); e.seq++;
         shoot(e); gunSfx(e.cur, null, 0.75); VM.fire(); lastFire = now();
         const kick = e.overT > 0 ? 0.25 : 1;
-        punchX += w.kick * (ads ? 0.65 : 1) * (e.crouch ? 0.8 : 1) * kick; punchY += (rnd(-w.kx, w.kx) + (e.spray > w.spray * 6 ? rnd(-w.kx, w.kx) * 2 : 0)) * kick;
+        sprayN = now() - lastShotT < Math.max(0.3, w.rof * 2.5) ? sprayN + 1 : 0; lastShotT = now(); // 연사 몇 발째인지 → 정해진 반동 패턴
+        const up = sprayN < 7 ? 1 : 0.35; punchX = Math.min(0.2, punchX + w.kick * up * (ads ? 0.65 : 1) * (e.crouch ? 0.8 : 1) * kick);
+        punchY += (sprayN < 5 ? rnd(-0.2, 0.2) * w.kx : Math.sin(sprayN * 0.55) * w.kx * 1.6 + rnd(-0.3, 0.3) * w.kx) * kick;
         e.spray = Math.min(0.06, e.spray + w.spray * kick);
         muzzleLight.position.copy(VM.muzzleWorld(V3())); muzzleLight.intensity = 2.5;
         if (e.cur !== 'blade' && e.cur !== 'shotgun') { const ej = VM.ejectWorld(V3()); const r = V3(Math.cos(e.ry), 0, -Math.sin(e.ry)); shell(ej, r.multiplyScalar(rnd(1.5, 2.5)).setY(rnd(1.5, 2.5))); }
@@ -1375,7 +1381,7 @@ function step(dt) {
   $('w1').classList.toggle('on', ME.cur === ME.prim); $('w2').classList.toggle('on', ME.cur === 'pistol'); $('w3').classList.toggle('on', ME.cur === 'knife'); $('w1').textContent = `1 ${W[ME.prim].n}`;
   abilityHUD();
   if (!ME.alive && !G.over) { if ($('dead').hidden) { $('dead').hidden = false; wpnButtons($('dW'), S.w, pickPrimary); } $('dTm').textContent = Math.max(1, Math.ceil(ME.respT)); }
-  adsK = lerp(adsK, ads && ME.alive ? 1 : 0, Math.min(1, dt * 14));
+  adsK = lerp(adsK, ads && ME.alive ? 1 : 0, Math.min(1, dt * 18));
   const scoped = w.scope && adsK > 0.85; $('scope').style.display = scoped ? 'block' : 'none';
   fovPunch = Math.max(0, fovPunch - dt * 14);
   const tf = S.fov / lerp(1, w.zoom, adsK) - fovPunch; if (Math.abs(cam.fov - tf) > 0.01) { cam.fov = tf; cam.updateProjectionMatrix(); }
@@ -1456,11 +1462,13 @@ function render(dt) {
 
 let last = performance.now(), fpsA = 0, fpsN = 0;
 // 프레임 지키기: 느리면 해상도를 살짝 낮추고 빠르면 다시 올림
-const PR_MAX = Math.min(devicePixelRatio || 1, Q === 'high' ? 1.5 : Q === 'mid' ? 1.25 : 1), PR_MIN = 0.7; let dynAcc = [], dynT = 0;
+const PR_MAX = Math.min(devicePixelRatio || 1, Q === 'high' ? 1.5 : Q === 'mid' ? 1.25 : 1), PR_MIN = 0.7; let dynAcc = [], dynT = 0, dynLast = 0;
 function dynRes(f) {
   if (!G || document.hidden) { dynAcc = []; return; } dynAcc.push(f); if (dynAcc.length < 4) return;
   const avg = dynAcc.reduce((a, b) => a + b, 0) / dynAcc.length; dynAcc = []; let pr = R.getPixelRatio();
-  if (avg < 52 && pr > PR_MIN) pr = Math.max(PR_MIN, pr - 0.1); else if (avg > 70 && pr < PR_MAX) pr = Math.min(PR_MAX, pr + 0.05); else return;
+  if (now() - dynLast < 8) return;
+  if (avg < 45 && pr > PR_MIN) pr = Math.max(PR_MIN, pr - 0.15); else if (avg > 80 && pr < PR_MAX) pr = Math.min(PR_MAX, pr + 0.1); else return;
+  dynLast = now();
   R.setPixelRatio(pr); resize();
 }
 function loop(t) {

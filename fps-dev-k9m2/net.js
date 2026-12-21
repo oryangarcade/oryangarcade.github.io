@@ -1,5 +1,5 @@
 // 오량 스쿼드 네트워크: Firebase Realtime Database (매칭 · 친선전 방 · 파티 · 경기 동기화)
-import { AK, MAPK } from './config.js?v=16';
+import { AK, MAPK } from './config.js?v=17';
 const CFG = {
   apiKey: 'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM', authDomain: 'oryang-survivor.firebaseapp.com', projectId: 'oryang-survivor',
   storageBucket: 'oryang-survivor.firebasestorage.app', messagingSenderId: '473275415662', appId: '1:473275415662:web:4232f14ba0a365093dfa7f',
