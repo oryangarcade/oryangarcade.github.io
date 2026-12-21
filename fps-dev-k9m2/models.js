@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-import { AG, OUTC, HP } from './config.js?v=19';
-import { gunModel } from './chars.js?v=19';
+import { AG, OUTC, HP } from './config.js?v=20';
+import { gunModel } from './chars.js?v=20';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -233,13 +233,14 @@ export class Char {
     if (this.die) this.revive();
     this.aim.visible = true;
     // 이동 애니메이션 섞기
-    const spd = s.spd || 0; const back = s.fwd < 0;
+    this._spd = lerp(this._spd || 0, s.spd || 0, Math.min(1, dt * 7)); const spd = this._spd; const back = s.fwd < 0; // 속도 튐 줄이기
     const wr = clamp((spd - 3.5) / 2.2, 0, 1), ww = clamp(spd / 2, 0, 1) * (1 - wr);
     const wi = 1 - clamp(spd / 1.2, 0, 1);
     this._w = this._w || { idle: 1, walk: 0, run: 0 };
     const tw = { idle: wi, walk: ww * (1 - wi) + (spd > 0.3 && wr === 0 ? 0 : 0), run: wr };
     const sum = tw.idle + tw.walk + tw.run || 1;
-    for (const k of ['idle', 'walk', 'run']) { this._w[k] = lerp(this._w[k], tw[k] / sum, Math.min(1, dt * 10)); this.act[k].setEffectiveWeight(this._w[k]); }
+    for (const k of ['idle', 'walk', 'run']) { this._w[k] = lerp(this._w[k], tw[k] / sum, Math.min(1, dt * 6)); this.act[k].setEffectiveWeight(this._w[k]); }
+    if (this._w.run > 0.05 && this._w.walk > 0.05) { const wd = this.act.walk.getClip().duration, rd = this.act.run.getClip().duration; this.act.run.time = (this.act.walk.time / wd) * rd; } // 걷기·뛰기 발 박자 맞추기
     const ts = back ? -1 : 1;
     this.act.walk.timeScale = ts * clamp(spd / 1.8, 0.6, 1.6); this.act.run.timeScale = ts * clamp(spd / 5.5, 0.7, 1.4);
     this.mixer.update(dt);

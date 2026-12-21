@@ -1,6 +1,6 @@
 // 오량 스쿼드 맵: 충돌 · 레이캐스트 · 길찾기 · 3D 장면
 import * as THREE from 'three';
-import { RAD, STEP, TEAMC } from './config.js?v=19';
+import { RAD, STEP, TEAMC } from './config.js?v=20';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rnd = (a, b) => a + Math.random() * (b - a);
@@ -13,6 +13,23 @@ function B(x, z, w, d, h, y0 = 0, c = 'crate', col) { const b = { x0: x - w / 2,
 function M(x, z, w, d, h, y0 = 0, c, col, col2) { B(x, z, w, d, h, y0, c, col); B(-x, -z, w, d, h, y0, c, col2 || col); }
 export let MAP_ID = 'plaza';
 const LAYOUT = {
+  yard() { // 오량 공사장: 폭탄전용 — A 길목 · 미드 · B 길목, 사이트는 오른쪽(수비) 기준
+    // 길목 나누는 긴 벽 (문 하나씩)
+    M(-9.5, 8, 15, 1, 3.6, 0, 'wall'); M(6.5, 8, 11, 1, 3.6, 0, 'wall'); M(18.5, 8, 9, 1, 3.6, 0, 'wall');
+    M(-9.5, 8, 15.2, 1.2, 0.25, 3.6, 'trim'); M(6.5, 8, 11.2, 1.2, 0.25, 3.6, 'trim'); M(18.5, 8, 9.2, 1.2, 0.25, 3.6, 'trim');
+    // A 메인 길목 / B 메인 길목
+    M(4, 17.75, 1, 8.5, 3.6, 0, 'stone'); M(6, -17, 1, 6, 3.6, 0, 'stone');
+    // 미드
+    B(0, 0, 3, 3, 1.3, 0, 'crate'); B(0, 0, 1.6, 1.6, 1.0, 1.3, 'crate');
+    M(9, 2.5, 2, 2, 1.1, 0, 'crate'); M(13, -3, 1, 4, 2.6, 0, 'stone'); M(-5, 4.5, 4, 1, 1.1, 0, 'vent');
+    // A 사이트
+    M(16, 16.6, 2, 2, 1.3, 0, 'crate'); M(13.3, 13, 1.5, 1.5, 1.3, 0, 'crate'); M(19.6, 19, 3, 2.4, 2.6, 0, 'cont', 0xd4ac0d, 0x2f6fbf);
+    M(21.8, 12.2, 2.6, 2.6, 1.6, 0, 'stone'); M(21.8, 14.1, 2.6, 1.2, 1.05, 0, 'stone'); M(21.8, 15.3, 2.6, 1.2, 0.55, 0, 'stone');
+    // B 사이트
+    M(15, -16.3, 3, 2.4, 2.6, 0, 'cont', 0xc0392b, 0x2f9e5a); M(18.6, -12.6, 1.5, 1.5, 1.3, 0, 'crate'); M(12, -11.2, 2.4, 0.6, 1.1, 0, 'vent');
+    // 공격 쪽 대기 엄폐
+    M(-14, 13, 2, 2, 1.3, 0, 'crate'); M(-19, -2, 2, 2, 1.3, 0, 'crate'); M(-12, 0, 1, 3, 1.6, 0, 'stone');
+  },
   plaza() {
     B(0, 0, 6, 6, 1.6, 0, 'stone');
     B(3.5, 0, 1, 2.4, 1.1, 0, 'stone'); B(4.5, 0, 1, 2.4, 0.55, 0, 'stone');
@@ -274,6 +291,7 @@ export function boxMesh(b, mat) {
 const THEME = {
   plaza: { top: 0x2c6fd6, hor: 0xffd7a8, sunDir: [0.5, 0.35, 0.3], sunGlow: [1, 0.85, 0.6], fog: 0xdfd2c0, fogN: 60, fogF: 230, hemi: [0xdfe9ff, 0x5a4a3a, 0.75], sun: [0xffe6c8, 2.8, 30, 45, 22], floor: 0xffffff, ground: 0x8c9a7c, cont: 0x2f9e8f, bg: 'city' },
   harbor: { top: 0x070f24, hor: 0x35507e, sunDir: [-0.45, 0.42, 0.35], sunGlow: [0.7, 0.8, 1], fog: 0x1a2436, fogN: 35, fogF: 170, hemi: [0x9fb4e6, 0x3a3028, 1.0], sun: [0xc8d6ff, 2.1, -25, 40, 18], floor: 0x7b8088, ground: 0x0e2a44, cont: 0x2f9e8f, bg: 'harbor', tint: { outer: 0x9aa0a8, wall: 0xb8bcc2 } },
+  yard: { top: 0x3f8fe0, hor: 0xf4dcb0, sunDir: [0.45, 0.6, -0.3], sunGlow: [1, 0.9, 0.7], fog: 0xe8d8bc, fogN: 70, fogF: 260, hemi: [0xfff2dc, 0x7a6448, 0.85], sun: [0xffe8c4, 2.7, 26, 50, -18], floor: 0xe6d2a8, ground: 0xb89a6a, cont: 0x2f9e8f, bg: 'city', tint: { outer: 0xd8c8a8 } },
   roof: { top: 0x2f86ff, hor: 0xd6ecff, sunDir: [0.3, 0.75, 0.25], sunGlow: [1, 0.95, 0.85], fog: 0xd4e4f2, fogN: 90, fogF: 320, hemi: [0xeef5ff, 0x707070, 0.9], sun: [0xfff6e8, 2.5, 20, 60, 12], floor: 0x86b894, ground: 0x7d9a6a, cont: 0x2f9e8f, bg: 'school', fence: true },
 };
 export function mapTheme() { return THEME[MAP_ID] || THEME.plaza; }
@@ -362,6 +380,13 @@ export function buildWorld(scene, Q) {
   const barrel = (x, z, i) => { mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.95, 14), barrelM[i % 3], x, 0.475, z); for (const y of [0.2, 0.75]) mesh(new THREE.TorusGeometry(0.325, 0.02, 4, 16), rimM, x, y, z).rotation.x = Math.PI / 2; };
   const coneM = new THREE.MeshLambertMaterial({ color: 0xff6a1f });
   const pallet = (x, z, ry) => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 0.14), MATS.wood); b.position.set(0, 0.13, -0.5 + i * 0.25); g.add(b); } for (const zz of [-0.5, 0, 0.5]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.12), MATS.wood); b.position.set(0, 0.06, zz); g.add(b); } g.position.set(x, 0, z); g.rotation.y = ry; add(g); };
+  if (MAP_ID === 'yard') { // 공사장 소품: 비계, 라바콘, 드럼통, 시멘트 포대, 타워크레인
+    const pipe = new THREE.MeshLambertMaterial({ color: 0x9aa3ad }), plank = new THREE.MeshLambertMaterial({ color: 0x9a6a3a }), bagM = new THREE.MeshLambertMaterial({ color: 0xd8d0c0 });
+    for (const zz of [-21.3, 21.3]) for (let x = -28; x <= 28; x += 3) { mesh(new THREE.CylinderGeometry(0.04, 0.04, 6, 6), pipe, x, 3, zz); if (x < 28) for (const y of [2, 4]) { const h = mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 6), pipe, x + 1.5, y, zz); h.rotation.z = Math.PI / 2; mesh(new THREE.BoxGeometry(3, 0.05, 0.5), plank, x + 1.5, y, zz + (zz < 0 ? 0.35 : -0.35)); } }
+    let bi = 0; R2(-8, -20.6, (x, z) => { barrel(x, z, bi++); barrel(x + 0.7, z, bi++); }); R2(10, 20.6, (x, z) => { for (let i = 0; i < 3; i++) mesh(new THREE.ConeGeometry(0.18, 0.55, 10), coneM, x + i * 0.6, 0.27, z); });
+    R2(-24, 20.4, (x, z) => { for (let i = 0; i < 6; i++) mesh(new THREE.BoxGeometry(0.7, 0.18, 0.45), bagM, x + (i % 3) * 0.72, 0.09 + Math.floor(i / 3) * 0.18, z); });
+    const tc = new THREE.MeshLambertMaterial({ color: 0xf2b01e }); const g = new THREE.Group(); const mast = new THREE.Mesh(new THREE.BoxGeometry(2, 48, 2), tc); mast.position.y = 24; g.add(mast); const jib = new THREE.Mesh(new THREE.BoxGeometry(60, 1.6, 1.6), tc); jib.position.set(14, 48, 0); g.add(jib); const cw = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3), new THREE.MeshLambertMaterial({ color: 0x555b63 })); cw.position.set(-12, 46.5, 0); g.add(cw); const cab = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshLambertMaterial({ color: 0xe8e8e8 })); cab.position.set(2.5, 45.5, 0); g.add(cab); g.position.set(-20, 0, -70); g.rotation.y = 0.6; add(g);
+  }
   if (TH.bg === 'city') {
     R2(-12, -20.8, (x, z, s2) => lamp(x, z, s2)); R2(12, -20.8, (x, z, s2) => lamp(x, z, s2)); R2(-31, -10, (x, z, s2) => lamp(x, z, s2 * 0));
     const benchM = new THREE.MeshLambertMaterial({ color: 0x7a5030 });

@@ -1,5 +1,5 @@
 // 오량 스쿼드 네트워크: Firebase Realtime Database (매칭 · 친선전 방 · 파티 · 경기 동기화)
-import { AK, MAPK } from './config.js?v=19';
+import { AK, MAPK } from './config.js?v=20';
 const CFG = {
   apiKey: 'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM', authDomain: 'oryang-survivor.firebaseapp.com', projectId: 'oryang-survivor',
   storageBucket: 'oryang-survivor.firebasestorage.app', messagingSenderId: '473275415662', appId: '1:473275415662:web:4232f14ba0a365093dfa7f',
@@ -47,6 +47,14 @@ export const net = {
       NET.ok = true; clearTimeout(fail); this.onChange();
       this._hash();
     } catch (e) { console.warn('net', e); NET.err = true; clearTimeout(fail); this.onChange(); }
+  },
+  // 오량 아케이드 포털 랭킹 (구글 로그인했을 때만)
+  async saveRank(d) {
+    try {
+      if (!window.firebase || !firebase.auth) return; const u = firebase.auth().currentUser; if (!u || u.isAnonymous) return;
+      if (!firebase.firestore) await loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+      await firebase.firestore().collection('sqrank').doc(u.uid).set({ n: String(d.n || '플레이어').slice(0, 12), rp: Math.max(0, Math.min(99999, d.rp | 0)), tier: String(d.tier || '').slice(0, 12), m: d.m | 0, w: d.w | 0, k: d.k | 0, d: d.d | 0, ag: String(d.ag || '').slice(0, 10), t: firebase.firestore.FieldValue.serverTimestamp() });
+    } catch (e) { console.warn('rank', e); }
   },
   _hash() { // 링크로 들어오면 자동 입장: #R-ABCDE(방) #P-ABCDE(파티)
     const h = (location.hash || '').slice(1).toUpperCase(); if (!h) return;

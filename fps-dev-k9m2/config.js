@@ -1,5 +1,5 @@
 // 오량 스쿼드 설정값: 무기 · 요원 · 규칙
-import { I, WI } from './icons.js?v=19';
+import { I, WI } from './icons.js?v=20';
 export const HP = 100, RESPAWN = 4, MATCH_T = 240, WIN_K = 20;
 export const EYE = 1.62, EYE_C = 1.18, RAD = 0.38, STEP = 0.55, GRAV = 27, JUMP = 7.9;
 export const RUN = 6.2, WALK = 3.3, CROUCH = 2.7;
@@ -122,7 +122,7 @@ export const AG = {
   },
 };
 export const AK = Object.keys(AG);
-export const MAPS = { plaza: { n: '오량 광장', d: '해 질 녘 학교 앞 광장 · 가운데 단상' }, harbor: { n: '컨테이너 항구', d: '밤 항구 · 컨테이너 골목전' }, roof: { n: '오량고 옥상', d: '맑은 낮 옥상 · 물탱크와 계단실' } };
+export const MAPS = { plaza: { n: '오량 광장', d: '해 질 녘 학교 앞 광장 · 가운데 단상' }, harbor: { n: '컨테이너 항구', d: '밤 항구 · 컨테이너 골목전' }, roof: { n: '오량고 옥상', d: '맑은 낮 옥상 · 물탱크와 계단실' }, yard: { n: '오량 공사장', d: '폭탄전용 · A 길목 · 미드 · B 길목' } };
 export const MAPK = Object.keys(MAPS);
 export const BOT_NAMES = ['깡통봇', '삐빅', '오량봇', '급식봇', '야자봇', '매점봇', '체육봇', '수학봇', '로봇쌤', '철수봇', '영희봇', '배터리', '고철', '볼트'];
 export const LVL = { easy: { react: 0.7, err: 0.05, turn: 3.5, skill: 0.25 }, normal: { react: 0.42, err: 0.028, turn: 6, skill: 0.55 }, hard: { react: 0.24, err: 0.014, turn: 10, skill: 0.9 } };

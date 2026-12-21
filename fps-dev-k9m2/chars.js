@@ -1,8 +1,8 @@
 // 오량 스쿼드 — 총 모델(1·3인칭 공용) · 1인칭 팔/총 · 모션
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { AG } from './config.js?v=19';
-import { clamp } from './world.js?v=19';
+import { AG } from './config.js?v=20';
+import { clamp } from './world.js?v=20';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -236,7 +236,16 @@ export class ViewModel {
     const tt = new THREE.CanvasTexture(tc);
     this.trail = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.4, 32, 1, 0, Math.PI * 0.75), new THREE.MeshBasicMaterial({ map: tt, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     this.trail.position.set(0, -0.02, -0.55); this.trail.visible = false; this.vcam.add(this.trail);
-    this._v = new THREE.Vector3(); this._ax = new THREE.Vector3(); this._qa = new THREE.Quaternion(); this._qb = new THREE.Quaternion(); this._qc = new THREE.Quaternion();
+    this._v = new THREE.Vector3();
+    // 폭탄 설치/해체용: 장치 + 두 손
+    this.dev = new THREE.Group(); this.vcam.add(this.dev); this.dev.visible = false; this.actA = 0;
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.12, 0.16, 2, 0.02), M.gun); this.dev.add(body);
+    const top = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.02, 0.12, 2, 0.006), M.dsteel); top.position.y = 0.065; this.dev.add(top);
+    this.devCore = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.05, 10), new THREE.MeshBasicMaterial({ color: 0xff3050, toneMapped: false })); this.devCore.position.set(0.065, 0.085, -0.03); this.dev.add(this.devCore);
+    for (let i = 0; i < 9; i++) { const k = new THREE.Mesh(new RoundedBoxGeometry(0.022, 0.01, 0.022, 1, 0.003), i === 4 ? M.red : M.white); k.position.set(-0.05 + (i % 3) * 0.028, 0.08, -0.03 + Math.floor(i / 3) * 0.028); this.dev.add(k); }
+    for (const z of [-0.07, 0.07]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.012, 0.006), new THREE.MeshBasicMaterial({ color: 0xff3050, toneMapped: false })); st.position.set(0, 0.02, z * 1.17); this.dev.add(st); }
+    this.devHL = makeHand(false, this.sleeve); this.devHL.scale.setScalar(0.45); this.devHL.position.set(-0.12, 0.01, 0.05); this.devHL.rotation.set(0.3, 0.4, 0.5); this.dev.add(this.devHL);
+    this.devHR = makeHand(true, this.sleeve); this.devHR.scale.setScalar(0.45); this.devHR.position.set(0.02, 0.11, 0.05); this.devHR.rotation.set(-0.6, -0.2, -0.3); this.dev.add(this.devHR);  this._ax = new THREE.Vector3(); this._qa = new THREE.Quaternion(); this._qb = new THREE.Quaternion(); this._qc = new THREE.Quaternion();
   }
   setAspect(a) { this.vcam.aspect = a; this.vcam.updateProjectionMatrix(); }
   setEnv(env) { this.scene.environment = env; }
@@ -331,6 +340,17 @@ export class ViewModel {
     } else if (knife && this.equip >= 1 && u.spin) { u.spin.rotation.set(0, 0, 0); u.spin.position.set(0, -0.002, 0.05); }
     // 스킬 쓰는 손
     this.cast = Math.max(0, this.cast - dt * 2.5); if (this.cast > 0) { const k = Math.sin(Math.min(1, (1 - this.cast)) * Math.PI); y -= k * 0.12; rx -= k * 0.4; this.handL.visible = true; this.handL.position.add(this._v.set(0.05, 0.14 * k, -0.05 * k)); } else if (knife) this.handL.visible = false;
+    // 설치/해체: 총 내리고 장치 꺼내서 바닥에 놓기 · 버튼 누르기
+    const A = this.act; this.actA = lerp(this.actA, A ? 1 : 0, Math.min(1, dt * 9));
+    if (this.actA > 0.01) {
+      y -= this.actA * 0.45; rx -= this.actA * 0.7; this.dev.visible = true;
+      const p = A ? A.p : 1, plant = !A || A.k === 'plant';
+      const lower = plant ? ease(clamp(p * 1.6, 0, 1)) : 1; // 설치는 점점 바닥으로, 해체는 바닥에 있음
+      this.dev.position.set(-0.02, lerp(-0.17, -0.25, lower) - (1 - this.actA) * 0.3, lerp(-0.6, -0.66, lower));
+      this.dev.rotation.set(lerp(0.55, 0.85, lower), 0.12, 0);
+      const tap = Math.abs(Math.sin(this.t * (plant ? 14 : 18))); this.devHR.position.y = 0.1 + tap * 0.025; this.devHR.position.x = 0.02 + Math.sin(this.t * 5) * 0.02;
+      this.devCore.material.color.setRGB(1, 0.15 + Math.abs(Math.sin(this.t * (plant ? 8 : 4))) * 0.5, 0.25);
+    } else this.dev.visible = false;
     this.root.position.set(x, y, z); this.root.rotation.set(rx, ry, rz);
     if (this._kspin && knife && u.spin) { // 칼을 카메라 기준 수평으로 눕혀 돌림
       const K = this._kspin; this._kspin = null; const sp = u.spin;
