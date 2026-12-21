@@ -1,8 +1,8 @@
 // 오량 스쿼드 — 총 모델(1·3인칭 공용) · 1인칭 팔/총 · 모션
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { AG } from './config.js?v=9';
-import { clamp } from './world.js?v=9';
+import { AG } from './config.js?v=10';
+import { clamp } from './world.js?v=10';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;

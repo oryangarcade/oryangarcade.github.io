@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=9';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=9';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=9';
-import { ViewModel, gunModel } from './chars.js?v=9';
-import { Char, loadAgentModel } from './models.js?v=9';
-import { I, WI } from './icons.js?v=9';
+import { NET, net } from './net.js?v=10';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=10';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=10';
+import { ViewModel, gunModel } from './chars.js?v=10';
+import { Char, loadAgentModel } from './models.js?v=10';
+import { I, WI } from './icons.js?v=10';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -101,7 +101,7 @@ const distVol = (p, max = 45) => ME ? clamp(1.1 - p.distanceTo(ME.pos) / max, 0,
 /* ───────── 렌더 ───────── */
 const cv = $('gl');
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: Q === 'high', powerPreference: 'high-performance' });
-R.setPixelRatio(Math.min(devicePixelRatio || 1, Q === 'high' ? 2 : Q === 'mid' ? 1.4 : 1));
+R.setPixelRatio(Math.min(devicePixelRatio || 1, Q === 'high' ? 1.5 : Q === 'mid' ? 1.25 : 1));
 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 if (Q !== 'low') { R.shadowMap.enabled = true; R.shadowMap.type = Q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; }
 const scene = new THREE.Scene();
@@ -1294,13 +1294,21 @@ function render(dt) {
 }
 
 let last = performance.now(), fpsA = 0, fpsN = 0;
+// 프레임 지키기: 느리면 해상도를 살짝 낮추고 빠르면 다시 올림
+const PR_MAX = Math.min(devicePixelRatio || 1, Q === 'high' ? 1.5 : Q === 'mid' ? 1.25 : 1), PR_MIN = 0.7; let dynAcc = [], dynT = 0;
+function dynRes(f) {
+  if (!G || document.hidden) { dynAcc = []; return; } dynAcc.push(f); if (dynAcc.length < 4) return;
+  const avg = dynAcc.reduce((a, b) => a + b, 0) / dynAcc.length; dynAcc = []; let pr = R.getPixelRatio();
+  if (avg < 52 && pr > PR_MIN) pr = Math.max(PR_MIN, pr - 0.1); else if (avg > 70 && pr < PR_MAX) pr = Math.min(PR_MAX, pr + 0.05); else return;
+  R.setPixelRatio(pr); resize();
+}
 function loop(t) {
   requestAnimationFrame(loop);
   let dt = (t - last) / 1000; last = t; if (dt > 0.1) dt = 0.1;
   try { step(dt); } catch (e) { console.error(e); }
   try { if ($('detail').hidden || G) render(dt); } catch (e) { console.error(e); }
   try { if (!$('detail').hidden) detailTick(dt); } catch (e) { console.error(e); }
-  fpsA += dt; fpsN++; if (fpsA > 0.5) { $('fps').textContent = Math.round(fpsN / fpsA) + ' FPS'; fpsA = 0; fpsN = 0; }
+  fpsA += dt; fpsN++; if (fpsA > 0.5) { const f = fpsN / fpsA; $('fps').textContent = Math.round(f) + ' FPS'; fpsA = 0; fpsN = 0; dynRes(f); }
 }
 resize(); requestAnimationFrame(loop);
 
