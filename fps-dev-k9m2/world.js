@@ -1,6 +1,6 @@
 // 오량 프로토콜 맵: 충돌 · 레이캐스트 · 길찾기 · 3D 장면
 import * as THREE from 'three';
-import { RAD, STEP, TEAMC } from './config.js?v=21';
+import { RAD, STEP, TEAMC } from './config.js?v=22';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rnd = (a, b) => a + Math.random() * (b - a);

@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=21';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=21';
-import { clamp, rnd, AX, AZ, MSC, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=21';
-import { ViewModel, gunModel } from './chars.js?v=21';
-import { Char, loadAgentModel } from './models.js?v=21';
-import { I, WI } from './icons.js?v=21';
+import { NET, net } from './net.js?v=22';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=22';
+import { clamp, rnd, AX, AZ, MSC, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=22';
+import { ViewModel, gunModel } from './chars.js?v=22';
+import { Char, loadAgentModel } from './models.js?v=22';
+import { I, WI } from './icons.js?v=22';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -1638,6 +1638,8 @@ function hostCheck() {
 let wl = null; async function wakeLock(on) { try { if (on && navigator.wakeLock && !wl) wl = await navigator.wakeLock.request('screen'); if (!on && wl) { wl.release(); wl = null; } } catch (e) {} }
 
 function step(dt) {
+  if (!(dt > 0)) return; if (dt > 0.1) dt = 0.1;
+  if (G) for (const o of G.ents) if (o) { if (isFinite(o.pos.x) && isFinite(o.pos.y) && isFinite(o.pos.z)) { (o._okP || (o._okP = o.pos.clone())).copy(o.pos); } else { if (o._okP) o.pos.copy(o._okP); else spawnAt(o); o.vel.set(0, 0, 0); } if (!isFinite(o.ry)) o.ry = 0; if (!isFinite(o.rx)) o.rx = 0; } // 혹시 깨진 위치는 마지막 정상 위치로
   hurtTick(dt);
   if (isRange() && ME) { ME.cdQ = Math.min(ME.cdQ, 1.5); ME.cdE = Math.min(ME.cdE, 1.5); ME.ult = 100; G._rsT = (G._rsT || 0) - dt; if (G._rsT <= 0) { G._rsT = 0.4; const r = G.rs; $('goal').textContent = `사격장 · 처치 ${ME.kills} · 명중 ${r.sh ? Math.round(r.hit / r.sh * 100) : 0}% · 헤드샷 ${r.hit ? Math.round(r.hs / r.hit * 100) : 0}% · B 무기 바꾸기`; $('tm').textContent = '연습'; } }
   if (!G) return;
@@ -1780,7 +1782,7 @@ function dynRes(f) {
 }
 function loop(t) {
   requestAnimationFrame(loop);
-  let dt = (t - last) / 1000; last = t; if (dt > 0.1) dt = 0.1;
+  const tn = performance.now(); let dt = (tn - last) / 1000; last = tn; if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1; // 탭 전환 후 시간이 거꾸로 가면(음수) 위치가 깨져 화면이 까매졌음
   try { step(dt); } catch (e) { console.error(e); }
   try { if ($('detail').hidden || G) render(dt); } catch (e) { console.error(e); }
   try { if (!$('detail').hidden) detailTick(dt); } catch (e) { console.error(e); }

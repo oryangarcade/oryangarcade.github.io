@@ -1,5 +1,5 @@
 // 오량 프로토콜 설정값: 무기 · 요원 · 규칙
-import { I, WI } from './icons.js?v=21';
+import { I, WI } from './icons.js?v=22';
 export const HP = 100, RESPAWN = 4, MATCH_T = 240, WIN_K = 20;
 export const EYE = 1.62, EYE_C = 1.18, RAD = 0.38, STEP = 0.55, GRAV = 27, JUMP = 7.9;
 export const RUN = 6.2, WALK = 3.3, CROUCH = 2.7;

@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-import { AG, OUTC, HP } from './config.js?v=21';
-import { gunModel } from './chars.js?v=21';
+import { AG, OUTC, HP } from './config.js?v=22';
+import { gunModel } from './chars.js?v=22';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
