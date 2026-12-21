@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=12';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=12';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=12';
-import { ViewModel, gunModel } from './chars.js?v=12';
-import { Char, loadAgentModel } from './models.js?v=12';
-import { I, WI } from './icons.js?v=12';
+import { NET, net } from './net.js?v=13';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=13';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=13';
+import { ViewModel, gunModel } from './chars.js?v=13';
+import { Char, loadAgentModel } from './models.js?v=13';
+import { I, WI } from './icons.js?v=13';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();

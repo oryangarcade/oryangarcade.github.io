@@ -1,8 +1,8 @@
 // 오량 스쿼드 — 총 모델(1·3인칭 공용) · 1인칭 팔/총 · 모션
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { AG } from './config.js?v=12';
-import { clamp } from './world.js?v=12';
+import { AG } from './config.js?v=13';
+import { clamp } from './world.js?v=13';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -143,6 +143,10 @@ export function gunModel(key, fp) {
     box(0.05, 0.04, 0.06, M.dsteel, 0, -0.02, 0.02); muzzle.position.set(0, 0, -0.25); eject.position.set(0, 0, 0); u.adsY = 0.02;
   }
   if (u.dotY) u.adsY = u.dotY;
+  if (key === 'knife') { // 손잡이 가운데를 축으로 돌리기 위한 축
+    const spin = new THREE.Group(); spin.position.set(0, -0.002, 0.05); const kids = g.children.slice();
+    for (const c of kids) { g.remove(c); c.position.z -= 0.05; c.position.y += 0.002; spin.add(c); } g.add(spin); u.spin = spin;
+  }
   g.add(muzzle, eject); u.muzzle = muzzle; u.eject = eject; u.key = key;
   if (u.mag) { u.magPos = u.mag.position.clone(); u.magRot = u.mag.rotation.clone(); }
   if (u.bolt) u.boltPos = u.bolt.position.clone();
@@ -173,7 +177,7 @@ function makeHand(right, sleeve) {
 
 /* ── 1인칭 ── */
 const GUN_INSPECT = [[0, 0, 0, 0, 0, 0, 0], [0.13, -0.13, 0.05, 0.06, 0.12, 0.95, 0.3], [0.4, -0.12, 0.065, 0.06, 0.18, 1.1, 0.38], [0.55, -0.09, 0.05, 0.05, 0.05, 0.15, -0.05], [0.66, -0.07, 0.035, 0.04, -0.12, -0.78, -0.48], [0.86, -0.065, 0.03, 0.035, -0.14, -0.9, -0.52], [1, 0, 0, 0, 0, 0, 0]];
-const KNIFE_INSPECT = [[0, 0, 0, 0, 0, 0, 0], [0.14, -0.08, 0.07, 0.05, 0.25, 0.75, 0.55], [0.36, -0.08, 0.08, 0.05, 0.3, 0.85, 0.6], [0.5, -0.1, 0.09, 0.03, 0.4, 0.1, 0.1], [0.66, -0.06, 0.06, 0.04, 0.15, -0.6, -0.35], [0.86, -0.06, 0.055, 0.04, 0.12, -0.7, -0.4], [1, 0, 0, 0, 0, 0, 0]];
+const KNIFE_INSPECT = [[0, 0, 0, 0, 0, 0, 0], [0.1, -0.1, 0.06, 0.04, 0.2, 0.35, 0.35], [0.38, -0.12, 0.07, 0.03, 0.15, 0.2, 0.2], [0.5, -0.11, 0.03, 0.03, 0.05, 0.1, 0.1], [0.6, -0.08, 0.06, 0.04, 0.3, 0.7, 0.6], [0.84, -0.08, 0.05, 0.04, 0.2, 0.5, 0.4], [0.95, -0.04, 0.02, 0.02, 0.1, 0.2, 0.1], [1, 0, 0, 0, 0, 0, 0]];
 const SLASH = d => [[0, 0, 0, 0, 0, 0, 0], [0.16, 0.13 * d, 0.1, 0.02, 0.25, 0.75 * d, 0.85 * d], [0.42, -0.2 * d, -0.11, -0.1, -0.15, -0.95 * d, -0.9 * d], [0.6, -0.17 * d, -0.1, -0.05, -0.1, -0.8 * d, -0.75 * d], [1, 0, 0, 0, 0, 0, 0]];
 const STAB = [[0, 0, 0, 0, 0, 0, 0], [0.3, 0.03, 0.06, 0.1, 0.55, 0.15, 0.4], [0.5, -0.06, 0.0, -0.26, -0.15, -0.05, 0.15], [0.66, -0.05, 0.0, -0.22, -0.1, -0.05, 0.1], [1, 0, 0, 0, 0, 0, 0]];
 
@@ -221,11 +225,11 @@ export class ViewModel {
     g.add(this.flash); this.flash.position.copy(g.userData.muzzle.position).add(new THREE.Vector3(0, 0, -0.04));
     // 손 위치 (총 기준)
     const hp = { pistol: [[0, -0.058, 0.03], [-0.03, -0.078, 0.01]], smg: [[0, -0.07, 0.04], [0, -0.075, -0.24]], rifle: [[0, -0.08, 0.04], [0, -0.06, -0.33]], shotgun: [[0, -0.08, 0.04], [0, -0.06, -0.42]], sniper: [[0, -0.08, 0.05], [0, -0.06, -0.36]], blade: [[0, -0.03, 0.02], [-0.18, -0.08, -0.05]], knife: [[0, -0.004, 0.025], [-0.32, -0.3, 0.1]] }[key];
-    this.handR.position.set(...hp[0]); this.handL.position.set(...hp[1]); this.handLBase = this.handL.position.clone();
+    this.handR.position.set(...hp[0]); this.handL.position.set(...hp[1]); this.handLBase = this.handL.position.clone(); this._hr = hp[0][1];
     this.handL.visible = key !== 'knife';
   }
   swing(heavy) { this.heavy = heavy; this.slashT = heavy ? 0.62 : 0.42; this.slash = 1; this.inspect = 0; if (!heavy) this.slashDir = -this.slashDir; }
-  look() { if (this.equip >= 1 && this.slash <= 0) { this.inspectMax = this.key === 'knife' ? 2.8 : 3.4; this.inspect = this.inspectMax; } }
+  look() { if (this.equip >= 1 && this.slash <= 0) { this.inspectMax = this.key === 'knife' ? 3.8 : 3.4; this.inspect = this.inspectMax; } }
   fire() { this.inspect = 0; this.kick = 1; this.kickR = (Math.random() - 0.5); this.flashT = 0.05; this.flash.visible = true; this.flash.material.rotation = Math.random() * 6; this.flash.scale.setScalar(0.16 + Math.random() * 0.08); this.light.intensity = 2.5; }
   // s: {dt, mdx, mdy, spd, onG, ads(0/1), reload(-1 or 0..1), crouch, scoped}
   update(s) {
@@ -249,12 +253,12 @@ export class ViewModel {
     rz += Math.sin(this.bob) * 0.03 * moving * nA;
     // 꺼내기 (칼은 한 바퀴 돌리며)
     const eq = 1 - ease(this.equip); y -= eq * 0.25; rx -= eq * 0.8;
-    if (knife) g.rotation.z = (1 - ease(this.equip)) * Math.PI * 2;
+    if (knife && u.spin) { u.spin.rotation.set(-(1 - ease(this.equip)) * Math.PI * 2, 0, 0); u.spin.position.y = -0.002; }
     // 재장전
     const p = s.reload;
     if (u.mag) { u.mag.position.copy(u.magPos); u.mag.rotation.copy(u.magRot); u.mag.visible = true; }
     if (u.bolt) u.bolt.position.copy(u.boltPos);
-    this.handL.position.copy(this.handLBase);
+    this.handL.position.copy(this.handLBase); if (this._hr !== undefined) this.handR.position.y = this._hr;
     if (p >= 0 && !knife && this.key !== 'blade') {
       const a = ease(seg(p, 0, 0.15)) * (1 - ease(seg(p, 0.82, 1)));
       rz += a * 0.55; rx += a * 0.25; y -= a * 0.04; x -= a * 0.03;
@@ -291,10 +295,17 @@ export class ViewModel {
       const k = kf(knife ? KNIFE_INSPECT : GUN_INSPECT, q);
       const w = Math.sin(this.t * 2.3) * 0.01 * seg(q, 0.1, 0.2) * (1 - seg(q, 0.85, 1));
       x += k[0]; y += k[1] + w * 0.5; z += k[2]; rx += k[3] + w; ry += k[4]; rz += k[5];
-      if (knife) g.rotation.z = ease(seg(q, 0.4, 0.62)) * Math.PI * 2 + ease(seg(q, 0.72, 0.84)) * Math.PI * 2;
+      if (knife && u.spin) { // 차라락: 손에서 앞뒤로 돌리고, 던졌다 받고, 역수로 잡았다 돌려 잡기
+        const sp = u.spin; const fan = seg(q, 0.12, 0.36), toss = seg(q, 0.4, 0.56), rev = seg(q, 0.6, 0.72), back = seg(q, 0.74, 0.84), tw = seg(q, 0.85, 0.95);
+        const ax = -fan * Math.PI * 6 - ease(toss) * Math.PI * 4 + ease(rev) * Math.PI - ease(back) * Math.PI;
+        const az = ease(tw) * Math.PI * 2 + Math.sin(fan * Math.PI) * 0.4;
+        sp.rotation.set(ax, Math.sin(fan * Math.PI * 3) * 0.25, az);
+        sp.position.y = -0.002 + Math.sin(toss * Math.PI) * 0.16; sp.position.x = Math.sin(toss * Math.PI) * -0.03;
+        this.handR.position.y = this._hr + Math.sin(toss * Math.PI) * 0.03 - Math.sin(fan * Math.PI * 6) * 0.006;
+      }
       else if (u.bolt && this.key !== 'shotgun') { const c = seg(q, 0.88, 0.97); u.bolt.position.z = u.boltPos.z + Math.sin(c * Math.PI) * 0.05; }
       if (!knife && this.key !== 'pistol') { const tap = seg(q, 0.66, 0.9); this.handL.position.y += Math.sin(tap * Math.PI) * -0.015; }
-    } else if (knife && this.equip >= 1) g.rotation.z = 0;
+    } else if (knife && this.equip >= 1 && u.spin) { u.spin.rotation.set(0, 0, 0); u.spin.position.set(0, -0.002, 0.05); }
     // 스킬 쓰는 손
     this.cast = Math.max(0, this.cast - dt * 2.5); if (this.cast > 0) { const k = Math.sin(Math.min(1, (1 - this.cast)) * Math.PI); y -= k * 0.12; rx -= k * 0.4; this.handL.visible = true; this.handL.position.add(this._v.set(0.05, 0.14 * k, -0.05 * k)); } else if (knife) this.handL.visible = false;
     this.root.position.set(x, y, z); this.root.rotation.set(rx, ry, rz);
