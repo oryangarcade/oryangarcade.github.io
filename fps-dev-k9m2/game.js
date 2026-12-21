@@ -1,6 +1,12 @@
 // 오량 스쿼드 3:3 — 요원 · 스킬 · 3D 팀 데스매치
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { NET, net } from './net.js?v=8';
 import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=8';
 import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=8';
@@ -105,6 +111,24 @@ buildWorld(scene, Q);
 const VM = new ViewModel(cam);
 try { const pm = new THREE.PMREMGenerator(R); const env = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = env; VM.setEnv(env); pm.dispose(); } catch (e) { console.warn(e); }
 const muzzleLight = new THREE.PointLight(0xffc070, 0, 7, 2); scene.add(muzzleLight);
+// 후처리: 빛 번짐 + 색감 + 비네팅 (+ 계단 현상 줄이기)
+const GRADE = {
+  uniforms: { tDiffuse: { value: null }, sat: { value: 1.12 }, vig: { value: 0.32 }, warm: { value: 0.03 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat; uniform float vig; uniform float warm; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(.2126,.7152,.0722)); c.rgb = mix(vec3(l), c.rgb, sat); c.rgb *= vec3(1.+warm, 1., 1.-warm); vec2 d = vUv - .5; c.rgb *= 1. - vig * smoothstep(.25, .85, dot(d, d) * 2.2); gl_FragColor = c; }',
+};
+let composer = null, vmPass = null, fxaa = null, bloom = null;
+if (Q !== 'low') {
+  try {
+    const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: Q === 'high' ? 4 : 0 });
+    composer = new EffectComposer(R, rt);
+    composer.addPass(new RenderPass(scene, cam));
+    vmPass = new RenderPass(VM.scene, VM.vcam); vmPass.clear = false; vmPass.clearDepth = true; composer.addPass(vmPass);
+    bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), Q === 'high' ? 0.42 : 0.32, 0.45, 0.9); composer.addPass(bloom);
+    composer.addPass(new ShaderPass(GRADE)); composer.addPass(new OutputPass());
+    if (Q !== 'high') { fxaa = new ShaderPass(FXAAShader); composer.addPass(fxaa); }
+  } catch (e) { console.warn('post', e); composer = null; }
+}
 const BASES = {};
 async function preload(agents) { for (const a of new Set(agents)) { const k = (AG[a] || AG.wind).model; if (!BASES[k]) BASES[k] = await loadAgentModel(a); } }
 preload(AK).catch(e => console.warn('model', e)); // 미리 불러오기
@@ -1003,7 +1027,7 @@ function stepRemote(e, dt) {
 function stateOf(e) { return { t: Math.round(clock()), x: +e.pos.x.toFixed(2), y: +e.pos.y.toFixed(2), z: +e.pos.z.toFixed(2), r: +e.ry.toFixed(3), p: +e.rx.toFixed(3), h: Math.round(e.hp), ar: Math.round(e.armor), a: e.alive ? 1 : 0, w: e.cur, ag: e.agent, q: e.seq, c: e.crouch ? 1 : 0, rl: e.rlT > 0 ? 1 : 0, fx: e.fx }; }
 
 /* ───────── HUD ───────── */
-function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); VM.setAspect(w / h); drawMiniBase(); }
+function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); VM.setAspect(w / h); if (composer) { composer.setPixelRatio(R.getPixelRatio()); composer.setSize(w, h); if (fxaa) fxaa.material.uniforms.resolution.value.set(1 / (w * R.getPixelRatio()), 1 / (h * R.getPixelRatio())); } drawMiniBase(); }
 addEventListener('resize', resize);
 function toast(t, ms = 2200) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), ms); }
 function center(t, col = '#fff') { const el = $('center'); el.textContent = t; el.style.color = col; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(center._t); center._t = setTimeout(() => el.textContent = '', 1800); }
@@ -1264,8 +1288,9 @@ function render(dt) {
     if (cam.fov !== S.fov) { cam.fov = S.fov; cam.updateProjectionMatrix(); }
   }
   stepFX(dt);
-  R.render(scene, cam);
-  if (G && ME && ME.alive && VM.root.visible) VM.render(R);
+  const vmOn = !!(G && ME && ME.alive && VM.root.visible);
+  if (composer) { vmPass.enabled = vmOn; composer.render(dt); }
+  else { R.render(scene, cam); if (vmOn) VM.render(R); }
 }
 
 let last = performance.now(), fpsA = 0, fpsN = 0;
@@ -1348,6 +1373,10 @@ function openDetail(agent, tab = 'ag') {
     wsc.add(new THREE.HemisphereLight(0xdfe8ff, 0x302820, 0.6)); const k1 = new THREE.DirectionalLight(0xfff2e0, 2.4); k1.position.set(1.5, 2, 2.5); wsc.add(k1); const k2 = new THREE.DirectionalLight(0x8fb8ff, 1.6); k2.position.set(-2, 0.5, -1.5); wsc.add(k2);
     const wcm = new THREE.PerspectiveCamera(30, 1, 0.05, 20); wcm.position.set(0, 0.05, 2.3); wcm.lookAt(0, 0, 0);
     DV.wsc = wsc; DV.wcm = wcm; DV.wg = new THREE.Group(); wsc.add(DV.wg);
+    { const bc = document.createElement('canvas'); bc.width = 512; bc.height = 512; const x = bc.getContext('2d'); const gr = x.createRadialGradient(256, 290, 10, 256, 290, 360); gr.addColorStop(0, '#2b3442'); gr.addColorStop(0.55, '#141a22'); gr.addColorStop(1, '#07090d'); x.fillStyle = gr; x.fillRect(0, 0, 512, 512); const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; wsc.background = bt; }
+    DV.fx = new THREE.Group(); wsc.add(DV.fx);
+    DV.orb = new THREE.PointLight(0xff3050, 0, 3, 1.5); wsc.add(DV.orb);
+    try { DV.wcomp = new EffectComposer(r, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 })); DV.wcomp.addPass(new RenderPass(wsc, wcm)); DV.wcomp.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.7, 0.55, 0.82)); DV.wcomp.addPass(new OutputPass()); } catch (e) { DV.wcomp = null; }
     c.addEventListener('pointerdown', e => { DV.drag = e.clientX; DV.wdy = e.clientY; c.setPointerCapture(e.pointerId); });
     c.addEventListener('pointermove', e => { if (DV.drag != null) { const dx = e.clientX - DV.drag; DV.rot += dx * 0.012; DV.wrot += dx * 0.012; DV.wtilt = clamp(DV.wtilt + (e.clientY - DV.wdy) * 0.008, -1.2, 1.2); DV.drag = e.clientX; DV.wdy = e.clientY; } });
     c.addEventListener('pointerup', () => DV.drag = null);
@@ -1368,8 +1397,15 @@ async function setDetailAgent(agent) {
 function setDetailWeapon(k) {
   if (!DV) return; DV.wk = k; DV.wg.clear();
   const g = gunModel(k, true); const box = new THREE.Box3().setFromObject(g); const sz = box.getSize(V3()); const ctr = box.getCenter(V3());
-  const sc = (k === 'pistol' || k === 'knife' ? 0.8 : 1.15) / Math.max(sz.x, sz.y, sz.z); g.scale.setScalar(sc); g.position.copy(ctr).multiplyScalar(-sc);
+  const sc = (k === 'pistol' ? 0.8 : k === 'knife' ? 1.05 : 1.15) / Math.max(sz.x, sz.y, sz.z); g.scale.setScalar(sc); g.position.copy(ctr).multiplyScalar(-sc);
   const piv = new THREE.Group(); piv.add(g); piv.rotation.y = Math.PI / 2; DV.wg.add(piv); DV.wrot = 0; DV.wtilt = 0.12; DV.wzoom = 1; DV.wIn = 0;
+  DV.fx.clear(); DV.orb.intensity = 0; DV.knife = k === 'knife'; DV.glow = g.userData.glow; DV.gem = g.userData.gem;
+  if (DV.knife) { // 칼: 불꽃 가루 + 붉은 조명
+    const n = 90, pos = new Float32Array(n * 3), sp = []; for (let i = 0; i < n; i++) { pos[i * 3] = rnd(-0.9, 0.9); pos[i * 3 + 1] = rnd(-0.6, 0.6); pos[i * 3 + 2] = rnd(-0.5, 0.5); sp.push(rnd(0.05, 0.2)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pc = document.createElement('canvas'); pc.width = pc.height = 32; const x = pc.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,90,110,.9)'); gr.addColorStop(1, 'rgba(255,0,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.035, map: new THREE.CanvasTexture(pc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(2, 1, 1.1) })); pts.userData.sp = sp; DV.fx.add(pts);
+  }
 }
 function detailTick(dt) {
   if (!DV) return; const c = DV.c; const w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
@@ -1377,10 +1413,18 @@ function detailTick(dt) {
   if (DV.tab === 'w') {
     DV.wcm.aspect = w / h; DV.wcm.updateProjectionMatrix();
     DV.wIn = Math.min(1, (DV.wIn || 0) + dt * 2.2); const k = 1 - Math.pow(1 - DV.wIn, 3);
-    if (DV.drag == null) { DV.wrot = lerp(DV.wrot, Math.sin(now() * 0.5) * 0.45, Math.min(1, dt * 1.5)); DV.wtilt = lerp(DV.wtilt, 0.12 + Math.sin(now() * 0.7) * 0.05, Math.min(1, dt * 1.5)); }
+    if (DV.drag == null && !DV.knife) { DV.wrot = lerp(DV.wrot, Math.sin(now() * 0.5) * 0.45, Math.min(1, dt * 1.5)); DV.wtilt = lerp(DV.wtilt, 0.12 + Math.sin(now() * 0.7) * 0.05, Math.min(1, dt * 1.5)); }
+    if (DV.knife && DV.drag == null) { DV.wrot += dt * 0.9; DV.wtilt = lerp(DV.wtilt, 0.15 + Math.sin(now() * 0.7) * 0.12, Math.min(1, dt * 1.5)); } // 칼은 계속 돌아감
     DV.wg.rotation.set(DV.wtilt, DV.wrot + (1 - k) * 1.6, 0); DV.wg.position.y = Math.sin(now() * 1.3) * 0.015 - (1 - k) * 0.3;
     DV.wcm.position.z = 2.3 * DV.wzoom / (w / h < 1 ? w / h : 1);
-    DV.r.render(DV.wsc, DV.wcm); return;
+    if (DV.knife) {
+      const t = now(); DV.orb.intensity = 3; DV.orb.position.set(Math.cos(t * 1.4) * 0.8, 0.3 + Math.sin(t * 0.9) * 0.2, Math.sin(t * 1.4) * 0.8);
+      if (DV.glow) { const p = 2.6 + Math.sin(t * 3) * 0.8; DV.glow.color.setRGB(p, p * 0.11, p * 0.19); }
+      if (DV.gem) DV.gem.rotation.y = t * 2;
+      for (const pts of DV.fx.children) { const a = pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + pts.userData.sp[i] * dt; if (y > 0.6) y = -0.6; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t + i) * 0.0008); } a.needsUpdate = true; }
+    }
+    if (DV.wcomp) { const pr = DV.r.getPixelRatio(); if (DV._cw !== w || DV._ch !== h) { DV._cw = w; DV._ch = h; DV.wcomp.setPixelRatio(pr); DV.wcomp.setSize(w, h); } DV.wcomp.render(dt); } else DV.r.render(DV.wsc, DV.wcm);
+    return;
   }
   if (!DV.ch) return;
   if (DV.drag == null) DV.rot += dt * 0.4; DV.ch.root.rotation.y = DV.rot;

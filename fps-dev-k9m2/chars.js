@@ -26,6 +26,24 @@ const M = {
 };
 const ACC = { pistol: 0x6b7280, smg: 0x2f6fe8, rifle: 0xc26a32, shotgun: 0x7a4a2a, sniper: 0x4a5a3a, knife: 0xff4655 };
 
+// 칼 날 재질: 검은 크롬 + 다마스커스 무늬
+let _km = null, _cm = null;
+function knifeMat() {
+  if (_km) return _km;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
+  const lg = x.createLinearGradient(0, 0, 0, 128); lg.addColorStop(0, '#5a606b'); lg.addColorStop(0.35, '#2a2e36'); lg.addColorStop(0.75, '#16181d'); lg.addColorStop(1, '#8a929e'); x.fillStyle = lg; x.fillRect(0, 0, 512, 128);
+  for (let i = 0; i < 70; i++) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '200,210,225' : '10,10,14'},${0.08 + Math.random() * 0.14})`; x.lineWidth = 1 + Math.random() * 1.5; x.beginPath(); const y0 = Math.random() * 128, a = 4 + Math.random() * 10, f = 0.01 + Math.random() * 0.03, ph = Math.random() * 6; for (let px = 0; px <= 512; px += 8) { const py = y0 + Math.sin(px * f + ph) * a + Math.sin(px * f * 2.3) * a * 0.4; px ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(4, 25); t.offset.set(0, 0.65); t.anisotropy = 8;
+  _km = new THREE.MeshStandardMaterial({ map: t, metalness: 1, roughness: 0.18, envMapIntensity: 1.4 }); return _km;
+}
+function carbonMat() {
+  if (_cm) return _cm;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#111317'; x.fillRect(0, 0, 64, 64);
+  for (let yy = 0; yy < 64; yy += 8) for (let xx = 0; xx < 64; xx += 8) { x.fillStyle = (xx + yy) % 16 ? '#262a31' : '#1a1d22'; x.fillRect(xx + 1, yy + 1, 6, 6); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 4); t.colorSpace = THREE.SRGBColorSpace;
+  _cm = new THREE.MeshStandardMaterial({ map: t, metalness: 0.3, roughness: 0.4 }); return _cm;
+}
+
 /* ── 총 모델 ── 앞쪽 = -z. 반환 group.userData {mag, bolt, muzzle, eject, adsY} */
 export function gunModel(key, fp) {
   const g = new THREE.Group(); const u = { adsY: 0.06 };
@@ -104,12 +122,21 @@ export function gunModel(key, fp) {
     sh.quadraticCurveTo(0.2, -0.02, 0.12, -0.026); sh.lineTo(0.02, -0.026); sh.quadraticCurveTo(0.004, -0.026, 0, -0.018); sh.lineTo(0, 0.012);
     const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0026, bevelSize: 0.0022, bevelSegments: fp ? 2 : 1, curveSegments: fp ? 10 : 4 });
     geo.translate(0, 0, -0.0006);
-    const bl = new THREE.Mesh(geo, M.blade); bl.rotation.y = Math.PI / 2; bl.position.set(0, 0.006, -0.012); g.add(bl);
-    if (fp) { const fu = new THREE.Mesh(new THREE.BoxGeometry(0.0072, 0.004, 0.11), M.dsteel); fu.position.set(0, 0.011, -0.085); g.add(fu); const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.0074, 0.0016, 0.05), M.bladeEdge); t2.position.set(0, -0.0185, -0.06); g.add(t2); }
-    box(0.016, 0.055, 0.014, M.dsteel, 0, 0.0, -0.004);
-    const grip = cyl(0.0135, 0.105, M.poly, 0, -0.002, 0.058);
-    if (fp) for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0142, 0.0026, 6, 14), acc); r.position.set(0, -0.002, 0.016 + i * 0.016); g.add(r); }
-    const pm = box(0.02, 0.026, 0.018, M.steel, 0, -0.002, 0.118);
+    const bl = new THREE.Mesh(geo, knifeMat()); bl.rotation.y = Math.PI / 2; bl.position.set(0, 0.006, -0.012); g.add(bl);
+    // 날 끝 빛나는 선
+    const ec = new THREE.CurvePath(); ec.add(new THREE.QuadraticBezierCurve(new THREE.Vector2(0.243, -0.0035), new THREE.Vector2(0.2, -0.0215), new THREE.Vector2(0.12, -0.0275))); ec.add(new THREE.LineCurve(new THREE.Vector2(0.12, -0.0275), new THREE.Vector2(0.022, -0.0275)));
+    const ep = ec.getSpacedPoints(fp ? 40 : 12).map(v => new THREE.Vector3(v.x, v.y, 0));
+    const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.35, 0.6), toneMapped: false });
+    const edge = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ep), fp ? 48 : 12, fp ? 0.00095 : 0.0015, 5), glow); bl.add(edge); u.glow = glow;
+    // 등쪽 각인선
+    const sp = [new THREE.Vector3(0.02, 0.006, 0), new THREE.Vector3(0.15, 0.007, 0), new THREE.Vector3(0.19, 0.004, 0)];
+    for (const z of fp ? [0.0034, -0.0034] : []) { const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp.map(v => v.clone().setZ(z))), 16, 0.00045, 4), glow); bl.add(t); }
+    // 가드 (V자) + 보석
+    const ga = box(0.016, 0.036, 0.012, M.dsteel, 0, 0.012, -0.004); ga.rotation.x = -0.35; const gb = box(0.016, 0.036, 0.012, M.dsteel, 0, -0.02, -0.004); gb.rotation.x = 0.35;
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.0065, 0), new THREE.MeshStandardMaterial({ color: 0xff2040, emissive: 0xff1030, emissiveIntensity: 2.2, metalness: 0.2, roughness: 0.15 })); gem.position.set(0, -0.004, -0.004); gem.scale.set(1.6, 1, 1); g.add(gem); u.gem = gem;
+    const grip = cyl(0.0132, 0.105, carbonMat(), 0, -0.002, 0.058);
+    if (fp) for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0138, 0.0014, 6, 18), i % 3 === 0 ? M.steel : glow); r.position.set(0, -0.002, 0.012 + i * 0.03); g.add(r); }
+    const pm = box(0.02, 0.026, 0.018, M.dsteel, 0, -0.002, 0.118); const pg = gem.clone(); pg.scale.setScalar(0.8); pg.position.set(0, -0.002, 0.128); g.add(pg);
     muzzle.position.set(0, 0, -0.25); eject.position.set(0, 0, 0); u.adsY = 0.02; u.knife = true;
   } else { // blade (칼바람 궁)
     for (let i = 0; i < 3; i++) { const b = box(0.012, 0.03, 0.22, acc, (i - 1) * 0.05, 0.0, -0.12); b.rotation.y = (i - 1) * 0.15; }
