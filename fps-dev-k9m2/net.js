@@ -6,7 +6,8 @@ const CFG = {
 };
 const WAIT = 8;          // 빠른 대전: 이 시간(초) 안에 안 차면 빈자리 봇
 const BOTS = ['깡통봇', '삐빅', '오량봇', '급식봇', '야자봇', '매점봇', '체육봇', '수학봇', '로봇쌤', '철수봇', '영희봇', '배터리'];
-const WK = ['rifle', 'shotgun', 'sniper'];
+const WK = ['smg', 'rifle', 'shotgun', 'sniper'];
+const AGS = ['wind', 'blaze', 'guard', 'shade'];
 const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const code5 = () => Array.from({ length: 5 }, () => CODE_CH[Math.random() * CODE_CH.length | 0]).join('');
 const noop = () => {};
@@ -65,8 +66,8 @@ export const net = {
   /* ── 빠른 대전 ── */
   queue(me) {
     if (this._q) return;
-    const mem = { [this.uid]: { n: me.n, w: me.w } };
-    if (this.party) for (const [u, m] of Object.entries(this.party.mem || {})) if (u !== this.uid) mem[u] = { n: m.n, w: 'rifle' };
+    const mem = { [this.uid]: { n: me.n, w: me.w, a: me.a || 'wind' } };
+    if (this.party) for (const [u, m] of Object.entries(this.party.mem || {})) if (u !== this.uid) mem[u] = { n: m.n, w: 'rifle', a: m.a || 'wind' };
     const ref = db.ref('fps/q').push();
     const q = this._q = { ref, id: ref.key, ts: 0, snap: null, made: false, n: Object.keys(mem).length };
     ref.onDisconnect().remove();
@@ -109,7 +110,7 @@ export const net = {
     for (const e of all) if ((e.ts && now - e.ts > 90000) || (!e.ts && e.m && !e.mem)) db.ref('fps/q/' + e.id).remove();
     if (total < 6 && left > 0) return;
     q.made = true;
-    this._makeMatch('quick', 'normal', teams.map(t => t.flatMap(e => Object.entries(e.mem || {}).map(([u, m]) => ({ u, n: m.n, w: m.w })))), [3, 3])
+    this._makeMatch('quick', 'normal', teams.map(t => t.flatMap(e => Object.entries(e.mem || {}).map(([u, m]) => ({ u, n: m.n, w: m.w, a: m.a })))), [3, 3])
       .then(mid => Promise.all([...teams[0], ...teams[1]].map(e => db.ref(`fps/q/${e.id}/m`).transaction(c => c ? undefined : mid))))
       .catch(() => {});
     this._gcMatches();
@@ -118,8 +119,8 @@ export const net = {
     const slots = {}; const names = BOTS.slice().sort(() => Math.random() - 0.5); let bi = 0;
     for (const t of [0, 1]) {
       let s = t * 3;
-      for (const h of humans[t].slice(0, 3)) slots[s++] = { n: h.n || '???', u: h.u, w: h.w || 'rifle' };
-      while (s < t * 3 + Math.min(3, humans[t].length + fill[t])) slots[s++] = { n: names[bi++ % names.length], w: WK[Math.random() * 3 | 0] };
+      for (const h of humans[t].slice(0, 3)) slots[s++] = { n: h.n || '???', u: h.u, w: h.w || 'rifle', a: h.a || 'wind' };
+      while (s < t * 3 + Math.min(3, humans[t].length + fill[t])) slots[s++] = { n: names[bi++ % names.length], w: WK[Math.random() * WK.length | 0], a: AGS[Math.random() * AGS.length | 0] };
     }
     const ref = db.ref('fps/m').push();
     await ref.set({ mode, lvl, t0: SV, slots });
@@ -168,7 +169,7 @@ export const net = {
     for (let i = 0; i < 5; i++) { const c = code5(); const s = await db.ref('fps/r/' + c).once('value'); if (!s.exists()) { code = c; break; } }
     if (!code) { this.onToast('방 만들기 실패, 다시 해줘'); return null; }
     const ref = db.ref('fps/r/' + code);
-    await ref.set({ h: this.uid, ts: SV, lvl: 'normal', b: { 0: 2, 1: 3 }, p: { [this.uid]: { n: me.n, t: 0 } } });
+    await ref.set({ h: this.uid, ts: SV, lvl: 'normal', b: { 0: 2, 1: 3 }, p: { [this.uid]: { n: me.n, t: 0, a: me.a || 'wind' } } });
     ref.onDisconnect().remove();
     this._listenRoom(code, null);
     if (this.party && this.isLeader) db.ref(`fps/pt/${this.party.code}/r`).set(code);
@@ -182,7 +183,7 @@ export const net = {
     if (!r) return '그런 방이 없어';
     const ps = Object.values(r.p || {}); if (ps.length >= 6) return '방이 꽉 찼어';
     const n0 = ps.filter(p => !p.t).length, n1 = ps.length - n0; const t = n0 <= n1 ? 0 : 1;
-    const me_ = ref.child('p/' + this.uid); await me_.set({ n: me.n, t }); me_.onDisconnect().remove();
+    const me_ = ref.child('p/' + this.uid); await me_.set({ n: me.n, t, a: me.a || 'wind' }); me_.onDisconnect().remove();
     // 봇 자리 줄이기
     const b = r.b || {}; const cnt = (t ? n1 : n0) + 1; if ((b[t] || 0) + cnt > 3) ref.child('b/' + t).set(Math.max(0, 3 - cnt));
     this._listenRoom(code, r.m || null);
@@ -224,7 +225,7 @@ export const net = {
   roomStart() {
     const r = this.room; if (!r || r.h !== this.uid) return '방장만 시작할 수 있어';
     const humans = [[], []];
-    for (const [u, p] of Object.entries(r.p || {})) humans[p.t || 0].push({ u, n: p.n, w: 'rifle' });
+    for (const [u, p] of Object.entries(r.p || {})) humans[p.t || 0].push({ u, n: p.n, w: 'rifle', a: p.a });
     const b = r.b || {}; const n0 = humans[0].length + (b[0] || 0), n1 = humans[1].length + (b[1] || 0);
     if (!n0 || !n1) return '양 팀에 최소 한 명(봇 포함)은 있어야 해';
     this._makeMatch('friendly', r.lvl || 'normal', humans, [b[0] || 0, b[1] || 0]).then(mid => db.ref(`fps/r/${r.code}/m`).set(mid));

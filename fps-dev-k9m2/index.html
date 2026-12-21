@@ -5,129 +5,146 @@
 <title>[테스트] 오량 스쿼드 3:3 | 오량 아케이드</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script src="/assets/landscape.js"></script>
 </head><body>
 <canvas id="gl"></canvas>
 <a id="oaMark" href="/" title="오량 아케이드로"><img src="/assets/mark.svg" alt="오량 아케이드" width="26" height="26"></a>
 
-<!-- 로비 -->
 <section id="lobby" class="scr">
   <div class="lobWrap">
-    <div class="brand"><div class="ttl">오량 스쿼드</div><div class="sub">3 : 3 팀 데스매치 · 테스트 버전</div></div>
+    <div class="brand"><div class="ttl">오량 스쿼드</div><div class="sub">3 : 3 요원 팀 데스매치 · 테스트 버전</div></div>
     <div class="me">
       <input id="nick" maxlength="10" placeholder="닉네임">
       <div class="tro">🏆 <b id="tro">0</b></div>
+      <button class="iconBtn" id="bSet" title="설정">⚙</button>
     </div>
+    <div class="sec">요원</div>
+    <div class="agPick" id="agPick"></div>
+    <div class="agDesc" id="agDesc"></div>
+    <div class="sec">주무기 <small>(보조무기 권총은 항상)</small></div>
     <div class="wpnPick" id="wpnPick"></div>
     <div class="modes">
       <button class="big go" id="bQuick"><b>빠른 대전</b><small>3:3 · 빈자리는 봇 · 트로피</small></button>
-      <button class="big fr" id="bFriendly"><b>친선전</b><small>방 코드로 친구 초대 · 보상 없음</small></button>
+      <button class="big fr" id="bFriendly"><b>친선전 · 연습</b><small>방 코드로 친구 초대 · 보상 없음</small></button>
     </div>
     <div class="party" id="partyBox">
       <div class="phd">👥 파티 <span id="pCode"></span></div>
       <div id="pMem" class="pmem"></div>
-      <div class="prow" id="pBtns">
-        <button id="bPMake">파티 만들기</button>
-        <input id="pIn" maxlength="5" placeholder="파티 코드">
-        <button id="bPJoin">참가</button>
-      </div>
-      <div class="prow" id="pBtns2" hidden><button id="bPLeave">파티 나가기</button><button id="bPCopy">코드 복사</button></div>
-    </div>
-    <div class="opts">
-      <label>감도 <input type="range" id="sens" min="0.3" max="2.5" step="0.05"></label>
-      <label id="autoL"><input type="checkbox" id="auto"> 자동 발사(조준하면 쏨)</label>
-      <label><input type="checkbox" id="snd"> 소리</label>
+      <div class="prow" id="pBtns"><button id="bPMake">파티 만들기</button><input id="pIn" maxlength="5" placeholder="파티 코드"><button id="bPJoin">참가</button></div>
+      <div class="prow" id="pBtns2" hidden><button id="bPLeave">파티 나가기</button><button id="bPCopy">초대 링크 복사</button></div>
     </div>
     <div class="netst" id="netst">서버 연결 중…</div>
     <div class="help" id="help"></div>
   </div>
 </section>
 
-<!-- 친선전 선택 -->
 <section id="frMenu" class="scr" hidden>
   <div class="card">
-    <h2>친선전</h2>
+    <h2>친선전 · 연습</h2>
     <button class="big fr" id="bRoomMake"><b>방 만들기</b><small>코드를 친구한테 보내</small></button>
     <div class="prow"><input id="rIn" maxlength="5" placeholder="방 코드"><button id="bRoomJoin">입장</button></div>
+    <div class="divider">혼자 연습</div>
+    <div class="prow"><select id="pLvl"><option value="easy">봇 쉬움</option><option value="normal" selected>봇 보통</option><option value="hard">봇 어려움</option></select><button id="bPractice">봇이랑 연습</button></div>
     <button class="ghost" id="bFrBack">← 뒤로</button>
   </div>
 </section>
 
-<!-- 친선전 방 -->
 <section id="room" class="scr" hidden>
   <div class="card wide">
-    <h2>친선전 방 <span class="code" id="rCode">-----</span> <button class="mini" id="bRCopy">복사</button></h2>
-    <div class="rinfo" id="rInfo">보상 없음 · 방장이 팀과 봇을 정해</div>
+    <h2>친선전 방 <span class="code" id="rCode">-----</span> <button class="mini" id="bRCopy">초대 링크 복사</button></h2>
+    <div class="rinfo">보상 없음 · 방장이 팀과 봇을 정해</div>
     <div class="teams">
-      <div class="tcol blue"><div class="th">블루 팀</div><div id="rT0" class="chips"></div>
-        <div class="botc"><button class="mini hostOnly" data-b="0" data-d="-1">−</button><span>봇 <b id="rB0">0</b></span><button class="mini hostOnly" data-b="0" data-d="1">+</button></div></div>
-      <div class="tcol red"><div class="th">레드 팀</div><div id="rT1" class="chips"></div>
-        <div class="botc"><button class="mini hostOnly" data-b="1" data-d="-1">−</button><span>봇 <b id="rB1">0</b></span><button class="mini hostOnly" data-b="1" data-d="1">+</button></div></div>
+      <div class="tcol blue"><div class="th">블루 팀</div><div id="rT0" class="chips"></div><div class="botc"><button class="mini hostOnly" data-b="0" data-d="-1">−</button><span>봇 <b id="rB0">0</b></span><button class="mini hostOnly" data-b="0" data-d="1">+</button></div></div>
+      <div class="tcol red"><div class="th">레드 팀</div><div id="rT1" class="chips"></div><div class="botc"><button class="mini hostOnly" data-b="1" data-d="-1">−</button><span>봇 <b id="rB1">0</b></span><button class="mini hostOnly" data-b="1" data-d="1">+</button></div></div>
     </div>
-    <div class="rlvl">봇 난이도
-      <select id="rLvl"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select>
-      <span class="hint" id="rHint">이름을 누르면 팀이 바뀌어 (방장)</span></div>
+    <div class="rlvl">봇 난이도 <select id="rLvl"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select><span class="hint" id="rHint"></span></div>
     <div class="prow"><button class="big go" id="bRStart">시작</button><button class="ghost" id="bRLeave">나가기</button></div>
   </div>
 </section>
 
-<!-- 매칭 중 -->
 <section id="queue" class="scr" hidden>
-  <div class="card">
-    <div class="spin"></div>
-    <h2 id="qT">상대 찾는 중…</h2>
-    <div class="qn" id="qN"></div>
-    <div class="qs" id="qS"></div>
-    <button class="ghost" id="bQCancel">취소</button>
-  </div>
+  <div class="card"><div class="spin"></div><h2 id="qT">상대 찾는 중…</h2><div class="qn" id="qN"></div><div class="qs" id="qS"></div><button class="ghost" id="bQCancel">취소</button></div>
 </section>
 
-<!-- 게임 HUD -->
 <div id="hud" hidden>
-  <div id="top"><span class="sc b" id="s0">0</span><span id="tm">3:00</span><span class="sc r" id="s1">0</span></div>
-  <div id="goal">먼저 15킬</div>
+  <canvas id="mini"></canvas>
+  <div id="fps"></div>
+  <div id="top">
+    <div class="tp" id="tp0"></div><span class="sc al" id="s0">0</span>
+    <div class="tmw"><span id="tm">4:00</span><div id="goal"></div></div>
+    <span class="sc en" id="s1">0</span><div class="tp" id="tp1"></div>
+  </div>
   <div id="feed"></div>
-  <div id="xh"><i></i><i></i><i></i><i></i></div>
+  <div id="vig"></div><div id="dirs"></div>
+  <div id="smk"></div><div id="dark"></div><div id="blind"></div>
+  <div id="scope"><i></i></div>
+  <div id="xh"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="hm"></div>
-  <div id="vig"></div>
-  <div id="scope"></div>
-  <div id="hpBox"><div id="hpBar"><i id="hpI"></i></div><b id="hpN">100</b></div>
-  <div id="ammo"><span id="wN">돌격소총</span><b id="aN">30</b><small id="aM">/30</small></div>
+  <div id="kb"></div>
   <div id="cd"></div>
   <div id="center"></div>
-  <div id="dead" hidden><div class="dt">처치당함</div><div id="dBy"></div><div id="dTm">3</div><div class="dw">다음 무기</div><div id="dW" class="wpnPick sm"></div></div>
+  <div id="bot">
+    <div id="hpBox"><b id="hpN">100</b><div class="bars"><div id="arBar"><i id="arI"></i></div><div id="hpBar"><i id="hpI"></i></div></div><span id="arN"></span></div>
+    <div id="abil">
+      <div class="ab" id="aQ"><span></span><em></em><kbd>Q</kbd></div>
+      <div class="ab" id="aE"><span></span><em></em><kbd>E</kbd></div>
+      <div class="ab ult" id="aX"><span></span><em></em><kbd>X</kbd></div>
+    </div>
+  </div>
+  <div id="ammo"><div id="wsl"><span id="w1">1</span><span id="w2">2 권총</span></div><span id="wN"></span><div><b id="aN">25</b><small id="aM">/ 25</small></div><div id="rlBar" hidden><i id="rlI"></i></div></div>
+  <div id="dead" hidden><div class="dt">처치당함</div><div id="dBy"></div><div id="dTm">4</div><div class="dw">다음 주무기</div><div id="dW" class="wpnPick sm"></div></div>
   <button id="bBoard" class="hb">📋</button>
   <button id="bMenu" class="hb">⏸</button>
   <div id="mob" hidden>
     <div id="joy"><i></i></div>
-    <button id="mFire" class="mb fire">발사</button>
+    <button id="mFire" class="mb fire">🔫</button>
+    <button id="mAds" class="mb">조준</button>
     <button id="mJump" class="mb">점프</button>
+    <button id="mCrouch" class="mb">앉기</button>
     <button id="mRel" class="mb">장전</button>
-    <button id="mScope" class="mb" hidden>조준</button>
+    <button id="mSwap" class="mb">무기</button>
+    <button id="mQ" class="mb sk"><span></span><kbd>Q</kbd></button>
+    <button id="mE" class="mb sk"><span></span><kbd>E</kbd></button>
+    <button id="mX" class="mb sk ult"><span></span><kbd>X</kbd></button>
   </div>
 </div>
 
-<div id="board" hidden><table><thead><tr><th></th><th>이름</th><th>킬</th><th>데스</th></tr></thead><tbody id="bT"></tbody></table></div>
+<div id="board" hidden><table><thead><tr><th></th><th>이름</th><th>요원</th><th>킬</th><th>데스</th><th>피해</th></tr></thead><tbody id="bT"></tbody></table></div>
 
 <div id="pause" class="scr" hidden>
   <div class="card"><h2>일시정지</h2><p class="hint">대전은 계속 진행 중이야</p>
-    <button class="big go" id="bResume">계속하기</button><button class="ghost" id="bQuit">나가기</button></div>
+    <button class="big go" id="bResume"><b>계속하기</b></button><button class="ghost" id="bSet2">⚙ 설정</button><button class="ghost" id="bQuit">나가기</button></div>
 </div>
 
 <div id="result" class="scr" hidden>
   <div class="card wide">
-    <h1 id="resT">승리!</h1>
-    <div id="resS"></div>
-    <div id="resTro"></div>
+    <h1 id="resT">승리</h1><div id="resS"></div><div id="resTro"></div>
     <table class="rt"><tbody id="resB"></tbody></table>
     <div class="prow"><button class="big go" id="bAgain">다시 하기</button><button class="ghost" id="bLobby">로비로</button></div>
   </div>
 </div>
 
+<div id="set" hidden>
+  <div class="card wide setc">
+    <h2>설정</h2>
+    <div class="srow" id="rowMouse"><label>마우스 감도 <small>발로란트 감도랑 같은 값</small></label><div class="sin"><input type="range" id="sSensR" min="0.05" max="3" step="0.001"><input type="number" id="sSens" min="0.01" max="10" step="0.001" inputmode="decimal"></div></div>
+    <div class="srow" id="rowTouch"><label>터치 감도</label><div class="sin"><input type="range" id="sTsR" min="0.1" max="4" step="0.01"><input type="number" id="sTs" min="0.05" max="5" step="0.001" inputmode="decimal"></div></div>
+    <div class="srow"><label>조준 감도 배율 <small>1 = 확대해도 손감각 같음</small></label><div class="sin"><input type="number" id="sAds" min="0.1" max="3" step="0.001" inputmode="decimal"></div></div>
+    <div class="srow" id="rowAdsMode"><label>조준 방식</label><div class="sin"><select id="sAdsHold"><option value="hold">우클릭 누르고 있기</option><option value="toggle">우클릭 토글</option></select></div></div>
+    <div class="srow"><label>시야각(FOV) <b id="sFovN"></b></label><div class="sin"><input type="range" id="sFov" min="60" max="95" step="1"></div></div>
+    <div class="srow"><label>그래픽</label><div class="sin"><select id="sGq"><option value="high">높음 (그림자·안티에일리어싱)</option><option value="mid">보통</option><option value="low">낮음 (폰·저사양)</option></select></div></div>
+    <div class="srow"><label>조준선 색</label><div class="sin"><input type="color" id="sXc"></div></div>
+    <div class="srow"><label>소리</label><div class="sin"><input type="checkbox" id="sSnd"><input type="range" id="sVol" min="0" max="1" step="0.05"></div></div>
+    <div class="srow"><label>총알 궤적 보이기</label><div class="sin"><input type="checkbox" id="sTr"></div></div>
+    <div class="srow" id="rowAuto"><label>자동 발사 <small>조준선이 적에 닿으면 쏨</small></label><div class="sin"><input type="checkbox" id="sAuto"></div></div>
+    <button class="big go" id="bSetClose"><b>닫기</b></button>
+  </div>
+</div>
+
 <div id="toast"></div>
 <div id="lockHint" hidden>클릭하면 조작 시작</div>
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body></html>
