@@ -647,9 +647,11 @@ cv.addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { if (e.button === 0) fireHeld = false; if (e.button === 2) { fire2 = false; if (S.adsHold) ads = false; } });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 let kbLocked = false, lockFailT = 0;
+// 브라우저 단축키에 걸리는 키만 잡음 (Tab·Alt·Win은 안 잡아서 Alt+Tab은 그대로 됨)
+const KBLOCK = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyC', 'KeyX', 'KeyZ', 'KeyB', 'KeyY', 'KeyT', 'KeyN', 'KeyP', 'KeyH', 'KeyJ', 'KeyL', 'KeyG', 'KeyU', 'KeyO', 'KeyK', 'KeyV', 'KeyM', 'KeyI', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Space', 'Escape'];
 async function lockMouse() {
   if (S.fs && !TOUCH && !document.fullscreenElement) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {} }
-  if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) { try { await navigator.keyboard.lock(); kbLocked = true; } catch (e) { kbLocked = false; } }
+  if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) { try { await navigator.keyboard.lock(KBLOCK); kbLocked = true; } catch (e) { kbLocked = false; } }
   const fail = () => { lockFailT = now(); toast('마우스를 잡지 못했어 — 1초 뒤에 다시 클릭해줘', 1600); if (G && !G.over) $('lockHint').hidden = false; };
   try { const p = cv.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => { try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(fail); } catch (e) { fail(); } }); } catch (e) { try { cv.requestPointerLock(); } catch (e2) { fail(); } }
 }
