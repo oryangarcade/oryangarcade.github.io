@@ -1,5 +1,5 @@
 // 오량 스쿼드 설정값: 무기 · 요원 · 규칙
-import { I, WI } from './icons.js?v=13';
+import { I, WI } from './icons.js?v=14';
 export const HP = 100, RESPAWN = 4, MATCH_T = 240, WIN_K = 20;
 export const EYE = 1.62, EYE_C = 1.18, RAD = 0.38, STEP = 0.55, GRAV = 24, JUMP = 7.4;
 export const RUN = 6.2, WALK = 3.3, CROUCH = 2.7;

@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=13';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=13';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=13';
-import { ViewModel, gunModel } from './chars.js?v=13';
-import { Char, loadAgentModel } from './models.js?v=13';
-import { I, WI } from './icons.js?v=13';
+import { NET, net } from './net.js?v=14';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL } from './config.js?v=14';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN } from './world.js?v=14';
+import { ViewModel, gunModel } from './chars.js?v=14';
+import { Char, loadAgentModel } from './models.js?v=14';
+import { I, WI } from './icons.js?v=14';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -100,7 +100,7 @@ const distVol = (p, max = 45) => ME ? clamp(1.1 - p.distanceTo(ME.pos) / max, 0,
 
 /* ───────── 렌더 ───────── */
 const cv = $('gl');
-const R = new THREE.WebGLRenderer({ canvas: cv, antialias: Q === 'high', powerPreference: 'high-performance' });
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: Q !== 'low', powerPreference: 'high-performance' });
 R.setPixelRatio(Math.min(devicePixelRatio || 1, Q === 'high' ? 1.5 : Q === 'mid' ? 1.25 : 1));
 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 if (Q !== 'low') { R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; }
@@ -118,7 +118,7 @@ const GRADE = {
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float sat; uniform float vig; uniform float warm; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(.2126,.7152,.0722)); c.rgb = mix(vec3(l), c.rgb, sat); c.rgb *= vec3(1.+warm, 1., 1.-warm); vec2 d = vUv - .5; c.rgb *= 1. - vig * smoothstep(.25, .85, dot(d, d) * 2.2); gl_FragColor = c; }',
 };
 let composer = null, vmPass = null, fxaa = null, bloom = null;
-if (Q !== 'low') {
+if (false) { // 빛 번짐 후처리는 너무 무거워서 게임 화면에선 끔 (무기 보기 화면에서만 씀)
   try {
     const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: Q === 'high' ? 4 : 0 });
     composer = new EffectComposer(R, rt);

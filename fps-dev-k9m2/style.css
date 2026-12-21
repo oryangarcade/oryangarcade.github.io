@@ -436,3 +436,6 @@ body.touch #feed>.kl{height:24px;font-size:11px}body.touch .kl .kn .agi{width:18
 @keyframes kl2In{0%{opacity:0;transform:translateX(60px) skewX(-12deg)}60%{opacity:1;transform:translateX(-4px) skewX(2deg)}100%{transform:none}}
 @keyframes klShine{to{left:120%}}
 body.touch #feed>.kl{height:26px;font-size:11px}
+
+/* 화면 가장자리 어둡게 (가벼운 비네팅) */
+#hud::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.32) 100%);z-index:0}
