@@ -2,7 +2,7 @@
 (function () {
   try {
     var P = location.pathname.replace(/index\.html$/, '');
-    var page = P === '/' ? 'vp' : P.indexOf('/phone') === 0 ? 'vph' : P.indexOf('/survivor') === 0 ? 'vs' : P.indexOf('/magum') === 0 ? 'vm' : P.indexOf('/yaja') === 0 ? 'vy' : P.indexOf('/beat') === 0 ? 'vb' : P.indexOf('/stella') === 0 ? 'vst' : null;
+    var page = P === '/' ? 'vp' : P.indexOf('/phone') === 0 ? 'vph' : P.indexOf('/survivor') === 0 ? 'vs' : P.indexOf('/magum') === 0 ? 'vm' : P.indexOf('/yaja') === 0 ? 'vy' : P.indexOf('/beat') === 0 ? 'vb' : P.indexOf('/stella') === 0 ? 'vst' : P.indexOf('/lightsout') === 0 ? 'vlo' : null;
     if (!page) return;
     var kst = new Date(Date.now() + 9 * 3600e3);
     var day = String(kst.getUTCFullYear() * 10000 + (kst.getUTCMonth() + 1) * 100 + kst.getUTCDate());

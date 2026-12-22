@@ -29,6 +29,10 @@
  ],
  "shortcuts": [
   {
+   "name": "LIGHTS OUT",
+   "url": "/lightsout/"
+  },
+  {
    "name": "STELLA",
    "url": "/stella/"
   },
