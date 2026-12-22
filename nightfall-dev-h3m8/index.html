@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=32">
 </head><body>
 <canvas id="cv"></canvas>
 
@@ -33,6 +33,7 @@
   <div id="skB"><button id="skW"><span id="skI"></span><b id="skT">F</b></button><button id="tlW" title="G 사용 · T 바꾸기"><span id="tlI"></span><b id="tlN"></b><small id="tlT"></small><kbd>G</kbd></button></div>
   <div id="tut" hidden></div>
   <div id="hint"></div>
+  <div id="obj" hidden></div><div id="radio" hidden><i></i><div><b id="rdN"></b><p id="rdT"></p></div></div><div id="recC" hidden></div><button id="tOff" hidden>불 끄기</button>
   <div id="banner"></div>
   <div id="mng" hidden></div>
   <div id="touchBtns"><button id="tNade">도구</button><button id="tTool">교체</button><button id="tBat">방망이</button><button id="tFix">수리</button><button id="tReload">장전</button><button id="tSwap">무기</button><button id="tBuild">건설</button><button id="tShop" hidden>상점</button></div>
@@ -61,9 +62,9 @@
     <div id="diffW"><span>난이도</span><div id="diffR"></div></div>
     <div id="lbMsg" hidden></div>
     <div class="tProf"><span>생존자</span><input id="nick" maxlength="8" placeholder="닉네임" autocomplete="off"><b class="best" id="best"></b></div>
-    <div id="mTop"><button id="bRank" data-ic="rank">랭킹</button><button id="bCodex" data-ic="book">좀비 도감</button><button id="bAch" data-ic="star">업적</button><button id="bHow" data-ic="help">조작법</button><button id="bOpt" data-ic="gear">설정</button><button id="bLogin"></button></div>
+    <div id="mTop"><button id="bRank" data-ic="rank">랭킹</button><button id="bCodex" data-ic="book">좀비 도감</button><button id="bAch" data-ic="star">업적</button><button id="bRec" data-ic="book">기록</button><button id="bHow" data-ic="help">조작법</button><button id="bOpt" data-ic="gear">설정</button><button id="bLogin"></button></div>
     <div id="mCard"><canvas id="mcC" width="400" height="480"></canvas><div class="mcI"><div id="mcN"></div><div id="mcP"></div><div class="mcL"><b id="mLv"></b><div class="xpb"><i id="mXp"></i></div><span id="mBd"></span></div><button id="bChar">캐릭터 바꾸기</button></div></div>
-    <div class="tVer">TEST BUILD 1.4</div>
+    <div class="tVer">TEST BUILD 1.5</div>
   </div>
   <div class="how" id="how" hidden>
     <h3>살아남는 법</h3>
@@ -89,12 +90,13 @@
   <button id="bAgain" class="big">다시 하기</button>
   <button id="bHome" class="back">메인 화면으로</button>
 </section>
-<section id="win" class="modal pz" hidden><div class="pzW opW wn"><div class="pzT">구조 헬기 도착</div><p>10일을 버텨냈다. 운동장에 헬기가 내려앉고 있다.</p><button id="wGo" class="big">탈출하기</button><button id="wStay" class="hx">남아서 계속 버티기 (무한)</button><p id="wWait">방장이 고르는 중…</p></div></section>
+<section id="ed" hidden><canvas id="edC" width="1280" height="720"></canvas><div id="edB"><b id="edN"></b><p id="edT"></p><i>▼</i></div><div id="edE" hidden></div><div id="edK" hidden><button id="edGo" class="big">마치기</button><button id="edSt" class="hx">불을 다시 켠다 (무한 모드)</button><p id="edW">방장이 고르는 중…</p></div></section>
+<section id="recM" class="modal pz" hidden><div class="wide nr"><div class="ph"><b>기록</b><small>매일 하나씩 학교 어딘가에</small><button class="x" data-x="recM">✕</button></div><div id="rcL"></div></div></section>
 <section id="chars" class="modal pz" hidden><div class="wide"><div class="ph"><b>생존자 선택</b><span id="chB" class="bdg"></span><button class="x" data-x="chars">✕</button></div><div class="chw"><div id="chL"></div><div id="chD"></div></div></div></section>
 <section id="codex" class="modal pz" hidden><div class="wide"><div class="ph"><b>좀비 도감</b><button class="x" data-x="codex">✕</button></div><div id="cxL"></div></div></section>
 <section id="achv" class="modal pz" hidden><div class="wide nr"><div class="ph"><b>업적</b><small id="acN"></small><button class="x" data-x="achv">✕</button></div><div id="acL"></div></div></section>
 <section id="rankM" class="modal pz" hidden><div class="wide nr"><div class="ph"><b>생존 랭킹</b><small>버틴 밤 순위</small><button class="x" data-x="rankM">✕</button></div><div id="rkL"></div></div></section>
 <div id="toasts"></div>
 
-<script src="net.js?v=28"></script><script src="game.js?v=28"></script><script src="extra.js?v=28"></script><script src="art.js?v=28"></script><script src="bust.js?v=28"></script><script src="music.js?v=28"></script><script src="tut.js?v=28"></script><script src="perf.js?v=28"></script><script src="anim.js?v=28"></script><script src="meta.js?v=28"></script>
+<script src="net.js?v=32"></script><script src="game.js?v=32"></script><script src="extra.js?v=32"></script><script src="art.js?v=32"></script><script src="bust.js?v=32"></script><script src="music.js?v=32"></script><script src="tut.js?v=32"></script><script src="story.js?v=32"></script><script src="ending.js?v=32"></script><script src="perf.js?v=32"></script><script src="anim.js?v=32"></script><script src="meta.js?v=32"></script>
 </body></html>

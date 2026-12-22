@@ -17,7 +17,7 @@ const MUS = (() => {
     play, vol() { if (master) master.gain.setTargetAtTime(SND.on ? OPT.mus : 0, ac.currentTime, .08); }, get cur() { return cur; }, get x() { return x; },
     auto() {
       let n = ''; if (!$('title').hidden) n = $('press').hidden ? 'title' : ''; else if (!$('lobby').hidden || over) n = 'title'; else if (running) n = phase === 'day' ? 'day' : Z.some(z => z.hp > 0 && isB(z.t)) ? 'boss' : 'night';
-      play(n); let c = 0; if (running && phase === 'night') for (const z of Z) if (z.hp > 0) c += dist(z.x, z.y, P.x, P.y) < 13 || dist(z.x, z.y, gen.x, gen.y) < 11 ? 1 : .15; x = lerp(x, clamp(c / 14 + (running && gen.hp < gen.max * .35 ? .4 : 0), 0, 1), .2);
+      if (ENDING.on) n = 'title'; else if (STY.dk) n = ''; else if (STY.fin) n = 'boss'; play(n); let c = 0; if (running && phase === 'night') for (const z of Z) if (z.hp > 0) c += dist(z.x, z.y, P.x, P.y) < 13 || dist(z.x, z.y, gen.x, gen.y) < 11 ? 1 : .15; x = lerp(x, clamp(c / 14 + (running && gen.hp < gen.max * .35 ? .4 : 0), 0, 1), .2);
       if (!ac) return; if (b && b.v[1]) { b.v[0].gain.setTargetAtTime(Math.cos(x * Math.PI / 2), ac.currentTime, .4); b.v[1].gain.setTargetAtTime(Math.sin(x * Math.PI / 2), ac.currentTime, .4); } lp.frequency.setTargetAtTime(menuPause ? 450 : 20000, ac.currentTime, .12); this.vol();
     },
   };

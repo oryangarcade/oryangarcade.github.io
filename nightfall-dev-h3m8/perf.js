@@ -19,6 +19,7 @@ function vign(ctx, W0, H0) { // 화면 가장자리 어둡게
   ctx.drawImage(vgC, 0, 0, W0, H0);
 }
 drawLight = function () {
+  if (STY.dk) return STY.light();
   const w = light.width, h = light.height, k = w / innerWidth, cutS = SPR('0,0,0', .55, .7), lamps = [];
   const see = (x, y, r) => { const [px, py] = W2S(x, y), R = r * SC; return px > -R && py > -R && px < innerWidth + R && py < innerHeight + R ? [px * k, py * k, R * k] : null; };
   lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h); lg.fillStyle = `rgba(6,9,28,${dark})`; lg.fillRect(0, 0, w, h);
@@ -40,10 +41,11 @@ drawLight = function () {
 fog = function () {};
 function glowG(x, y, r, col, a) { const [px, py] = W2S(x, y), R = r * SC; if (px < -R || py < -R || px > innerWidth + R || py > innerHeight + R) return; g.globalAlpha = Math.min(1, a); g.drawImage(SPR(col, .5, .5), px - R, py - R, R * 2, R * 2); }
 glow = function () {
+  if (STY.dk) { g.save(); g.globalCompositeOperation = 'lighter'; for (const f of flashes) glowG(f.x, f.y, 1.6 * f.s, '255,190,90', .55); STY.glowD(); g.restore(); return; }
   g.save(); g.globalCompositeOperation = 'lighter'; const G = glowG, n = dark; for (const f of flashes) G(f.x, f.y, 1.6 * f.s, '255,190,90', .55);
   if (n > .05) {
     const [vx0, vy0, vx1, vy1] = view(); for (let y = Math.max(0, Math.floor(vy0) - 4); y <= Math.min(MH - 1, vy1 + 4); y++) for (let x = Math.max(0, Math.floor(vx0) - 4); x <= Math.min(MW - 1, vx1 + 4); x++) { const s2 = struct[idx(x, y)]; if (s2 && s2.type === 'lamp') G(x + .5, y + .25, 2.6, '255,200,120', .4 * n); }
-    G(gen.x + 1.45, gen.y + 1.05, 2.4, '60,200,255', .5 * n); glowX(G, n); for (const z of Z) if (z.hp > 0 && z.t !== 'stalk') { const k = z.r / .36; G(z.x + Math.cos(z.ang) * .2 * k, z.y + Math.sin(z.ang) * .2 * k, .15 * k, '255,30,40', .4 * n); }
+    STY.glowD(); G(gen.x + 1.45, gen.y + 1.05, 2.4, '60,200,255', .5 * n); glowX(G, n); for (const z of Z) if (z.hp > 0 && z.t !== 'stalk') { const k = z.r / .36; G(z.x + Math.cos(z.ang) * .2 * k, z.y + Math.sin(z.ang) * .2 * k, .15 * k, '255,30,40', .4 * n); }
   }
   g.restore();
 };

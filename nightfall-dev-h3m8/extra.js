@@ -170,7 +170,7 @@ function hostEvX(e, q) {
 function guestToX(e) {
   if (e.k === 'heal') { if (P.dead <= 0) { P.hp = Math.min(P.max, P.hp + e.n); if (e.n > 10) { popAt(P.x, P.y - .8, '+' + e.n, '#7affc4'); SND.play('heal'); } } }
   else if (e.k === 'buf') { P.bufT = 8; popAt(P.x, P.y - .8, '집중 사격!', '#ffd166'); } else if (e.k === 'fx') { if (e.f === 'slam') { ring(e.x, e.y, e.r, '#d8c8a8'); shake = Math.min(1.4, shake + .8); } else ring(e.x, e.y, e.r, e.c); }
-  else if (e.k === 'ping') pings.push({ x: e.x, y: e.y, t: 0, u: e.u }), SND.play('tick'); else if (e.k === 'win') showWin(false); else return false; return true;
+  else if (e.k === 'ping') pings.push({ x: e.x, y: e.y, t: 0, u: e.u }), SND.play('tick'); else return false; return true;
 }
 function plTick(dt) {
   for (const k of ['sk', 'bufT', 'rapT', 'dashT', 'drinkT', 'acidT', 'batT', 'batC']) if (P[k] > 0) P[k] -= dt;

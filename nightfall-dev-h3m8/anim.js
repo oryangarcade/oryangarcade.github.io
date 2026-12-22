@@ -90,7 +90,7 @@ function animOver() { // 어둠 위에 덧그리는 빛
   if (dark > .1) for (const [x, y, o, e] of gateList) for (const k of [.1, 1.9]) { const [px, py] = W2S(x + (o ? .7 : k), y + (o ? k : .3)), r = SC * .5, gr = g.createRadialGradient(px, py, 0, px, py, r), c = e > .5 ? '109,255,176' : '255,59,70'; gr.addColorStop(0, `rgba(${c},.75)`); gr.addColorStop(.25, `rgba(${c},.28)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(px - r, py - r, r * 2, r * 2); }
   if (beam < 1) { const [px, py] = W2S(P.x, P.y + .4), a = beam < .15 ? beam / .15 : 1 - (beam - .15) / .85, w = SC * (.75 - beam * .5), gr = g.createLinearGradient(px - w, 0, px + w, 0); gr.addColorStop(0, 'rgba(170,225,255,0)'); gr.addColorStop(.5, `rgba(225,245,255,${a * .8})`); gr.addColorStop(1, 'rgba(170,225,255,0)'); g.fillStyle = gr; g.fillRect(px - w, 0, w * 2, py); }
 }
-const _newGame = newGame; newGame = function (s) { _newGame(s); aPh = 'day'; aDead = false; aB.classList.remove('dead'); beam = 9; once($('fxN'), 'open', 1300); once(aB, 'hudIn', 1400); once(cv, 'camIn', 1300); };
+const _newGame = newGame; newGame = function (s) { _newGame(s); STY.begin0(); aPh = 'day'; aDead = false; aB.classList.remove('dead'); beam = 9; once($('fxN'), 'open', 1300); once(aB, 'hudIn', 1400); once(cv, 'camIn', 1300); };
 const _hud = hud, rOld = {}; hud = function () { _hud(); for (const [k, id] of [['w', 'rW'], ['s', 'rS'], ['c', 'rC']]) { if (rOld[k] != null && res[k] > rOld[k] + 2) once($(id).parentElement, 'gain', 450); rOld[k] = res[k]; } };
 
 // ───────── 오프닝 ─────────
