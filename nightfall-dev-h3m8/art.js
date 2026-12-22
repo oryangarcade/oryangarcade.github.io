@@ -1,4 +1,4 @@
-// 오량 나이트폴 — 그림
+// LIGHTS OUT — 그림
 'use strict';
 const PROPC = {};
 const rr = (c, x, y, w, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };

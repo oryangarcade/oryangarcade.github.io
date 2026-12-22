@@ -2,11 +2,11 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>[테스트] 오량 나이트폴 | 오량 아케이드</title>
+<title>[테스트] LIGHTS OUT : 소등 | 오량 아케이드</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=24">
 </head><body>
 <canvas id="cv"></canvas>
 
@@ -31,6 +31,7 @@
   <canvas id="mini" width="150" height="104"></canvas>
   <div id="build"></div>
   <div id="skB"><button id="skW"><span id="skI"></span><b id="skT">F</b></button><button id="tlW" title="G 사용 · T 바꾸기"><span id="tlI"></span><b id="tlN"></b><small id="tlT"></small><kbd>G</kbd></button></div>
+  <div id="tut" hidden></div>
   <div id="hint"></div>
   <div id="banner"></div>
   <div id="mng" hidden></div>
@@ -48,9 +49,9 @@
 
 <section id="title" class="scr ttl">
   <div class="tGrain"></div>
-  <div id="press"><div class="tLogo big2"><small>NIGHTFALL · 오량고</small><span data-t="나이트폴">나이트폴</span></div><div class="pressk">아무 키나 누르기</div></div>
+  <div id="press"><div class="wm big2">LIGHTS OUT<small>소등</small></div><div class="pressk">아무 키나 누르기</div></div>
   <div id="menu" hidden>
-    <div class="tLogo"><small>NIGHTFALL · 오량고</small><span data-t="나이트폴">나이트폴</span><em>10일만 버티면 구조 헬기가 온다.</em></div>
+    <div class="wm">LIGHTS OUT<small>소등</small></div><p class="lgT">불이 꺼지면, 놈들이 온다.</p>
     <nav class="mn">
       <button id="bStart">혼자 하기<small>솔로 생존</small></button>
       <button id="bCreate">같이 하기<small>방 만들기 · 최대 4명</small></button>
@@ -62,15 +63,15 @@
     <div class="tProf"><span>생존자</span><input id="nick" maxlength="8" placeholder="닉네임" autocomplete="off"><b class="best" id="best"></b></div>
     <div id="mTop"><button id="bRank" data-ic="rank">랭킹</button><button id="bCodex" data-ic="book">좀비 도감</button><button id="bAch" data-ic="star">업적</button><button id="bHow" data-ic="help">조작법</button><button id="bOpt" data-ic="gear">설정</button><button id="bLogin"></button></div>
     <div id="mCard"><canvas id="mcC" width="400" height="480"></canvas><div class="mcI"><div id="mcN"></div><div id="mcP"></div><div class="mcL"><b id="mLv"></b><div class="xpb"><i id="mXp"></i></div><span id="mBd"></span></div><button id="bChar">캐릭터 바꾸기</button></div></div>
-    <div class="tVer">TEST BUILD 1.0</div>
+    <div class="tVer">TEST BUILD 1.1</div>
   </div>
   <div class="how" id="how" hidden>
     <h3>살아남는 법</h3>
     <div><b>낮</b> 물건을 부숴서 재료를 모으고, 작업대에서 무기·도구·연구를 사</div>
-    <div><b>밤</b> 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 끝</div>
+    <div><b>밤</b> 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 소등, 그대로 끝</div>
     <div><b>목표</b> 10일을 버티면 구조 헬기가 와. 계속 남아서 무한으로 버텨도 돼</div>
     <div class="kg"><span><kbd>WASD</kbd>이동</span><span><kbd>클릭</kbd>사격</span><span><kbd>R</kbd>장전</span><span><kbd>Q</kbd>무기 교체</span><span><kbd>F</kbd>스킬</span><span><kbd>V</kbd>방망이</span><span><kbd>G</kbd>도구 사용</span><span><kbd>T</kbd>도구 바꾸기</span><span><kbd>1~5</kbd>건설</span><span><kbd>Z</kbd>건설 종류</span><span><kbd>C</kbd>이동·철거·강화</span><span><kbd>H</kbd>주변 전부 수리</span><span><kbd>E</kbd>작업대</span><span><kbd>N</kbd>바로 밤 시작</span><span><kbd>B</kbd>핑 찍기</span><span><kbd>ESC</kbd>일시정지</span></div>
-    <button class="hx">닫기</button>
+    <button class="hx">닫기</button> <button id="bTut" class="tuB">튜토리얼 해보기</button>
   </div>
 </section>
 <section id="lobby" class="scr" hidden>
@@ -95,5 +96,5 @@
 <section id="rankM" class="modal pz" hidden><div class="wide nr"><div class="ph"><b>생존 랭킹</b><small>버틴 밤 순위</small><button class="x" data-x="rankM">✕</button></div><div id="rkL"></div></div></section>
 <div id="toasts"></div>
 
-<script src="net.js?v=22"></script><script src="game.js?v=22"></script><script src="extra.js?v=22"></script><script src="art.js?v=22"></script><script src="bust.js?v=22"></script><script src="meta.js?v=22"></script>
+<script src="net.js?v=24"></script><script src="game.js?v=24"></script><script src="extra.js?v=24"></script><script src="art.js?v=24"></script><script src="bust.js?v=24"></script><script src="music.js?v=24"></script><script src="tut.js?v=24"></script><script src="meta.js?v=24"></script>
 </body></html>

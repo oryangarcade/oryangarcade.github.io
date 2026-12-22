@@ -260,3 +260,15 @@ body.touch #skB{right:14px;bottom:calc(12px + env(safe-area-inset-bottom))}body.
 body.touch #build{transform:translateX(-50%) scale(.72);transform-origin:bottom center}body.touch #hint{bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (max-width:700px){body.touch #build{transform:translateX(-50%) scale(.7);bottom:calc(100px + env(safe-area-inset-bottom))}body.touch #touchBtns{bottom:calc(190px + env(safe-area-inset-bottom))}body.touch #hint{bottom:calc(176px + env(safe-area-inset-bottom))}#tc{top:calc(112px + env(safe-area-inset-top))}#tl{transform:scale(.8);transform-origin:left top}#tr{transform:scale(.8);transform-origin:right top;flex-wrap:wrap;justify-content:flex-end;max-width:210px}#bossB{width:70vw}#wvI{max-width:80vw}}
 #shopL .wi{grid-template-columns:72px 1fr auto}#shopL .wi canvas{width:72px;height:45px;border-radius:4px;background:radial-gradient(circle at 50% 45%,#7d8594,#3c424e)}
+
+#tut{position:absolute;right:12px;top:66px;width:300px;background:linear-gradient(180deg,rgba(18,19,26,.95),rgba(8,9,13,.95));border:1px solid rgba(255,255,255,.1);border-left:3px solid #ffd166;border-radius:4px;padding:12px 15px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55);animation:tIn .3s}#tut[hidden]{display:none}#tut>b{font:400 23px 'Black Han Sans',sans-serif;color:#fff}#tut p{margin:5px 0 11px;font-size:13.5px;line-height:1.65;color:#cfc8bc}#tut p b{color:#ffd166}#tut kbd{margin-right:3px}.tuH{display:flex;justify-content:space-between;font-size:11px;color:#c9a46a;font-weight:900;margin-bottom:3px}.tuH button{font-size:11px;color:#8a8378;text-decoration:underline;padding:0}#tut .xpb i{background:#ffd166;transition:width .2s}#tut.ok{border-left-color:#7affc4}#tut.ok .xpb i{background:#7affc4}
+.tuB{padding:8px 18px;border-radius:6px;background:#c9a46a;color:#15120c;font-weight:900;margin-left:6px}
+@media (max-width:700px){#tut{left:50%;right:auto;transform:translateX(-50%);top:calc(262px + env(safe-area-inset-top));width:min(330px,88vw);animation:none}}
+@media (max-height:480px){#tut{width:250px;top:56px;padding:9px 12px}#tut p{font-size:12px;margin:3px 0 7px}#tut>b{font-size:18px}body.touch #tut{right:auto;left:14px;top:112px}}
+
+/* 소등 로고 */
+.lgW{width:clamp(250px,33vw,440px)}.lgW.big2{width:min(680px,80vw)}.lgs{display:block;width:100%;height:auto;overflow:visible}.lgT{font:700 15px 'Noto Sans KR',sans-serif;color:#a9a196;margin:10px 0 0 4px;letter-spacing:.04em}
+.lgO,.lgG{animation:lgF 7s infinite}.lgG{transform-origin:482px 258px}@keyframes lgF{0%,52%,54.500%,57%,83%,85%,100%{opacity:1}53.200%{opacity:.25}55.500%{opacity:.4}56.200%{opacity:1}84%{opacity:.12}84.600%{opacity:.7}}
+@media (prefers-reduced-motion:reduce){.lgO,.lgG{animation:none}}@media (max-height:640px) and (min-width:701px){.lgW{width:230px}.lgW.big2{width:420px}.lgT{margin-top:4px;font-size:13px}}
+
+.wm{font:400 clamp(44px,5.6vw,76px)/.95 'Black Han Sans',sans-serif;color:#ece4d8;letter-spacing:-.01em;text-shadow:0 4px 0 #1a0a0c}.wm small{display:block;font-size:.3em;letter-spacing:.5em;color:#c9a46a;margin-top:8px}.wm.big2{font-size:clamp(56px,10vw,130px)}

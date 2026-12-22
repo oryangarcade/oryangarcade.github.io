@@ -1,4 +1,4 @@
-// 오량 나이트폴 — 탑다운 좀비 서바이벌
+// LIGHTS OUT — 탑다운 좀비 서바이벌
 'use strict';
 const $ = id => document.getElementById(id);
 const cv = $('cv'); let g = cv.getContext('2d');
@@ -8,7 +8,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
 // ───────────────── 설정 (저장됨) ─────────────────
-const OPT = Object.assign({ sfx: .8, amb: .6, shake: 1, dmg: 1, gfx: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nf-opt') || '{}'); } catch (e) { return {}; } })());
+const OPT = Object.assign({ sfx: .8, amb: .4, mus: .6, shake: 1, dmg: 1, gfx: 1 }, (() => { try { return JSON.parse(localStorage.getItem('nf-opt') || '{}'); } catch (e) { return {}; } })());
 function saveOpt() { try { localStorage.setItem('nf-opt', JSON.stringify(OPT)); } catch (e) {} }
 // ───────────────── 효과음 (직접 합성) ─────────────────
 const SND = (() => {
@@ -75,7 +75,7 @@ const SND = (() => {
     const iv = setInterval(() => { if (!amb || !on) return; if (Math.random() < .45) S.groan(.5 * OPT.amb, rnd(-.8, .8)); }, 3200);
     amb = { g: gg, s: [w, lfo, d1, d2], iv };
   }
-  return { vol() { if (out) out.gain.value = 0.62 * OPT.sfx; if (ambOut) ambOut.gain.value = OPT.amb; }, amb(v) { if (!on && v) return; try { ambOn(v); } catch (e) {} }, play(k, v = 1, pan = 0) { if (!on) return; init(); if (!ac || !S[k]) return; try { S[k](v, pan); } catch (e) {} }, get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('nf-snd', v ? '1' : '0'); } catch (e) {} } };
+  return { ctx() { init(); return ac; }, vol() { if (out) out.gain.value = 0.62 * OPT.sfx; if (ambOut) ambOut.gain.value = OPT.amb; }, amb(v) { if (!on && v) return; try { ambOn(v); } catch (e) {} }, play(k, v = 1, pan = 0) { if (!on) return; init(); if (!ac || !S[k]) return; try { S[k](v, pan); } catch (e) {} }, get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('nf-snd', v ? '1' : '0'); } catch (e) {} } };
 })();
 
 // ───────────────── 데이터 ─────────────────
@@ -300,7 +300,7 @@ function newGame(seed) {
   Z = []; parts = []; tracers = []; pops = []; drops = []; corpses = []; litCache = new Map();
   res = { w: 12, s: 6, c: 0 }; day = 1; perk = { dmg: 1, spd: 1, rl: 1, tur: 1, wall: 1, loot: 0 }; tm = { tur: 0, gen: 0, shock: 0 }; shockT = 0; nades = []; drop = null; paused = false; moving = null; rain = 0; kills = 0; over = false; dark = 0;
   zones = []; pings = []; ST = newStat(); won = false; bCat = 0; hurtDir = null;
-  startDay(true); running = true; buildBar(); hud(); if (isG()) toSpawn = [];
+  startDay(true); running = true; buildBar(); hud(); if (isG()) toSpawn = []; TUT.begin();
 }
 function startDay(first) {
   phase = 'day'; phaseT = first ? 90 : 80; dropAt = day >= 2 ? rnd(12, 35) : -1;
@@ -567,7 +567,7 @@ function update(dt) {
   if (!running || paused || (menuPause && ROLE === 'solo')) return;
   if (hitstop > 0) { hitstop -= dt; dt *= 0.08; }
   if (isG()) { guestUpdate(dt); return; }
-  phaseT -= dt;
+  if (!TUT.on) phaseT -= dt; TUT.tick(dt);
   if (phase === 'day' && dropAt > 0 && phaseT < (first0 - dropAt)) { dropAt = -1; spawnDrop(); }
   if (phase === 'day') { dark = lerp(dark, phaseT < 8 ? 0.55 * (1 - phaseT / 8) : 0, Math.min(1, dt * 2)); if (phaseT <= 0) startNight(); }
   else {
@@ -851,7 +851,7 @@ function draw() {
   if (hurtFlash > 0 || (P.hp < 30 && P.dead <= 0)) { const a = Math.max(hurtFlash, P.hp < 30 ? .25 + Math.sin(performance.now() / 200) * .1 : 0); const gr = g.createRadialGradient(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .35, innerWidth / 2, innerHeight / 2, Math.max(innerWidth, innerHeight) * .7); gr.addColorStop(0, 'rgba(180,0,20,0)'); gr.addColorStop(1, `rgba(180,0,20,${a})`); g.fillStyle = gr; g.fillRect(0, 0, innerWidth, innerHeight); }
   if (P.dead > 0 && !over) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, innerWidth, innerHeight); g.fillStyle = '#fff'; g.font = `400 ${Math.round(SC * .8)}px 'Black Han Sans',sans-serif`; g.textAlign = 'center'; g.fillText('부활까지 ' + Math.ceil(P.dead), innerWidth / 2, innerHeight / 2); }
   if (TOUCH) for (const k of ['L', 'R']) { const t = TS[k]; if (!t) continue; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.beginPath(); g.arc(t.ox, t.oy, 50, 0, 7); g.stroke(); const dx = t.x - t.ox, dy = t.y - t.oy, l = Math.min(50, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); g.fillStyle = k === 'R' ? 'rgba(255,90,100,.6)' : 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(t.ox + Math.cos(a) * l, t.oy + Math.sin(a) * l, 22, 0, 7); g.fill(); }
-  overlayX();
+  overlayX(); TUT.draw();
   drawMini();
 }
 function fog() {
@@ -1263,14 +1263,14 @@ function drawOpt() {
   const row = (lab, el) => { const d = document.createElement('label'); d.className = 'orow'; d.innerHTML = `<span>${lab}</span>`; d.appendChild(el); L.appendChild(d); };
   const slider = (k, after) => { const i = document.createElement('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = OPT[k]; i.oninput = () => { OPT[k] = +i.value; saveOpt(); after && after(); }; return i; };
   const tog = (k, after) => { const b = document.createElement('button'); b.className = 'otg' + (OPT[k] ? ' on' : ''); b.textContent = OPT[k] ? '켜짐' : '꺼짐'; b.onclick = e => { e.preventDefault(); OPT[k] = OPT[k] ? 0 : 1; saveOpt(); after && after(); drawOpt(); }; return b; };
-  row('효과음', slider('sfx', () => SND.vol())); row('배경 소리', slider('amb', () => SND.vol()));
+  row('배경 음악', slider('mus', () => MUS.vol())); row('효과음', slider('sfx', () => SND.vol())); row('바람·좀비 소리', slider('amb', () => SND.vol()));
   row('화면 흔들림', tog('shake')); row('피해 숫자', tog('dmg')); row('고급 그래픽 (비·안개·선명도)', tog('gfx', resize));
   const fs = document.createElement('button'); fs.className = 'otg'; fs.textContent = document.fullscreenElement ? '끄기' : '켜기'; fs.onclick = e => { e.preventDefault(); try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (x) {} setTimeout(drawOpt, 300); }; row('전체 화면', fs);
 }
 function openOpt() { drawOpt(); $('opt').hidden = false; }
 function toTitle() {
   if (running && !over) { const r = payRun(false); if (r && r.B) toast(`${ico('badge', 18)} 배지 <b>+${r.B}</b> · XP <b>+${r.X}</b>`); }
-  if (ROLE !== 'solo') NFN.leave(); ROLE = 'solo'; running = false; over = false; menuPause = false; paused = false; P.dead = 1; OP = {};
+  TUT.stop(); if (ROLE !== 'solo') NFN.leave(); ROLE = 'solo'; running = false; over = false; menuPause = false; paused = false; P.dead = 1; OP = {};
   ['hud', 'pause', 'over', 'shop', 'perk', 'lobby'].forEach(k => $(k).hidden = true); $('title').hidden = false; $('menu').hidden = false; $('press').hidden = true; SND.amb(true); $('win').hidden = true; drawMenu();
 }
 $('bPause').onclick = () => togglePause(true);

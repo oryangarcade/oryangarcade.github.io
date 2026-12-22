@@ -1,4 +1,4 @@
-// 오량 나이트폴 — 캐릭터·좀비·무기·도구·건설·맵 확장
+// LIGHTS OUT — 캐릭터·좀비·무기·도구·건설·맵 확장
 'use strict';
 // ───────────────── 캐릭터 ─────────────────
 const M0 = { dmg: 1, spd: 1, rl: 1, armor: 1, crit: 0, hp: 0, regen: 0, nade: 1 };
@@ -201,7 +201,7 @@ function repAll(q) {
   if (!L.length) { const t = '고칠 게 없거나 재료가 모자라'; if (q === P) showHint(t); return; } res.w -= Math.ceil(w); res.s -= Math.ceil(c); for (const s of L) { s.hp = s.max; s.born = .05; } gsnd('build'); if (q === P) showHint(`구조물 ${L.length}개 수리 완료`); hud();
 }
 function repairAll() { if (!running) return; if (isG()) NFN.ev({ k: 'ra' }); else repAll(P); }
-function skipDay() { if (!running || phase !== 'day') return; if (isG()) { showHint('밤 시작은 방장만 할 수 있어'); return; } if (phaseT < 5) return; const b = Math.floor(phaseT * .25); res.c += b; phaseT = 3; popAt(P.x, P.y - 1, '조기 시작 +' + b + ' 코인', '#ffd166'); gsnd('siren'); hud(); }
+function skipDay() { if (!running || phase !== 'day') return; if (isG()) { showHint('밤 시작은 방장만 할 수 있어'); return; } if (TUT.on) { showHint('훈련을 끝내거나 건너뛰면 시작할 수 있어'); return; } if (phaseT < 5) return; const b = Math.floor(phaseT * .25); res.c += b; phaseT = 3; popAt(P.x, P.y - 1, '조기 시작 +' + b + ' 코인', '#ffd166'); gsnd('siren'); hud(); }
 function addPing(x, y, u) { pings.push({ x, y, t: 0, u }); SND.play('tick'); if (isH()) NFN.toAll({ k: 'ping', x: r1(x), y: r1(y), u }); }
 function sendPing() { if (!running) return; const [x, y] = S2W(mouse.x, mouse.y); if (isG()) NFN.ev({ k: 'ping', x: r1(x), y: r1(y) }); else addPing(x, y, P.id); }
 // ───────────────── 맵 확장 ─────────────────

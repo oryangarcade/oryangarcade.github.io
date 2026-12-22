@@ -1,4 +1,4 @@
-// 오량 나이트폴 — 성장·저장·로그인·메뉴·HUD
+// LIGHTS OUT — 성장·저장·로그인·메뉴·HUD
 'use strict';
 const META0 = () => ({ v: 1, xp: 0, bdg: 0, ch: { leader: 1, track: 1, eng: 1 }, sel: 'leader', best: 0, bd: 1, kills: 0, runs: 0, wins: 0, seen: {}, ach: {}, at: 0 });
 let META = META0();
@@ -99,7 +99,7 @@ function hudX() {
   setH('tlI', ico(P.tool, 26)); setH('tlN', '×' + tCnt(P.tool)); setH('tlT', TOOL[P.tool].n); $('tlW').classList.toggle('off', tCnt(P.tool) <= 0);
   const own = WORDER.filter(k => P.own[k]); setH('wpS', own.length > 1 ? own.map(k => `<button data-w="${k}" class="${k === P.w ? 'on' : ''}">${WEAP[k].n}</button>`).join('') : '');
   const B = Z.filter(z => z.hp > 0 && isB(z.t)); $('bossB').hidden = !B.length; if (B.length) { setH('bossN', B.map(z => ZINFO[z.t].n).join(' · ')); $('bossF').style.width = B.reduce((a, z) => a + z.hp, 0) / B.reduce((a, z) => a + z.max, 0) * 100 + '%'; }
-  const day0 = phase === 'day'; $('wvI').hidden = !day0; if (day0) { const nw = newOf(day), n = Math.round((14 + 8 * (day - 1)) * (1 + .25 * (allP().length - 1))); setH('wvI', `오늘 밤 좀비 ${n}마리${day > 1 && nw.length ? ` · <b>신종 ${nw.map(t => ZINFO[t].n).join(', ')}</b>` : ''}${bossOf(day).length ? ` · <b>보스 ${bossOf(day).map(t => ZINFO[t].n).join(', ')}</b>` : ''}`); } $('bSkip').hidden = !day0 || isG() || phaseT < 5;
+  const day0 = phase === 'day'; $('wvI').hidden = !day0; if (day0) { const nw = newOf(day), n = Math.round((14 + 8 * (day - 1)) * (1 + .25 * (allP().length - 1))); setH('wvI', `오늘 밤 좀비 ${n}마리${day > 1 && nw.length ? ` · <b>신종 ${nw.map(t => ZINFO[t].n).join(', ')}</b>` : ''}${bossOf(day).length ? ` · <b>보스 ${bossOf(day).map(t => ZINFO[t].n).join(', ')}</b>` : ''}`); } $('bSkip').hidden = !day0 || isG() || phaseT < 5 || TUT.on;
   const T2 = Object.values(OP); setH('team', T2.map(q => `<div class="${q.dead > 0 ? 'dd' : ''}"><i style="background:${PCOL[q.c || 0][0]}"></i><b>${esc(q.n || '')}</b><u><s style="width:${clamp(Math.round(q.hp / (q.max || 100) * 100), 0, 100)}%"></s></u></div>`).join(''));
   const bf = []; if (P.bufT > 0) bf.push(['leader', P.bufT]); if (P.rapT > 0) bf.push(['archer', P.rapT]); if (P.drinkT > 0) bf.push(['drink', P.drinkT]); if (P.acidT > 0) bf.push(['chem', P.acidT]); setH('bufs', bf.map(([k, t]) => `<span>${ico(k, 16)}${Math.ceil(t)}</span>`).join(''));
 }

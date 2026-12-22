@@ -1,4 +1,4 @@
-// 오량고 나이트폴 협동: Firebase Realtime Database (방 코드로 2~4명, 방장이 게임을 돌리고 나머지는 따라감)
+// LIGHTS OUT 협동: Firebase Realtime Database (방 코드로 2~4명, 방장이 게임을 돌리고 나머지는 따라감)
 'use strict';
 const NFN = (() => {
   const CFG = {
