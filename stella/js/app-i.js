@@ -948,7 +948,7 @@ async function clPush(now) {
   const go = async () => {
     try {
       const at = Date.now(); await CL.db.collection('stsave').doc(CL.user.uid).set({ [SAVE_F]: JSON.stringify(S), at, o: S.opened | 0 }, { merge: true }); syncSet(at);
-      if (!DEV) await CL.db.collection('strank').doc(CL.user.uid).set({ n: CL.nick || '플레이어', d: owned(), f: Object.keys(S.foil || {}).length, p: S.opened | 0, at: Date.now(), t: firebase.firestore.FieldValue.serverTimestamp() });
+      if (!DEV && !S.mac) await CL.db.collection('strank').doc(CL.user.uid).set({ n: CL.nick || '플레이어', d: owned(), f: Object.keys(S.foil || {}).length, p: S.opened | 0, at: Date.now(), t: firebase.firestore.FieldValue.serverTimestamp() });
       CL.ok = true;
     } catch (e) { CL.ok = false; }
     clBtn();
@@ -968,16 +968,40 @@ $('rankB').onclick = async () => {
   const m = $('rankM'), L = $('rankL'); m.hidden = false; L.replaceChildren(el('div', 'rk-n', '불러오는 중…'));
   if (!CL.ready) { L.replaceChildren(el('div', 'rk-n', '클라우드 연결이 안 됐어. 잠시 후 다시 해줘')); return; }
   try {
-    const qs = await CL.db.collection('strank').orderBy('d', 'desc').limit(30).get(), rows = [];
+    const qs = await CL.db.collection('strank').orderBy('d', 'desc').limit(80).get(), N2 = CARDS.length * 2;
+    let rows = [];
     qs.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
+    // 완성도(도감 + 반짝이) 순 → 같으면 팩을 적게 깐 사람이 위 (많이 깐 사람이 아니라 운 좋게 모은 사람)
+    rows.forEach(r => { r.sc = Math.min(r.d | 0, CARDS.length) + Math.min(r.f | 0, r.d | 0); });
+    rows.sort((a, b) => b.sc - a.sc || (a.p | 0) - (b.p | 0)); rows = rows.slice(0, 30);
     L.replaceChildren();
     if (!rows.length) L.appendChild(el('div', 'rk-n', '아직 기록이 없어. 로그인하면 내 도감이 올라가!'));
-    rows.forEach((r, i) => { const row = el('div', 'rk' + (CL.user && r.id === CL.user.uid ? ' me' : '')); row.append(el('b', null, (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.')), el('span', 'nm', r.n || '?'), el('span', 'v', '도감 ' + (r.d | 0) + '/' + CARDS.length + (r.f ? ' · ✨' + r.f : ''))); L.appendChild(row); });
+    rows.forEach((r, i) => { const row = el('div', 'rk' + (CL.user && r.id === CL.user.uid ? ' me' : '')); row.append(el('b', null, (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.')), el('span', 'nm', r.n || '?'), el('span', 'v', '도감 ' + (r.d | 0) + '/' + CARDS.length + ' · ✨' + (r.f | 0) + ' · 팩 ' + (r.p | 0).toLocaleString()), el('span', 'pc', (r.sc / N2 * 100).toFixed(1) + '%')); L.appendChild(row); });
+    L.appendChild(el('div', 'rk-n', '완성도 = (도감 + 반짝이) ÷ ' + N2 + ' · 같으면 팩을 적게 깐 사람이 위'));
+    if (S.mac) L.appendChild(el('div', 'rk-n', '🤖 자동 클릭이 감지돼서 내 기록은 랭킹에 안 올라가'));
     if (DEV) L.appendChild(el('div', 'rk-n', '🧪 테스트 페이지 기록은 랭킹에 안 올라가'));
     else if (!CL.user) L.appendChild(el('div', 'rk-n', '☁️ 로그인하면 내 기록도 올라가'));
   } catch (e) { L.replaceChildren(el('div', 'rk-n', '랭킹을 못 불러왔어 (' + ((e && e.code) || e) + ')')); }
 };
 $('rankM').onclick = e => { if (e.target.id === 'rankM' || e.target.classList.contains('x')) $('rankM').hidden = true; };
+/* ---- 자동 클릭(매크로) 감지 ---- */
+{
+  const MC = { t: [], x: -99, y: -99, k: '', kt: [] };
+  const hit = why => { if (S.mac) return; S.mac = Date.now(); S.macW = why; save(); toast('🤖 자동 클릭이 감지됐어. 이 기록은 이제 랭킹에 안 올라가'); };
+  const steady = T => { if (T.length < 30) return false; let m = 0; const iv = []; for (let i = 1; i < T.length; i++) iv.push(T[i] - T[i - 1]); iv.forEach(v => m += v); m /= iv.length; let sd = 0; iv.forEach(v => sd += (v - m) * (v - m)); sd = Math.sqrt(sd / iv.length); return m < 6000 && sd < 12; };
+  document.addEventListener('pointerdown', e => {
+    if (!e.isTrusted) return hit('script');
+    const same = Math.abs(e.clientX - MC.x) < 2 && Math.abs(e.clientY - MC.y) < 2; MC.x = e.clientX; MC.y = e.clientY;
+    if (!same) MC.t.length = 0; MC.t.push(e.timeStamp); if (MC.t.length > 30) MC.t.shift();
+    if (steady(MC.t)) hit('click');
+  }, true);
+  document.addEventListener('click', e => { if (!e.isTrusted && !(e.target && e.target.closest && e.target.closest('#flipAll, a'))) hit('script'); }, true);
+  addEventListener('keydown', e => {
+    if (e.repeat) return; if (!e.isTrusted) return hit('script');
+    if (e.key !== MC.k) MC.kt.length = 0; MC.k = e.key; MC.kt.push(e.timeStamp); if (MC.kt.length > 30) MC.kt.shift();
+    if (steady(MC.kt)) hit('key');
+  }, true);
+}
 clBtn(); setTimeout(clInit, 800);
 hud();
 if (!PREVIEW) setTimeout(() => { checkMs(); checkSets(); }, 1500);
