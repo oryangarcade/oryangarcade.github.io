@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>[테스트] 오량 나이트폴 | 오량 아케이드</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head><body>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden>
+  <div id="tl">
+    <div class="hpw"><i class="ic">♥</i><div class="hp"><i id="hpB"></i></div><b id="hpT">100</b></div>
+    <div class="wpn"><span id="wName">권총</span><b id="ammo">12 / 12</b><div class="rl"><i id="rlB"></i></div></div>
+  </div>
+  <div id="tc">
+    <div id="phase">낮 1</div><div id="phaseS">0:60</div>
+    <div class="base"><small>발전기</small><div class="hp gen"><i id="genB"></i></div></div>
+  </div>
+  <div id="tr">
+    <div class="res"><span class="wood"></span><b id="rW">0</b></div>
+    <div class="res"><span class="scrap"></span><b id="rS">0</b></div>
+    <div class="res"><span class="coin"></span><b id="rC">0</b></div>
+    <button id="mute" class="ib">🔊</button>
+  </div>
+  <canvas id="mini" width="150" height="104"></canvas>
+  <div id="build"></div>
+  <div id="hint"></div>
+  <div id="banner"></div>
+  <div id="touchBtns"><button id="tReload">장전</button><button id="tSwap">무기</button><button id="tBuild">건설</button><button id="tShop" hidden>상점</button></div>
+</div>
+
+<section id="shop" class="modal" hidden><div class="panel"><div class="ph"><b>작업대</b><small>낮에만 이용 가능 · 코인으로 무기 사고 강화</small><button class="x" data-close>✕</button></div><div id="shopL"></div></div></section>
+
+<section id="title" class="scr">
+  <div class="logo"><small>오량고</small>나이트폴</div>
+  <div class="tsub">해가 지면 놈들이 온다. 발전기를 지켜라.</div>
+  <button id="bStart" class="big">시작</button>
+  <div class="best" id="best"></div>
+  <div class="how">
+    <div><b>낮</b> · 책상·사물함·나무를 쏴서 부수면 <span class="wood"></span>나무 <span class="scrap"></span>고철이 나와</div>
+    <div><b>건설</b> · 아래 칸(1~5)을 골라 바리케이드·포탑·덫·조명 설치</div>
+    <div><b>밤</b> · 학교 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 끝!</div>
+    <div class="keys">WASD 이동 · 마우스 조준·클릭 사격 · R 장전 · Q 무기 교체 · E 작업대 · 1~5 건설 · 우클릭 취소</div>
+  </div>
+</section>
+<section id="over" class="scr" hidden>
+  <div class="logo" style="font-size:clamp(44px,10vw,76px)">발전기 파괴</div>
+  <div id="overS"></div>
+  <button id="bAgain" class="big">다시 하기</button>
+  <a href="/" class="back">오량 아케이드로</a>
+</section>
+<script src="game.js?v=1"></script>
+</body></html>
