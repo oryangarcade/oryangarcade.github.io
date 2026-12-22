@@ -13,7 +13,7 @@ const CH = {
 };
 const CHK = Object.keys(CH); for (const k of CHK) CH[k].m = { ...M0, ...CH[k].m };
 const CM = () => (P && CH[P.ch] ? CH[P.ch].m : M0);
-const DIFF = [{ n: '쉬움', hp: .72, dmg: .7, b: .7 }, { n: '보통', hp: 1, dmg: 1, b: 1 }, { n: '어려움', hp: 1.35, dmg: 1.3, b: 1.6 }];
+const DIFF = [{ n: '쉬움', hp: .72, dmg: .7, b: .7 }, { n: '보통', hp: 1, dmg: 1, b: 1 }, { n: '어려움', hp: 1.13, dmg: 1.15, b: 1.6 }];
 let diff = 1; try { diff = clamp(+(localStorage.getItem('nf-diff') ?? 1) | 0, 0, 2); } catch (e) {}
 let zones = [], pings = [], bolts = [], later = [], won = false, bCat = 0, hurtDir = null, ST = null;
 const newStat = () => ({ by: {}, shots: 0, taken: 0, built: 0, coin: 0, t0: Date.now(), skill: 0 }); ST = newStat();

@@ -309,7 +309,7 @@ function newGame(seed) {
 // 낮 길이: 뒤로 갈수록 할 일이 많아져서 같이 길어짐 (1일차 100초 → 9일차부터 180초)
 const dayLen = d => Math.min(180, 90 + 10 * d);
 // 재료 배율: 날이 갈수록 물건에서 재료가 더 나옴
-const waveCnt = (n, k) => Math.round((14 + 8 * (n - 1)) * (n % 5 ? 1 : .85) * (1 + .25 * k)); // 보스 밤은 잡몹이 조금 적음
+const waveCnt = (n, k) => Math.round((14 + 8 * (n - 1) + (n > 1 && n < 5 ? 7 : 0)) * (n % 5 ? 1 : .85) * (1 + .25 * k)); // 보스 밤은 잡몹이 조금 적음
 const matMul = () => Math.min(2.1, 1.35 + .08 * (day - 1));
 const nMat = v => { v *= matMul(); return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); };
 function startDay(first) {
@@ -634,7 +634,7 @@ function updPlayer(dt) {
   if (K.KeyW || K.ArrowUp) my--; if (K.KeyS || K.ArrowDown) my++; if (K.KeyA || K.ArrowLeft) mx--; if (K.KeyD || K.ArrowRight) mx++;
   if (TS.L) { const dx = TS.L.x - TS.L.ox, dy = TS.L.y - TS.L.oy, l = Math.hypot(dx, dy); if (l > 8) { mx = dx / Math.max(l, 50); my = dy / Math.max(l, 50); } }
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
-  const spd = 4.3 * perk.spd * CM().spd * (P.drinkT > 0 ? 1.3 : 1) * (P.acidT > 0 ? .6 : 1) * (buildSel ? 0.9 : 1);
+  const spd = 4.3 * perk.spd * CM().spd * (P.drinkT > 0 ? 1.3 : 1) * (P.acidT > 0 ? .6 : 1) * (buildSel ? 0.9 : 1) * (STY.dk ? .62 : 1);
   P.vx = lerp(P.vx, mx * spd, Math.min(1, dt * 14)); P.vy = lerp(P.vy, my * spd, Math.min(1, dt * 14));
   if (P.dashT > 0) { P.vx = Math.cos(P.dashA) * 17; P.vy = Math.sin(P.dashA) * 17; }
   moveCircle(P, P.x + P.vx * dt, P.y + P.vy * dt);

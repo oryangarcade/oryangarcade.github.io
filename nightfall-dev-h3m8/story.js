@@ -56,7 +56,7 @@ const STY = (() => {
   // ── 마지막 밤 ──
   function begin() { FN = { st: 'call', t: 90 }; clearR(); say(CALL); SND.play('siren'); banner('마지막 밤', '#ff4d5e', '헬기를 기다리거나, 불을 끄거나'); gen.hp = Math.max(gen.hp, gen.max * .6); if (isH()) hostNet(0, true); }
   function off() { // 발전기를 끔 (부서져도 같은 결과)
-    if (!FN || FN.st === 'dark') return; FN = { st: 'dark', t: 0 }; gen.hp = 0; toSpawn = []; zones = []; if (!isG()) { for (const z of Z) { z.hp = Math.min(z.hp, z.max); z.dw = null; } if (Z.length > 34) Z.length = 34; for (const [x, y] of [[47, 16], [51, 15], [45, 9], [50, 6], [52, 9], [57, 9], [63, 7]]) { spawnZ('walker', 1, { x: x + .5, y: y + .5 }); } if (isH()) hostNet(0, true); }
+    if (!FN || FN.st === 'dark') return; FN = { st: 'dark', t: 0 }; gen.hp = 0; toSpawn = []; zones = []; if (!isG()) { for (const z of Z) { z.hp = Math.min(z.hp, z.max); z.dw = null; } if (Z.length > 34) Z.length = 34; for (const [x, y] of [[47, 16], [51, 15], [45, 9], [50, 6], [52, 9], [57, 9], [63, 7], [46, 20], [49, 19], [48, 12], [44, 7], [55, 6], [58, 5]]) { spawnZ('walker', 1, { x: x + .5, y: y + .5 }); } if (isH()) hostNet(0, true); }
     clearWay(); darkFx();
   }
   function clearWay() { for (let y = 3; y < 23; y++) for (let x = 45; x < 51; x++) wipe(x, y); for (let y = 6; y < 9; y++) for (let x = 43; x < 64; x++) wipe(x, y); for (let y = 4; y < 8; y++) for (let x = 58; x < 63; x++) wipe(x, y); flowDirty = true; }
@@ -66,11 +66,11 @@ const STY = (() => {
   const EX = { x: 48, y: MH - 4 };
   let hy = null;
   function meet() { if (endOn()) return; if (isH()) NFN.toAll({ k: 'meet' }); clearR(); el('recC').hidden = true; paused = true; ENDING.play('r'); }
-  function run() { ENDING.stop(); paused = false; FN = { st: 'run', t: 40 }; gen.hp = gen.max; hy = { x: DOOR.x + 1, y: DOOR.y + 1.2, a: 1.57, s: 0, tr: [] }; nS = 0; if (!isG()) { if (isH()) NFN.toAll({ k: 'run' }); for (const z of Z) { z.go = 0; z.atkT = 0; } } P.dead = 0; P.hp = P.max; clearR(); once($('fxN'), 'morn', 1900); SND.play('siren'); shake = .8; banner('학교 전체 점등', '#ffd166', '놈들이 전부 몰려온다. 후문까지 뛰어!'); q.push([HY, '남쪽 후문이야! 멈추지 마!', 0]); }
+  function run() { ENDING.stop(); paused = false; FN = { st: 'run', t: 22 }; gen.hp = gen.max; hy = { x: DOOR.x + 1, y: DOOR.y + 1.2, a: 1.57, s: 0, tr: [] }; nS = 0; if (!isG()) { if (isH()) NFN.toAll({ k: 'run' }); for (const z of Z) { z.go = 0; z.atkT = 0; } } P.dead = 0; P.hp = P.max; clearR(); once($('fxN'), 'morn', 1900); SND.play('siren'); shake = .8; banner('학교 전체 점등', '#ffd166', '놈들이 전부 몰려온다. 후문까지 뛰어!'); q.push([HY, '남쪽 후문이야! 멈추지 마!', 0]); }
   function runT(dt) {
     dark = lerp(dark, .3, Math.min(1, dt * 7)); FN.t -= dt; const late = FN.t <= 0; setH('obj', late ? '<b>후문이 막히기 시작했다!</b><span>초록 불빛을 따라 남쪽으로 뛰어</span>' : `<b>후문까지 뛰어! ${Math.ceil(FN.t)}초</b><span>초록 불빛을 따라 남쪽으로</span>`); el('tOff').hidden = true;
     const L = isG() ? Object.values(OP).find(o => o.id !== P.id) || P : P; if (hy) { const tr = hy.tr, l = tr[tr.length - 1]; if (!l || dist(l[0], l[1], L.x, L.y) > .25) tr.push([L.x, L.y]); if (dist(hy.x, hy.y, L.x, L.y) > 9) { hy.x = L.x; hy.y = L.y; tr.length = 0; } while (tr.length > 4) { const [tx, ty] = tr[0], d = dist(tx, ty, hy.x, hy.y), v = (4.6 + tr.length * .12) * dt; if (d <= v) { hy.x = tx; hy.y = ty; tr.shift(); } else { hy.a = Math.atan2(ty - hy.y, tx - hy.x); hy.x += (tx - hy.x) / d * v; hy.y += (ty - hy.y) / d * v; hy.s += dt * 9; } if (d > v) break; } }
-    if (isG()) return; gen.hp = gen.max; nS -= dt; if (nS <= 0 && Z.length < 46) { nS = .7; const hs = 3 * DIFF[diff].hp, G = gates.filter(q => late || q.sy !== -1 || q.x0 !== 46); for (const t of waveList(9, 3).slice(0, 3)) { const q = pick(G); spawnZ(t, hs, { x: rnd(q.x0 + .5, q.x1 + .5) + q.sx * .6, y: rnd(q.y0 + .5, q.y1 + .5) + q.sy * .6 }); } }
+    if (isG()) return; gen.hp = gen.max; nS -= dt; if (nS <= 0 && Z.length < 50) { nS = .55; const hs = 3 * DIFF[diff].hp, G = gates.filter(q => late || q.sy !== -1 || q.x0 !== 46); for (const t of waveList(9, 3).slice(0, 3)) { const q = pick(G); spawnZ(t, hs, { x: rnd(q.x0 + .5, q.x1 + .5) + q.sx * .6, y: rnd(q.y0 + .5, q.y1 + .5) + q.sy * .6 }); } }
     for (const p of allP()) if (p.dead <= 0 && p.y > MH - 5.2 && p.x > 44.5 && p.x < 51.5) { end('b'); return; }
   }
   const LIT = [[36, 7], [48, 7], [60, 7], [36, 14], [48, 14], [60, 14], [13, 9], [13, 16], [79, 8], [79, 13], [54, 47], [20, 36], [43, 60]];
@@ -87,7 +87,7 @@ const STY = (() => {
     if (FN.st === 'run') return runT(dt);
     FN.t -= dt; const nr = P.dead <= 0 && dist(P.x, P.y, clamp(P.x, gen.x, gen.x + 2), clamp(P.y, gen.y, gen.y + 2)) < 1.5; setH('obj', `<b>헬기 도착까지 ${Math.max(0, Math.ceil(FN.t))}초</b><span>기다린다 · 아니면 발전기에서 ${TOUCH ? '버튼을' : '<kbd>E</kbd>를'} 길게 눌러 불을 끈다</span>`); el('tOff').hidden = !(TOUCH && nr);
     if (nr && (K.KeyE || el('tOff').dataset.d)) { holdT += dt; if (holdT > 2.4) { holdT = 0; if (isG()) NFN.ev({ k: 'off' }); else { if (isH()) NFN.toAll({ k: 'off' }); off(); } return; } } else holdT = Math.max(0, holdT - dt * 3);
-    if (isG()) return; nS -= dt; if (nS <= 0 && Z.length < 40) { nS = 1.1; const hs = (1 + .18 * 9 + .015 * 81) * (1 + .2 * (allP().length - 1)) * DIFF[diff].hp * .8; for (const t of waveList(9, 2).slice(0, 2)) spawnZ(t, hs); } if (FN.t <= 0) end('a');
+    if (isG()) return; nS -= dt; if (nS <= 0 && Z.length < 50) { nS = FN.t > 60 ? 1 : FN.t > 30 ? .8 : .62; const hs = (1 + .18 * 9 + .015 * 81) * (1 + .2 * (allP().length - 1)) * DIFF[diff].hp; for (const t of waveList(9, 2).slice(0, 2)) spawnZ(t, hs); } if (FN.t <= 0) end('a');
   }
   function darkZ(z, dt) { // 불이 꺼진 뒤의 좀비: 멍하니 서 있다가 소리에만 반응
     z.atkT -= dt; z.hitT -= dt; z.wob += dt * (z.go > 0 ? z.spd * 3 : .5); if (z.burn > 0) z.burn = 0; if (z.dw == null) { z.dw = rnd(1, 6); z.go = 0; z.da = z.ang; }
