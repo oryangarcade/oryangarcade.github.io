@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta name="robots" content="noindex"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>STELLA · 별자리 신화 카드팩 - 오량 아케이드</title>
+<meta name="description" content="STELLA: 황도 12궁 신화를 담은 카드팩 개봉 게임. 홀로그램 카드 72장을 모아 도감을 완성해 보세요. 설치 없이 폰·PC 브라우저에서 바로.">
+<meta property="og:type" content="website"><meta property="og:title" content="STELLA · 별자리 신화 카드팩"><meta property="og:description" content="꾹 눌러 모으고, 찢고, 뒤집어라. 황도 12궁 카드 72장."><meta property="og:url" content="https://oryangarcade.github.io/stella/"><meta property="og:image" content="https://oryangarcade.github.io/assets/og.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#06041a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700;900&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261222A">
+<script src="/assets/track.js" defer></script>
+
+</head><body>
+<canvas id="sky"></canvas>
+<div id="app">
+ <header>
+  <a id="oaMark" href="/" title="오량 아케이드 로비로"><img src="/assets/mark.svg" alt="오량 아케이드" width="26" height="26"></a>
+  <div class="logo">STELLA</div>
+  <div class="wallet"><span class="pill" id="coinP">⭐ <b id="coins">0</b></span><span class="pill">🎁 <b id="freeN">3/3</b></span></div>
+  <button id="cloudB" class="cloudb">☁️</button><button id="mute" class="icon" aria-label="소리 켜기/끄기">🔊</button>
+ </header>
+
+ <main id="v-home" class="view on">
+  <div id="series"></div>
+  <div class="setname"><b id="packName">황도 12궁</b><span id="packSub">1탄</span></div>
+  <div class="packwrap">
+   <div class="aura"></div>
+   <button id="pack" class="pack" aria-label="꾹 눌러서 팩 열기"><canvas></canvas><i class="shine"></i></button>
+   <svg class="gauge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="v" cx="50" cy="50" r="46" pathLength="100"/></svg>
+  </div>
+  <div id="season" hidden></div>
+  <div id="price"></div>
+  <button id="ten" class="ghost tenb">🔟 10연차</button>
+  <div class="hint" id="homeHint">팩을 <b>꾹</b> 눌러서 별의 힘 모으기</div>
+  <div id="mis"></div>
+  <div class="stats"><div><small>연 팩</small><b id="stPacks">0</b></div><div><small>도감</small><b id="stDex">0%</b></div><div><small>천장까지</small><b id="stPity">50팩</b></div></div>
+ </main>
+
+ <main id="v-dex" class="view">
+  <div class="dexhead"><h2>도감</h2><b id="dexPct">0%</b><span id="dexCnt">0 / 72</span></div>
+  <div class="bar"><i id="dexBar"></i></div>
+  <div class="dusty"><button id="rankB" class="ghost sm">🏆 도감 랭킹</button><span>✨ 별가루 <b id="dustN">0</b></span><button id="grindAll" class="ghost sm">🔨 중복 전부 갈기</button></div>
+  <div class="filters sets" id="dexSets"></div>
+  <div id="signSets"></div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+ </main>
+
+ <main id="v-exp" class="view">
+  <h2>🚀 별자리 탐사</h2>
+  <p class="sub">카드를 우주로 보내면 시간이 지나 별코인을 들고 와. 등급이 높고 오래 보낼수록 보상 UP</p>
+  <div id="slots"></div>
+  <button id="expAll" class="primary" hidden>⭐ 전부 받기</button>
+ </main>
+
+ <main id="v-rush" class="view">
+  <div id="rush"><canvas id="rc"></canvas>
+   <div class="rhud"><span>⏱ <b id="rTime">30.0</b></span><span>점수 <b id="rScore">0</b></span></div>
+   <div class="rbar"><i id="rBar"></i></div><div id="rCombo"></div>
+   <div id="rOver"></div>
+  </div>
+ </main>
+
+ <main id="v-rate" class="view">
+  <h2>등급별 확률 · <span id="rateFor"></span></h2>
+  <table class="rates"><thead><tr><th>등급</th><th>카드 1장</th><th>팩에서 1장 이상</th><th>종류</th></tr></thead><tbody id="rateBody"></tbody></table>
+  <ul class="rules" id="rules"></ul>
+ </main>
+
+ <nav><button data-v="home" class="on">🎴<span>팩 열기</span></button><button data-v="dex">📖<span>도감</span></button><button data-v="exp">🚀<span>탐사</span></button><button data-v="rush">☄️<span>러시</span></button><button data-v="rate">📊<span>확률</span></button></nav>
+</div>
+
+<section id="open" class="stage" hidden>
+ <div class="topbar"><span id="count"></span><button id="skip" class="ghost">건너뛰기 ⏩</button></div>
+ <div id="tear" hidden><div class="tpack"><div class="tp top"><canvas></canvas></div><div class="tp bot"><canvas></canvas></div><div class="cut"><i></i></div></div><div class="hint">✂️ 점선을 <b>옆으로 밀어서</b> 찢기</div></div>
+ <div id="reveal" hidden><div id="spread" class="stack"></div><div id="slot"></div><div class="hint" id="revHint">탭해서 뒤집기</div><button id="flipAll" class="ghost" hidden>⚡ 빠르게 넘기기</button><div id="tray"></div></div>
+ <div id="summary" hidden><h2 id="sumTitle">획득한 카드</h2><div id="sumDup"></div><div id="sumGrid"></div><div class="row"><button id="again" class="primary">한 팩 더 ✨</button><button id="close" class="ghost">닫기</button></div></div>
+ <div id="cine" hidden><div class="pillar"></div><div class="rname"></div></div>
+</section>
+
+<div id="pick" hidden></div>
+<div id="rankM" hidden><div class="rkbox"><button class="x" aria-label="닫기">✕</button><h3>🏆 완성도 랭킹</h3><div id="rankL"></div></div></div>
+<div id="modal" hidden><button class="x" aria-label="닫기">✕</button><div id="mcard"></div><div id="minfo"></div></div>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="toast"></div>
+<script src="js/gacha.js?v=20261221L"></script>
+<script src="js/art.js?v=20261221L"></script>
+<script src="js/audio.js?v=20261221L"></script>
+<script src="js/fx.js?v=20261221L"></script>
+<script src="js/app-t.js?v=1"></script>
+</body></html>
