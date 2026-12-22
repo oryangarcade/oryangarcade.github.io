@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <canvas id="cv"></canvas>
 
@@ -39,7 +39,13 @@
 <section id="title" class="scr">
   <div class="logo"><small>오량고</small>나이트폴</div>
   <div class="tsub">해가 지면 놈들이 온다. 발전기를 지켜라.</div>
-  <button id="bStart" class="big">시작</button>
+  <input id="nick" maxlength="8" placeholder="닉네임" autocomplete="off">
+  <div class="modes">
+    <button id="bStart" class="big">혼자 하기</button>
+    <button id="bCreate" class="big co">같이 하기 <small>방 만들기</small></button>
+  </div>
+  <div class="joinr"><input id="code" maxlength="4" placeholder="방 코드" autocomplete="off"><button id="bJoin">참가</button></div>
+  <div id="lbMsg" hidden></div>
   <div class="best" id="best"></div>
   <div class="how">
     <div><b>낮</b> · 책상·사물함·나무를 쏴서 부수면 <span class="wood"></span>나무 <span class="scrap"></span>고철이 나와</div>
@@ -48,11 +54,19 @@
     <div class="keys">WASD 이동 · 마우스 조준·클릭 사격 · R 장전 · Q 무기 교체 · E 작업대 · G 수류탄 · 1~6 건설 · 7 관리(이동·철거) · 우클릭 취소</div>
   </div>
 </section>
+<section id="lobby" class="scr" hidden>
+  <div class="logo" style="font-size:clamp(34px,7vw,54px)"><small>협동 · 최대 4명</small>같이 버티기</div>
+  <div class="lbc">방 코드 <b id="lbCode">----</b><button id="lbCopy">초대 링크 복사</button></div>
+  <div id="lbP"></div>
+  <div class="lbh">재료·코인·발전기는 다 같이 쓰고, 무기·수류탄은 각자 가져</div>
+  <button id="lbGo" class="big">시작</button><div id="lbWait">방장이 시작하길 기다리는 중…</div>
+  <button id="lbLeave" class="back">나가기</button>
+</section>
 <section id="over" class="scr" hidden>
   <div class="logo" style="font-size:clamp(44px,10vw,76px)">발전기 파괴</div>
   <div id="overS"></div>
   <button id="bAgain" class="big">다시 하기</button>
   <a href="/" class="back">오량 아케이드로</a>
 </section>
-<script src="game.js?v=4"></script>
+<script src="net.js?v=1"></script><script src="game.js?v=5"></script>
 </body></html>

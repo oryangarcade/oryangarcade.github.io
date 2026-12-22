@@ -89,3 +89,20 @@ body.touch .hp{width:100px}
 .pk:hover{transform:translateY(-6px) scale(1.03);border-color:#ffd166}
 .pk i{font-style:normal;font-size:38px}.pk b{font-size:18px}.pk span{font-size:13px;opacity:.8;line-height:1.4}
 @keyframes pkIn{from{opacity:0;transform:translateY(40px) scale(.8)}}
+
+/* 협동 */
+#nick,#code{font:700 16px 'Noto Sans KR',sans-serif;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:12px;padding:10px 14px;text-align:center;outline:none}
+#nick{width:200px;margin:4px 0 12px}#nick:focus,#code:focus{border-color:#ffd166}
+.modes{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.modes .big{min-width:180px}.big.co{background:linear-gradient(180deg,#3ad6ff,#1f8fc0);color:#06202c}.big small{display:block;font:700 12px 'Noto Sans KR',sans-serif;opacity:.75;margin-top:2px}
+.joinr{display:flex;gap:8px;margin-top:12px}#code{width:130px;text-transform:uppercase;letter-spacing:4px}
+.joinr button,.lbc button{font:900 15px 'Noto Sans KR',sans-serif;border:0;border-radius:12px;padding:10px 16px;background:#ffd166;color:#2a1a00;cursor:pointer}
+#lbMsg{margin-top:10px;color:#ffb3bb;font-weight:700}
+.lbc{display:flex;align-items:center;gap:12px;font-weight:700;margin:6px 0 14px}.lbc b{font:400 40px 'Black Han Sans',sans-serif;letter-spacing:6px;color:#ffd166}
+#lbP{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(420px,90vw);margin-bottom:12px}
+.lbp{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;font-weight:700}
+.lbp i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(0,0,0,.4)}.lbp.empty{opacity:.35}.lbp.empty i{background:#555}
+.lbp small{font-size:11px;background:rgba(255,255,255,.15);border-radius:6px;padding:1px 6px}.lbp small.hs{background:#ffd166;color:#2a1a00}
+.lbh{font-size:13px;opacity:.7;margin-bottom:12px}#lbWait{opacity:.8;font-weight:700;padding:14px}
+#lbLeave{background:none;border:0;cursor:pointer;margin-top:10px}
+#bAgain:disabled{opacity:.6;font-size:18px}
