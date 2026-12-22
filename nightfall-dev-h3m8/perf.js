@@ -28,7 +28,7 @@ drawLight = function () {
   const poly = (x, y, pts, r, a, fan) => { const q = see(x, y, r); if (!q) return; const gr = lg.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(.55, `rgba(0,0,0,${a * .7})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = gr; lg.beginPath(); if (fan) lg.moveTo(q[0], q[1]); for (let i = 0; i < pts.length; i += 2) { const [px, py] = W2S(pts[i], pts[i + 1]); lg.lineTo(px * k, py * k); } lg.closePath(); lg.fill(); };
   if (P.dead <= 0) { L(P.x, P.y, 2.8, .85); poly(P.x, P.y, visPoly(P.x, P.y, P.ang - .46, P.ang + .46, 12, 48), 12, .97 * (Math.random() < .03 ? .7 : 1), true); }
   for (const q of Object.values(OP)) if (q.dead <= 0) { L(q.x, q.y, 2.2, .75); poly(q.x, q.y, visPoly(q.x, q.y, q.ang - .42, q.ang + .42, 10, 28), 10, .85, true); }
-  L(gen.x + 1, gen.y + 1, 4.5, .85);
+  L(gen.x + 1, gen.y + 1, 4.5, .85); for (const q of STY.lit()) { L(q[0], q[1], 10, 1); L(q[0], q[1], 7, .9); lamps.push(q); }
   const [vx0, vy0, vx1, vy1] = view(), x0 = Math.max(0, Math.floor(vx0) - 7), x1 = Math.min(MW - 1, Math.ceil(vx1) + 7), y0 = Math.max(0, Math.floor(vy0) - 7), y1 = Math.min(MH - 1, Math.ceil(vy1) + 7);
   for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const i = idx(xx, yy), s2 = struct[i]; if (!s2) continue; const x = xx + .5, y = yy + .4; if (s2.type === 'lamp') { let pts = litCache.get(i); if (!pts) { pts = visPoly(x, y, 0, Math.PI * 2, 7, 64); litCache.set(i, pts); } poly(x, y, pts, 7, .95, false); lamps.push([x, y]); } else if (s2.type === 'turret') L(x, y, 1.4, .5); }
   for (const f of flashes) L(f.x, f.y, 3.5 * f.s, .9); lightX(L); for (const z of Z) if (isB(z.t) && z.hp > 0) L(z.x, z.y, 2, .3);
@@ -45,6 +45,7 @@ glow = function () {
   g.save(); g.globalCompositeOperation = 'lighter'; const G = glowG, n = dark; for (const f of flashes) G(f.x, f.y, 1.6 * f.s, '255,190,90', .55);
   if (n > .05) {
     const [vx0, vy0, vx1, vy1] = view(); for (let y = Math.max(0, Math.floor(vy0) - 4); y <= Math.min(MH - 1, vy1 + 4); y++) for (let x = Math.max(0, Math.floor(vx0) - 4); x <= Math.min(MW - 1, vx1 + 4); x++) { const s2 = struct[idx(x, y)]; if (s2 && s2.type === 'lamp') G(x + .5, y + .25, 2.6, '255,200,120', .4 * n); }
+    if (STY.run) { G(48, MH - 2, 7 + Math.sin(performance.now() / 260), '60,255,140', .6); for (const q of STY.lit()) G(q[0], q[1], 8, '255,205,120', .28); }
     STY.glowD(); G(gen.x + 1.45, gen.y + 1.05, 2.4, '60,200,255', .5 * n); glowX(G, n); for (const z of Z) if (z.hp > 0 && z.t !== 'stalk') { const k = z.r / .36; G(z.x + Math.cos(z.ang) * .2 * k, z.y + Math.sin(z.ang) * .2 * k, .15 * k, '255,30,40', .4 * n); }
   }
   g.restore();

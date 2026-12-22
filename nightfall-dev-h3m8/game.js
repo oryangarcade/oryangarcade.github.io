@@ -665,7 +665,7 @@ function updZombies(dt) {
     if (zTick(z, dt, d)) continue;
     let tx = 0, ty = 0, target = null, tp = null, pd = 99;
     for (const q of allP()) { if (q.dead > 0) continue; const dd = dist(z.x, z.y, q.x, q.y); if (dd < pd) { pd = dd; tp = q; } }
-    if (tp && pd < 7 && los(z.x, z.y, tp.x, tp.y)) { tx = tp.x - z.x; ty = tp.y - z.y; target = 'p'; if (pd > z.r + .5) { const R = Math.min(z.r, .8) + .3; for (const da of [0, .6, -.6]) { const an = Math.atan2(ty, tx) + da, ax = Math.floor(z.x + Math.cos(an) * R), ay = Math.floor(z.y + Math.sin(an) * R), s = inMap(ax, ay) && struct[idx(ax, ay)]; if (s && BK[s.type].solid) { target = s; break; } } } } // 사람이 보여도 사이에 벽이 있으면 벽부터 부숨
+    if (tp && pd < (STY.run ? 13 : 7) && los(z.x, z.y, tp.x, tp.y)) { tx = tp.x - z.x; ty = tp.y - z.y; target = 'p'; if (pd > z.r + .5) { const R = Math.min(z.r, .8) + .3; for (const da of [0, .6, -.6]) { const an = Math.atan2(ty, tx) + da, ax = Math.floor(z.x + Math.cos(an) * R), ay = Math.floor(z.y + Math.sin(an) * R), s = inMap(ax, ay) && struct[idx(ax, ay)]; if (s && BK[s.type].solid) { target = s; break; } } } } // 사람이 보여도 사이에 벽이 있으면 벽부터 부숨
     else {
       const cx = Math.floor(z.x), cy = Math.floor(z.y); let best = flow[idx(cx, cy)], bx = cx, by = cy;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; if (!inMap(nx, ny)) continue; if (dx && dy && (solidAt(cx + dx, cy) || solidAt(cx, cy + dy))) continue; const v = flow[idx(nx, ny)]; if (v < best) { best = v; bx = nx; by = ny; } }
@@ -684,7 +684,7 @@ function updZombies(dt) {
       if (z.tg) { tx = z.tg.x + .5 - z.x; ty = z.tg.y + .5 - z.y; target = 'a'; if (z.atkT <= 0) { z.atkT = 2.2; const ds = d.dmg * dmS(); acidFx(z.x, z.y, z.tg.x + .5, z.tg.y + .5); if (z.tg.g) { gen.hp -= ds; gen.hitT = .2; } else { z.tg.s.hp -= ds; z.tg.s.hitT = .15; if (z.tg.s.hp <= 0) { breakStruct(z.tg.x, z.tg.y); z.tg = null; } } } }
       else if (target === 'p') { }
     }
-    const l = Math.hypot(tx, ty) || 1; let spd = z.spd * (z.slow > 0 ? 0.55 : 1) * zSpd(z);
+    const l = Math.hypot(tx, ty) || 1; let spd = z.spd * (STY.run ? 1.2 : 1) * (z.slow > 0 ? 0.55 : 1) * zSpd(z);
     if (target === 'g' || (target && target !== 'p') || (target === 'p' && pd < z.r + .34 + .1)) spd = 0;
     z.vx = lerp(z.vx, tx / l * spd, Math.min(1, dt * 6)); z.vy = lerp(z.vy, ty / l * spd, Math.min(1, dt * 6));
     z.ang = Math.atan2(ty, tx);
@@ -701,7 +701,7 @@ function updZombies(dt) {
     // 공격
     if (target && target !== 'a' && target !== 'd' && z.atkT <= 0) {
       if (target === 'p' && pd < z.r + .34 + .25) { z.atkT = 0.9; if (tp === P) hurtP(Math.round(d.dmg * dmS()), z); else { NFN.to(tp.id, { k: 'hurt', d: Math.round(d.dmg * dmS()), x: r1(z.x), y: r1(z.y) }); tp.hitT = .2; } }
-      else if (target === 'g') { z.atkT = 1.0; gen.hp -= d.dmg * dmS() * (isB(z.t) ? .6 : 1); gen.hitT = 0.2; if (Math.random() < .5) SND.play('metal', 0.5, pan(z.x)); if (performance.now() - (gen.alarmAt || 0) > 2500) { gen.alarmAt = performance.now(); SND.play('alarm'); showHint('발전기가 공격받고 있어!', 1.5); } document.querySelector('.base').classList.remove('hit'); void document.querySelector('.base').offsetWidth; document.querySelector('.base').classList.add('hit'); }
+      else if (target === 'g') { z.atkT = 1.0; gen.hp -= d.dmg * dmS() * (isB(z.t) ? .6 : 1); gen.hitT = 0.2; if (Math.random() < .5) SND.play('metal', 0.5, pan(z.x)); if (!STY.run && performance.now() - (gen.alarmAt || 0) > 2500) { gen.alarmAt = performance.now(); SND.play('alarm'); showHint('발전기가 공격받고 있어!', 1.5); } document.querySelector('.base').classList.remove('hit'); void document.querySelector('.base').offsetWidth; document.querySelector('.base').classList.add('hit'); }
       else if (target && target !== 'p') { z.atkT = 1.0; target.hp -= d.dmg * dmS(); target.hitT = 0.15; SND.play(target.type === 'barr' ? 'wood' : 'metal', 0.4, pan(z.x)); if (target.hp <= 0) { for (let i = 0; i < MW * MH; i++) if (struct[i] === target) { breakStruct(i % MW, (i / MW) | 0); break; } } }
     }
   }
@@ -853,7 +853,7 @@ function draw() {
   }
   while (ei < ents.length) { const e = ents[ei++]; e.pl ? drawPlayer(e) : drawZombie(e, 1); }
   for (const n of nades) { const [px, py] = W2S(n.x, n.y); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(px, py + 3, SC * .12, SC * .07, 0, 0, 7); g.fill(); g.save(); g.translate(px, py - n.z * SC * .5); g.rotate(n.rot); g.fillStyle = NCOL[n.k || 'nade'] || '#3f5a32'; g.beginPath(); g.ellipse(0, 0, SC * .13, SC * .1, 0, 0, 7); g.fill(); outl(g, .03); g.fillStyle = '#c8c8c8'; g.fillRect(-SC * .04, -SC * .16, SC * .08, SC * .07); g.restore(); if (Math.floor(n.t * 8) % 2) { g.fillStyle = '#ff3040'; g.beginPath(); g.arc(px, py - n.z * SC * .5, 3, 0, 7); g.fill(); } }
-  drawDrop(); STY.drawRec();
+  drawDrop(); STY.drawRec(); STY.drawHy();
   // 파티클
   for (const p of parts) { if (p.type === 'fire') continue; const [px, py] = W2S(p.x, p.y - (p.z || 0) * .3); const a = 1 - p.t / p.life; g.globalAlpha = p.type === 'dust' ? a * .35 : p.type === 'smoke' ? a * .25 : p.type === 'debris' ? Math.min(1, a * 3) : a; g.fillStyle = p.c; const s = p.s * SC * (p.type === 'dust' || p.type === 'smoke' ? 1 + p.t * 4 : 1); if (p.type === 'dust' || p.type === 'smoke') { g.beginPath(); g.arc(px, py, s, 0, 7); g.fill(); } else if (p.type === 'debris') { g.save(); g.translate(px, py); g.rotate(p.rot); g.fillRect(-s / 2, -s / 4, s, s / 2); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.strokeRect(-s / 2, -s / 4, s, s / 2); g.restore(); } else g.fillRect(px - s / 2, py - s / 2, s, s); }
   g.globalAlpha = 1;

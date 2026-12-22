@@ -16,16 +16,16 @@ const RADIO = {
 };
 const CALL = ['다 나갔어. 213명, 전부.', '근데 남은 놈들이 전부 그리로 가고 있어. 셀 수가 없어.', '헬기는 90초 뒤야. 불이 켜져 있으면 그걸 보고 내릴 거고, 꺼지면 못 찾고 돌아가.', '어느 쪽이든 괜찮아. 난 여기서 계속 방송할게. 지금까지 들어 줘서 고마워.'];
 const VOICE = {
-  leader: { d1: '3학년 2반 반장 한지우. 알았어, 여긴 내가 책임질게.', d9: '…213명. 다 나갔으면 됐어. 출석은 맞네.', b: '출석 확인하러 왔어. 문하윤, 한 명 남았거든.' },
-  track: { d1: '발전기? 오케이. 뛰는 건 자신 있어.', d9: '그럼 난 매일 밤 페이스메이커였던 거네.', b: '빨간 불이 하나 보이길래. 그냥 뛰어왔지.' },
-  eng: { d1: '출력 확인했어. 아껴 쓰면 열 밤은 버텨.', d9: '그래서 더 밝게 해 달라고 했구나. …계산은 맞았네.', b: '전원은 내가 내렸어. 이제 네 차례야.' },
-  medic: { d1: '다친 데 없어? 너, 목소리가 떨려.', d9: '213명을 살렸네. 그 말부터 해 줄게.', b: '손 이리 줘 봐. 차갑다. 이제 나가자.' },
-  judo: { d1: '여긴 내가 막는다. 방송이나 계속해.', d9: '미끼치고는 오래 버텼지. 괜찮아.', b: '문에서 비켜. 열리든 부서지든 할 거야.' },
-  archer: { d1: '밤눈은 밝은 편이야. 걱정 마.', d9: '…말해 줬어도, 난 남았을 거야.', b: '다 어두우니까, 네 불이 제일 잘 보이더라.' },
-  chem: { d1: '불 지키는 거면 내 전공이지.', d9: '빛에 반응한다라. 의심은 했어. 물어볼 용기가 없었지.', b: '실험 끝. 결론, 불은 끄는 게 맞아.' },
+  leader: { d1: '3학년 2반 반장 한지우. 알았어, 여긴 내가 책임질게.', d9: '…213명. 다 나갔으면 됐어. 출석은 맞네.', b: '덕분에 배웠어. 놈들은 불만 켜면 온다는 거.' },
+  track: { d1: '발전기? 오케이. 뛰는 건 자신 있어.', d9: '그럼 난 매일 밤 페이스메이커였던 거네.', b: '그거 잘 통하더라. 이번엔 우리가 써먹자. 뛰는 건 자신 있어.' },
+  eng: { d1: '출력 확인했어. 아껴 쓰면 열 밤은 버텨.', d9: '그래서 더 밝게 해 달라고 했구나. …계산은 맞았네.', b: '그 방법, 효율 좋던데. 한 번만 더 쓰자. 이번엔 학교 전체로.' },
+  medic: { d1: '다친 데 없어? 너, 목소리가 떨려.', d9: '213명을 살렸네. 그 말부터 해 줄게.', b: '사과는 나가서 들을게. 먼저, 불 한 번만 더 켜 줘.' },
+  judo: { d1: '여긴 내가 막는다. 방송이나 계속해.', d9: '미끼치고는 오래 버텼지. 괜찮아.', b: '그래서 말인데. 이번엔 우리가 놈들을 낚자.' },
+  archer: { d1: '밤눈은 밝은 편이야. 걱정 마.', d9: '…말해 줬어도, 난 남았을 거야.', b: '알아. 그러니까 이번엔 우리가 쏠 차례야.' },
+  chem: { d1: '불 지키는 거면 내 전공이지.', d9: '빛에 반응한다라. 의심은 했어. 물어볼 용기가 없었지.', b: '발전기에 기름은 가득 부어 놨어. 불만 켜 주면 돼.' },
 };
 const RECS = [
-  ['급식실에서 주운 메모', '급식실', 79, 12, '월요일 식단표가 아직 붙어 있다. 밤마다 놈들이 그 앞에 줄을 선다. 먹지도 않으면서. 새치기도 안 한다.'],
+  ['급식실에서 주운 메모', '급식실', 79, 12, '급식실 불을 켜 두고 잔 날, 아침에 보니 창문마다 손자국이 가득했다. 끄고 잔 날엔 하나도 없었다.'],
   ['야간 자율학습 감독 일지', '본관 교실', 48, 14, '22:00 소등. 교실 불을 끄니 복도가 조용해졌다. 문 앞까지 와 있던 발소리도.'],
   ['1학년의 일기', '본관 서쪽 교실', 36, 14, '창밖에 우리 반 애가 서 있었다. 교복 그대로. 나를 보는 줄 알았는데 아니었다. 천장 형광등을 보고 있었다.'],
   ['과학 선생님의 실험 노트', '과학실', 54, 47, '소리에 반응: 9마리 중 2. 냄새에 반응: 0. 손전등 빛에 반응: 9마리 중 9.'],
@@ -33,8 +33,8 @@ const RECS = [
   ['경비 아저씨의 쪽지', '남쪽 후문 길', 47, 56, '후문은 발전기에서 제일 멀다. 그래서 후문이다.'],
   ['과학 선생님의 녹음', '매점 근처', 20, 34, '빛을 따라온다고 방송실 그 애한테 알려 줬다. 그 애가 물었다. "그럼, 불 켜진 데 있는 사람은요?" 나는 대답을 못 했다.'],
   ['문하윤의 방송 원고', '방송실 앞', 58, 8, '"너희 덕분에" (줄 그음) "고마워" (줄 그음) "미안해" (줄 그음). 살아 있냐고만 물어보기.'],
-  ['발전기 점검표', '운동장 가운데', 52, 31, '비상 정지 레버는 뒤쪽. 길게 당길 것. 언젠가는 켜는 법보다 끄는 법이 필요할 거다.'],
-  ['축제 큐시트', '체육관 무대', 13, 9, '첫 곡 나가기 전 멘트: "소등 시간입니다. 모두 수고하셨습니다. 이제 집에 가도 됩니다."'],
+  ['발전기 점검표', '운동장 가운데', 52, 31, '비상 정지 레버는 뒤쪽, 길게 당길 것. 주의: 연료를 가득 채운 채 과열시키면 학교가 통째로 날아감.'],
+  ['축제 큐시트', '체육관 무대', 13, 9, '첫 곡 나가기 전 멘트: "소등 시간입니다. 모두 수고하셨습니다." 하윤이 글씨로 밑줄이 두 번 그어져 있다.'],
 ];
 const DOOR = { x: 60, y: 4 }; // 방송실 문 (본관 북동쪽 방)
 const STY = (() => {
@@ -61,7 +61,20 @@ const STY = (() => {
   }
   function clearWay() { for (let y = 3; y < 23; y++) for (let x = 45; x < 51; x++) wipe(x, y); for (let y = 6; y < 9; y++) for (let x = 43; x < 64; x++) wipe(x, y); for (let y = 4; y < 8; y++) for (let x = 58; x < 63; x++) wipe(x, y); flowDirty = true; }
   const wipe = (x, y) => { if (inMap(x, y)) { obj[idx(x, y)] = null; const s = struct[idx(x, y)]; if (s && y < 21) offStruct(idx(x, y)); } };
-  function darkFx() { clearR(); SND.play('off'); shake = 1; once($('fxN'), 'open', 1300); banner('소등', '#c9c2b6', '불이 꺼졌다'); if (buildSel) selBuild(null); setTimeout(() => { if (FN) { q.push(['', '……놈들이 멈췄다.', 1]); q.push(['', '저 멀리, 빨간 불 하나가 아직 켜져 있다.', 1]); q.push(['', '총소리는 내지 말자.', 1]); } }, 2200); }
+  function darkFx() { clearR(); SND.play('off'); shake = 1; once($('fxN'), 'open', 1300); banner('소등', '#c9c2b6', '불이 꺼졌다'); if (buildSel) selBuild(null); setTimeout(() => { if (FN) { q.push(['', '……놈들이 멈췄다.', 1]); q.push(['', '발전기에 남은 기름을 전부 부어 뒀다. 쓸 데가 있을 거다.', 1]); q.push(['', '저 멀리, 빨간 불 하나가 아직 켜져 있다.', 1]); q.push(['', '총소리는 내지 말자.', 1]); } }, 2200); }
+  // ── 하윤이를 만난 뒤: 학교 불을 전부 켜고 후문까지 달리기 ──
+  const EX = { x: 48, y: MH - 4 };
+  let hy = null;
+  function meet() { if (endOn()) return; if (isH()) NFN.toAll({ k: 'meet' }); clearR(); el('recC').hidden = true; paused = true; ENDING.play('r'); }
+  function run() { ENDING.stop(); paused = false; FN = { st: 'run', t: 40 }; gen.hp = gen.max; hy = { x: DOOR.x + 1, y: DOOR.y + 1.2, a: 1.57, s: 0, tr: [] }; nS = 0; if (!isG()) { if (isH()) NFN.toAll({ k: 'run' }); for (const z of Z) { z.go = 0; z.atkT = 0; } } P.dead = 0; P.hp = P.max; clearR(); once($('fxN'), 'morn', 1900); SND.play('siren'); shake = .8; banner('학교 전체 점등', '#ffd166', '놈들이 전부 몰려온다. 후문까지 뛰어!'); q.push([HY, '남쪽 후문이야! 멈추지 마!', 0]); }
+  function runT(dt) {
+    dark = lerp(dark, .3, Math.min(1, dt * 7)); FN.t -= dt; const late = FN.t <= 0; setH('obj', late ? '<b>후문이 막히기 시작했다!</b><span>초록 불빛을 따라 남쪽으로 뛰어</span>' : `<b>후문까지 뛰어! ${Math.ceil(FN.t)}초</b><span>초록 불빛을 따라 남쪽으로</span>`); el('tOff').hidden = true;
+    const L = isG() ? Object.values(OP).find(o => o.id !== P.id) || P : P; if (hy) { const tr = hy.tr, l = tr[tr.length - 1]; if (!l || dist(l[0], l[1], L.x, L.y) > .25) tr.push([L.x, L.y]); if (dist(hy.x, hy.y, L.x, L.y) > 9) { hy.x = L.x; hy.y = L.y; tr.length = 0; } while (tr.length > 4) { const [tx, ty] = tr[0], d = dist(tx, ty, hy.x, hy.y), v = (4.6 + tr.length * .12) * dt; if (d <= v) { hy.x = tx; hy.y = ty; tr.shift(); } else { hy.a = Math.atan2(ty - hy.y, tx - hy.x); hy.x += (tx - hy.x) / d * v; hy.y += (ty - hy.y) / d * v; hy.s += dt * 9; } if (d > v) break; } }
+    if (isG()) return; gen.hp = gen.max; nS -= dt; if (nS <= 0 && Z.length < 46) { nS = .7; const hs = 3 * DIFF[diff].hp, G = gates.filter(q => late || q.sy !== -1 || q.x0 !== 46); for (const t of waveList(9, 3).slice(0, 3)) { const q = pick(G); spawnZ(t, hs, { x: rnd(q.x0 + .5, q.x1 + .5) + q.sx * .6, y: rnd(q.y0 + .5, q.y1 + .5) + q.sy * .6 }); } }
+    for (const p of allP()) if (p.dead <= 0 && p.y > MH - 5.2 && p.x > 44.5 && p.x < 51.5) { end('b'); return; }
+  }
+  const LIT = [[36, 7], [48, 7], [60, 7], [36, 14], [48, 14], [60, 14], [13, 9], [13, 16], [79, 8], [79, 13], [54, 47], [20, 36], [43, 60]];
+  function drawHy() { if (!hy || !FN || FN.st !== 'run') return; const [px, py] = W2S(hy.x, hy.y), s = SC, w = Math.sin(hy.s) * .1; g.save(); g.translate(px, py); g.drawImage(SPR('0,0,0', .5, .5), -s * .5, -s * .4, s, s * .9); g.rotate(hy.a); g.fillStyle = '#23232a'; g.beginPath(); g.ellipse(w * s * 1.3, -s * .11, s * .12, s * .07, 0, 0, 7); g.ellipse(-w * s * 1.3, s * .11, s * .12, s * .07, 0, 0, 7); g.fill(); g.fillStyle = '#e8e4da'; g.beginPath(); g.ellipse(0, 0, s * .18, s * .27, 0, 0, 7); g.fill(); outl(g, .035); g.fillStyle = '#c8303e'; g.fillRect(s * .06, -s * .04, s * .1, s * .08); g.fillStyle = '#2a1c1a'; g.beginPath(); g.ellipse(-s * .13, 0, s * .2, s * .16, 0, 0, 7); g.fill(); g.beginPath(); g.arc(s * .03, 0, s * .17, 0, 7); g.fill(); outl(g, .03); g.strokeStyle = '#e01e26'; g.lineWidth = s * .05; g.beginPath(); g.moveTo(s * .03, -s * .18); g.lineTo(s * .03, s * .18); g.stroke(); g.fillStyle = '#e01e26'; g.beginPath(); g.arc(s * .03, -s * .18, s * .055, 0, 7); g.arc(s * .03, s * .18, s * .055, 0, 7); g.fill(); g.restore(); drawT(HY, px, py - s * .55, Math.round(s * .24), '#ffb3b8', 3); }
   function end(w) { if (endOn()) return; FN = null; won = true; clearR(); el('recC').hidden = true; if (isH()) NFN.toAll({ k: 'end', w }); day = 11; paused = true; ENDING.play(w); }
   const endOn = () => ENDING.on;
   function tick(dt) { // 나·손님 공통, 멈춤이 아닐 때만 불림
@@ -70,7 +83,8 @@ const STY = (() => {
     if (rec && P.dead <= 0 && dist(P.x, P.y, rec.x, rec.y) < .9) { const n = rec.n; if (isG()) NFN.ev({ k: 'rec', n }); else if (isH()) NFN.toAll({ k: 'rec', n }); gotRec(n); }
     hintT -= dt; if (!FN && hintT <= 0 && P.dead <= 0 && dist(P.x, P.y, DOOR.x + 1, DOOR.y + .6) < 1.7) { hintT = 9; showHint('방송실. 안에서 잠겨 있다. 문틈으로 빨간 불이 새어 나온다', 3.5); }
     const O = el('obj'); if (!FN) { O.hidden = true; el('tOff').hidden = true; return; } O.hidden = false;
-    if (FN.st === 'dark') { dark = lerp(dark, .985, Math.min(1, dt * 2)); setH('obj', '<b>빨간 불을 향해 조용히 걸어가</b><span>총을 쏘면 소리 듣고 몰려와</span>'); el('tOff').hidden = true; if (!isG()) for (const p of allP()) if (p.dead <= 0 && dist(p.x, p.y, DOOR.x + 1, DOOR.y + .8) < 1.35) { end('b'); return; } return; }
+    if (FN.st === 'dark') { dark = lerp(dark, .985, Math.min(1, dt * 2)); setH('obj', '<b>빨간 불을 향해 조용히 걸어가</b><span>총을 쏘면 소리 듣고 몰려와</span>'); el('tOff').hidden = true; if (!isG()) for (const p of allP()) if (p.dead <= 0 && dist(p.x, p.y, DOOR.x + 1, DOOR.y + .8) < 1.35) { meet(); return; } return; }
+    if (FN.st === 'run') return runT(dt);
     FN.t -= dt; const nr = P.dead <= 0 && dist(P.x, P.y, clamp(P.x, gen.x, gen.x + 2), clamp(P.y, gen.y, gen.y + 2)) < 1.5; setH('obj', `<b>헬기 도착까지 ${Math.max(0, Math.ceil(FN.t))}초</b><span>기다린다 · 아니면 발전기에서 ${TOUCH ? '버튼을' : '<kbd>E</kbd>를'} 길게 눌러 불을 끈다</span>`); el('tOff').hidden = !(TOUCH && nr);
     if (nr && (K.KeyE || el('tOff').dataset.d)) { holdT += dt; if (holdT > 2.4) { holdT = 0; if (isG()) NFN.ev({ k: 'off' }); else { if (isH()) NFN.toAll({ k: 'off' }); off(); } return; } } else holdT = Math.max(0, holdT - dt * 3);
     if (isG()) return; nS -= dt; if (nS <= 0 && Z.length < 40) { nS = 1.1; const hs = (1 + .18 * 9 + .015 * 81) * (1 + .2 * (allP().length - 1)) * DIFF[diff].hp * .8; for (const t of waveList(9, 2).slice(0, 2)) spawnZ(t, hs); } if (FN.t <= 0) end('a');
@@ -92,23 +106,23 @@ const STY = (() => {
   function glowD() { const n = Math.max(.25, dark), b = .75 + Math.sin(performance.now() / 700) * .25; glowG(DOOR.x + 1, DOOR.y - .8, STY.dk ? 7 : 3.2, '255,30,40', (STY.dk ? .6 : .4) * n * b); }
   function over() { // 화면 위에 덧그림: 레버 당기는 고리, 방향 화살표
     if (holdT > 0) { const [px, py] = W2S(gen.x + 1, gen.y + 1); g.save(); g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(px, py, SC * .9, 0, 7); g.stroke(); g.strokeStyle = '#ff3b46'; g.beginPath(); g.arc(px, py, SC * .9, -1.571, -1.571 + 6.283 * Math.min(1, holdT / 2.4)); g.stroke(); g.restore(); }
-    const t = STY.dk ? [DOOR.x + 1, DOOR.y, '255,50,60'] : null; if (t) { const [px, py] = W2S(t[0], t[1]); if (px < 40 || py < 40 || px > innerWidth - 40 || py > innerHeight - 40) { const a = Math.atan2(py - innerHeight / 2, px - innerWidth / 2), R = Math.min(innerWidth, innerHeight) * .42, X = innerWidth / 2 + Math.cos(a) * R, Y = innerHeight / 2 + Math.sin(a) * R; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .5 + Math.sin(performance.now() / 500) * .3; g.drawImage(SPR(t[2]), X - 38, Y - 38, 76, 76); g.restore(); } }
+    const t = STY.dk ? [DOOR.x + 1, DOOR.y, '255,50,60'] : STY.run ? [EX.x, EX.y + 2, '60,255,140'] : null; if (t) { const [px, py] = W2S(t[0], t[1]); if (px < 40 || py < 40 || px > innerWidth - 40 || py > innerHeight - 40) { const a = Math.atan2(py - innerHeight / 2, px - innerWidth / 2), R = Math.min(innerWidth, innerHeight) * .42, X = innerWidth / 2 + Math.cos(a) * R, Y = innerHeight / 2 + Math.sin(a) * R; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .5 + Math.sin(performance.now() / 500) * .3; g.drawImage(SPR(t[2]), X - 38, Y - 38, 76, 76); g.restore(); } }
   }
   const light0 = light_();
   return {
-    begin0() { q = []; cur = null; seenDay = 0; rec = null; cardT = 0; FN = null; holdT = 0; noise = null; ENDING.stop(); for (const k of ['radio', 'recC', 'obj', 'tOff']) el(k).hidden = true; for (let y = 4; y < 6; y++) for (let x = 60; x < 62; x++) obj[idx(x, y)] = null; },
-    tick, darkZ, light, over, drawDoor, drawRec, glowD, card, off, end, begin,
+    begin0() { q = []; cur = null; seenDay = 0; rec = null; cardT = 0; FN = null; holdT = 0; noise = null; hy = null; ENDING.stop(); for (const k of ['radio', 'recC', 'obj', 'tOff']) el(k).hidden = true; for (let y = 4; y < 6; y++) for (let x = 60; x < 62; x++) obj[idx(x, y)] = null; },
+    tick, darkZ, light, over, drawDoor, drawRec, drawHy, glowD, run0: run, meet, lit: () => STY.run ? LIT : [], card, off, end, begin,
     hold() { if (day !== 10 || won) return false; if (!FN) begin(); return true; },
-    save() { if (!FN) return false; if (FN.st !== 'dark') { if (isH()) NFN.toAll({ k: 'off' }); off(); } return true; },
+    save() { if (!FN) return false; if (FN.st === 'run') { gen.hp = gen.max; return true; } if (FN.st !== 'dark') { if (isH()) NFN.toAll({ k: 'off' }); off(); } return true; },
     useE() { if (cardT > 0) { cardT = 0; el('recC').hidden = true; return true; } return !!FN; },
     noise(x, y) { if (this.dk) noise = { x, y, k: Math.random() }; },
-    get dk() { return !!FN && FN.st === 'dark'; }, get fin() { return !!FN; }, get rec() { return rec; }, get FN() { return FN; },
-    net() { return FN ? [FN.st === 'dark' ? 2 : 1, Math.round(FN.t)] : 0; }, netRec() { return rec ? [Math.round(rec.x * 10), Math.round(rec.y * 10), rec.n] : 0; },
-    snap(s) { if (s.rc) { if (!rec || rec.n !== s.rc[2]) rec = { x: s.rc[0] / 10, y: s.rc[1] / 10, n: s.rc[2] }; } else rec = null; if (s.fn && !FN && !won) { begin(); if (s.fn[0] === 2) off(); } if (s.fn && FN && FN.st === 'call') { FN.t = s.fn[1]; if (s.fn[0] === 2) off(); } },
+    get dk() { return !!FN && FN.st === 'dark'; }, get fin() { return !!FN; }, get run() { return !!FN && FN.st === 'run'; }, get rec() { return rec; }, get FN() { return FN; },
+    net() { return FN ? [{ call: 1, dark: 2, run: 3 }[FN.st], Math.round(FN.t)] : 0; }, netRec() { return rec ? [Math.round(rec.x * 10), Math.round(rec.y * 10), rec.n] : 0; },
+    snap(s) { if (s.rc) { if (!rec || rec.n !== s.rc[2]) rec = { x: s.rc[0] / 10, y: s.rc[1] / 10, n: s.rc[2] }; } else rec = null; if (s.fn && s.fn[0] === 3) { if (!STY.run && !ENDING.on && !won) run(); else if (STY.run) FN.t = s.fn[1]; return; } if (s.fn && !FN && !won) { begin(); if (s.fn[0] === 2) off(); } if (s.fn && FN && FN.st === 'call') { FN.t = s.fn[1]; if (s.fn[0] === 2) off(); } },
     ev(e) { if (e.k === 'rec') { if (rec && rec.n === e.n) { NFN.toAll({ k: 'rec', n: e.n }); gotRec(e.n); } return true; } if (e.k === 'off') { if (FN && FN.st === 'call') { NFN.toAll({ k: 'off' }); off(); } return true; } return false; },
-    to(e) { if (e.k === 'rec') { if (!(rec == null && cardT > 0)) gotRec(e.n); return true; } if (e.k === 'off') { if (!FN) begin(); off(); return true; } if (e.k === 'end') { end(e.w); return true; } if (e.k === 'cont') { ENDING.stop(); paused = false; won = true; payRun(true); return true; } return false; },
+    to(e) { if (e.k === 'rec') { if (!(rec == null && cardT > 0)) gotRec(e.n); return true; } if (e.k === 'off') { if (!FN) begin(); off(); return true; } if (e.k === 'end') { end(e.w); return true; } if (e.k === 'meet') { meet(); return true; } if (e.k === 'run') { run(); return true; } if (e.k === 'cont') { ENDING.stop(); paused = false; won = true; payRun(true); return true; } return false; },
     cont() { // 끝난 뒤 무한 모드
-      ENDING.stop(); $('perk').hidden = true; paused = false; won = true; payRun(true); Z = []; toSpawn = []; gen.hp = gen.max; day = 11; if (isH()) NFN.toAll({ k: 'cont' }); startDay(false); q.push([HY, '다른 학교에도 갇힌 애들이 있대. 누군가는 불을 켜 둬야 하니까.', 0]); q.push([nameOf(), '그럼, 다시 켜자.', 1]); banner('등대', '#ffd166', '이번엔 알고 켜는 불이다');
+      ENDING.stop(); $('perk').hidden = true; paused = false; won = true; payRun(true); Z = []; toSpawn = []; gen.hp = gen.max; day = 11; if (isH()) NFN.toAll({ k: 'cont' }); startDay(false); q.push([HY, '무전이 왔어. 다른 학교에도 갇힌 애들이 있대.', 0]); q.push([nameOf(), '그럼 거기도 불을 켜 주러 가자.', 1]); banner('다음 학교', '#ffd166', '이번엔 알고 켜는 불이다');
     },
   };
 })();
