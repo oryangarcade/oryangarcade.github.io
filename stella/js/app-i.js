@@ -948,7 +948,7 @@ async function clPush(now) {
   const go = async () => {
     try {
       const at = Date.now(); await CL.db.collection('stsave').doc(CL.user.uid).set({ [SAVE_F]: JSON.stringify(S), at, o: S.opened | 0 }, { merge: true }); syncSet(at);
-      if (!DEV) await CL.db.collection('strank').doc(CL.user.uid).set({ n: CL.nick || '플레이어', d: owned(), f: Object.keys(S.foil || {}).length, p: S.opened | 0, at: Date.now() });
+      if (!DEV) await CL.db.collection('strank').doc(CL.user.uid).set({ n: CL.nick || '플레이어', d: owned(), f: Object.keys(S.foil || {}).length, p: S.opened | 0, at: Date.now(), t: firebase.firestore.FieldValue.serverTimestamp() });
       CL.ok = true;
     } catch (e) { CL.ok = false; }
     clBtn();
