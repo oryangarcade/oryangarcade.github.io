@@ -1244,7 +1244,7 @@ $('bHow').onclick = () => { SND.play('pick'); $('how').hidden = false; };
 document.querySelector('#how .hx').onclick = () => { $('how').hidden = true; };
 function pressStart() { if ($('press').hidden || $('title').hidden) return; $('press').hidden = true; $('menu').hidden = false; SND.play('thunder'); titleFlash = 1; SND.amb(true); }
 addEventListener('keydown', e => { if (!$('title').hidden && !$('press').hidden) pressStart(); });
-$('press').addEventListener('pointerdown', pressStart);
+$('press').addEventListener('click', pressStart);
 document.querySelectorAll('.mn button, .mn a').forEach(b => b.addEventListener('mouseenter', () => SND.play('tick')));
 $('lbGo').onclick = () => { SND.play('pick'); NFN.start(Math.random() * 1e9 | 0); };
 $('lbLeave').onclick = () => { NFN.leave(); $('lobby').hidden = true; $('title').hidden = false; };

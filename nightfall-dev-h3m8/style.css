@@ -252,3 +252,10 @@ kbd{font:900 11px 'Noto Sans KR',sans-serif;background:rgba(255,255,255,.12);bor
 @media (max-width:700px){#mCard{position:static;order:9;width:min(330px,86vw);margin-top:16px;flex:none}#mCard canvas{height:150px}#menu{overflow-y:auto;touch-action:pan-y}#mTop{position:static;order:-1;max-width:none;justify-content:flex-start;margin-bottom:16px}#mTop button{padding:6px 9px;font-size:12px}.tProf{margin-top:16px}#chL{grid-template-columns:repeat(3,1fr)}#shopL{grid-template-columns:1fr}#wvI{max-width:46vw}.wide,.panel,.pzW{touch-action:pan-y}}
 body.touch #skB{left:auto;right:16px;bottom:calc(112px + env(safe-area-inset-bottom))}body.touch #tlW{display:none}body.touch #touchBtns{bottom:calc(196px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr}
 @media (max-height:640px) and (min-width:701px){.mn{margin-top:12px}.mn button,.mn a{font-size:23px;padding:4px 0 4px 18px}#mcP{display:none}#mCard canvas{height:32vh}.tLogo em{margin-top:8px}}
+
+.mn .joinr button{font:900 14px 'Noto Sans KR',sans-serif;padding:8px 18px;background:#d01a2c;color:#fff}.mn .joinr button::before{display:none}
+.cats button{white-space:nowrap}
+body.touch #touchBtns{right:14px;bottom:calc(98px + env(safe-area-inset-bottom));gap:6px}body.touch #touchBtns button{width:54px;height:36px;font-size:12px}
+body.touch #skB{right:14px;bottom:calc(12px + env(safe-area-inset-bottom))}body.touch #bSkip kbd,body.touch #skT:not(:empty)~kbd,body.touch .bt .k,body.touch .cats span{display:none}
+body.touch #build{transform:translateX(-50%) scale(.72);transform-origin:bottom center}body.touch #hint{bottom:calc(84px + env(safe-area-inset-bottom))}
+@media (max-width:700px){body.touch #build{transform:translateX(-50%) scale(.7);bottom:calc(100px + env(safe-area-inset-bottom))}body.touch #touchBtns{bottom:calc(190px + env(safe-area-inset-bottom))}body.touch #hint{bottom:calc(176px + env(safe-area-inset-bottom))}#tc{top:calc(112px + env(safe-area-inset-top))}#tl{transform:scale(.8);transform-origin:left top}#tr{transform:scale(.8);transform-origin:right top;flex-wrap:wrap;justify-content:flex-end;max-width:210px}#bossB{width:70vw}#wvI{max-width:80vw}}
