@@ -10,6 +10,7 @@ const CH = {
   judo: { n: '박도현', role: '유도부', col: ['#f0ead8', '#8f8872'], hair: ['#0c0c0e', '#2a2a30'], bag: ['#16161a', '#33333c'], price: 220, cd: 13, m: { hp: 60, armor: .82, spd: .95 }, p: '강철 몸', pd: '최대 체력 +60, 받는 피해 -18%', s: '지진 메치기', sd: '주변 좀비를 날려버리고 기절시킴 · 날이 갈수록 강해짐', diff: 1 },
   archer: { n: '서유나', role: '양궁부', col: ['#2f8f6a', '#134a34'], hair: ['#c8a050', '#f2d890'], bag: ['#5a3a20', '#8f6238'], price: 320, cd: 26, m: { crit: .18, hp: -10 }, p: '백발백중', pd: '18% 확률로 치명타(2배) · 체력 -10', s: '무한 연사', sd: '5초 동안 1.8배 빠르게 쏘고 탄약을 안 씀', diff: 3 },
   chem: { n: '최민재', role: '화학부', col: ['#7a48b8', '#3a1e60'], hair: ['#2a4a3a', '#68b088'], bag: ['#2a4a2a', '#5a9a4a'], price: 420, cd: 11, m: { nade: 1.35 }, p: '위험물 취급', pd: '폭발·불 피해 +35%', s: '화염 플라스크', sd: '조준한 곳에 큰 불바다를 만듦', diff: 2 },
+  hayun: { n: '문하윤', role: '방송부', col: ['#d8cfc0', '#6a2430'], hair: ['#14101a', '#2e2433'], bag: ['#5a1820', '#a8303c'], price: 0, end: 1, cd: 24, m: { coin: 15 }, p: '축제 예산', pd: '아침마다 코인 +15', s: '소등 방송', sd: '조준한 곳에 스피커를 던져 7초 동안 멀리 있는 좀비까지 끌어모으고 크게 터뜨림 · 보스는 안 끌려옴', diff: 2 },
 };
 const CHK = Object.keys(CH); for (const k of CHK) CH[k].m = { ...M0, ...CH[k].m };
 const CM = () => (P && CH[P.ch] ? CH[P.ch].m : M0);
@@ -53,7 +54,7 @@ function nadeEnd(n) {
   return true;
 }
 // ───────────────── 바닥 장판 ─────────────────
-const ZK = ['fire', 'ice', 'acid', 'decoy', 'heal', 'warn'];
+const ZK = ['fire', 'ice', 'acid', 'decoy', 'heal', 'warn', 'spk'];
 function zone(k, x, y, r, life, v) { zones.push({ k, x, y, r, life, v: v || 0, t: 0, tk: 0 }); }
 function packZones() { const o = []; for (const q of zones.slice(0, 40)) o.push(ZK.indexOf(q.k), Math.round(q.x * 10), Math.round(q.y * 10), Math.round(q.r * 10), Math.round((q.life - q.t) * 10)); return o; }
 function unpackZones(a) { const old = zones, nw = []; for (let i = 0; i < a.length; i += 5) { const k = ZK[a[i]], x = a[i + 1] / 10, y = a[i + 2] / 10, o = old.find(q => q.k === k && q.x === x && q.y === y); if (o) { nw.push(o); continue; } nw.push({ k, x, y, r: a[i + 3] / 10, life: a[i + 4] / 10, t: 0, tk: 0, v: 0 }); } zones = nw; }
@@ -67,10 +68,10 @@ function updZones(dt) {
     if (q.k === 'fire') for (const z of Z) if (z.hp > 0 && !z.air && dist(z.x, z.y, q.x, q.y) < q.r + z.r * .5) { z.burn = Math.max(z.burn || 0, .7); z.bd = q.v; }
     if (q.k === 'acid' && tick) hurtNear(q.x, q.y, q.r, 6 * dmS());
     if (q.k === 'heal' && tick) for (const p of allP()) if (p.dead <= 0 && dist(p.x, p.y, q.x, q.y) < q.r) healP(p, 4);
-    if (q.t >= q.life) { zones.splice(i, 1); if (q.k === 'decoy') boom(q.x, q.y, 2.4, 110 * perk.dmg * (q.v || 1)); }
+    if (q.t >= q.life) { zones.splice(i, 1); if (q.k === 'decoy') boom(q.x, q.y, 2.4, 110 * perk.dmg * (q.v || 1)); if (q.k === 'spk') { boom(q.x, q.y, 3.6, 130 * (1 + .22 * (day - 1)) * perk.dmg); for (const z of Z) if (z.hp > 0 && !isB(z.t) && dist(z.x, z.y, q.x, q.y) < 5) z.stun = 1.4; } }
   }
 }
-function nearDecoy(z) { if (isB(z.t)) return null; let b = null, bd = 9; for (const q of zones) if (q.k === 'decoy') { const d = dist(z.x, z.y, q.x, q.y); if (d < bd && los(z.x, z.y, q.x, q.y)) { bd = d; b = q; } } return b; }
+function nearDecoy(z) { if (isB(z.t)) return null; let b = null, bd = 99; for (const q of zones) if (q.k === 'decoy' || q.k === 'spk') { const d = dist(z.x, z.y, q.x, q.y); if (d < bd && d < (q.k === 'spk' ? 14 : 9) && los(z.x, z.y, q.x, q.y)) { bd = d; b = q; } } return b; }
 // ───────────────── 좀비 도감·웨이브 ─────────────────
 const ZINFO = {
   walker: { n: '일반 좀비', d: '느리지만 떼로 몰려온다', w: '아무 총이나' }, runner: { n: '질주 좀비', d: '약하지만 아주 빠르다', w: '연사 무기, 가시덫' }, crawl: { n: '기는 좀비', d: '작고 낮아서 맞히기 어렵다', w: '산탄총, 화염' },
@@ -155,9 +156,10 @@ function useSkill() {
   P.sk = C.cd * (perk.cd || 1); ST.skill++; const [wx, wy] = TOUCH ? [P.x + Math.cos(P.ang) * 5, P.y + Math.sin(P.ang) * 5] : S2W(mouse.x, mouse.y); popAt(P.x, P.y - 1, C.s, '#ffd166'); SND.play('skill');
   if (P.ch === 'track') { let a = P.ang; if (Math.hypot(P.vx, P.vy) > 1) a = Math.atan2(P.vy, P.vx); P.dashA = a; P.dashT = .24; P.inv = .45; }
   if (P.ch === 'archer') P.rapT = 5; if (P.ch === 'chem') throwN('molo', 1.6);
-  if (isG()) NFN.ev({ k: 'sk', ch: P.ch, x: r1(P.x), y: r1(P.y) }); else hostSkill(P.ch, P); hud();
+  if (isG()) NFN.ev({ k: 'sk', ch: P.ch, x: r1(P.x), y: r1(P.y), tx: r1(wx), ty: r1(wy) }); else hostSkill(P.ch, P, { tx: wx, ty: wy }); hud();
 }
-function hostSkill(ch, q) {
+function hostSkill(ch, q, e = {}) {
+  if (ch === 'hayun') { const a = Math.atan2((e.ty ?? q.y) - q.y, (e.tx ?? q.x) - q.x); let d = Math.min(7, dist(q.x, q.y, e.tx ?? q.x, e.ty ?? q.y)); while (d > .4 && solidAt(Math.floor(q.x + Math.cos(a) * d), Math.floor(q.y + Math.sin(a) * d))) d -= .3; const x = q.x + Math.cos(a) * d, y = q.y + Math.sin(a) * d; zone('spk', x, y, 14, 7); ring(x, y, 7, '#ff4a55'); gfx('ring', x, y, 7, '#ff4a55'); gsnd('alarm'); }
   if (ch === 'leader') { P.bufT = 8; NFN.toAll({ k: 'buf' }); ring(q.x, q.y, 6, '#ffd166'); gfx('ring', q.x, q.y, 6, '#ffd166'); }
   if (ch === 'track') { for (let k = 0; k < 6; k++) later.push({ t: k * .045, f: () => { for (const z of Z) if (z.hp > 0 && dist(z.x, z.y, q.x, q.y) < 1.1 + z.r && !(z.stun > .5)) { if (!isB(z.t)) z.stun = 1.3; z.lh = q.id; hurtZ(z, 25 + day * 4, 0, 0, true); } } }); }
   if (ch === 'eng') { const cx = Math.floor(q.x), cy = Math.floor(q.y); let b = null, bd = 99; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (canPlace(cx + x, cy + y, 'drone', q)) { const d = Math.abs(dist(cx + x + .5, cy + y + .5, q.x, q.y) - 1.2); if (d < bd) { bd = d; b = [cx + x, cy + y]; } } if (b) { doBuild(BK.drone, b[0], b[1], 'eng'); const s = struct[idx(b[0], b[1])]; s.ttl = 20; s.lv = 1 + Math.min(4, day / 3 | 0); } }
@@ -165,7 +167,7 @@ function hostSkill(ch, q) {
   if (ch === 'judo') { boomFx(q.x, q.y, 3.8); for (const z of Z) if (z.hp > 0) { const d = dist(z.x, z.y, q.x, q.y); if (d < 3.8 + z.r) { z.lh = q.id; if (!isB(z.t)) { z.stun = 1.6; z.vx = (z.x - q.x) / (d || 1) * 9; z.vy = (z.y - q.y) / (d || 1) * 9; } hurtZ(z, 60 * (1 + .3 * (day - 1)), 0, 0, true); } } }
 }
 function hostEvX(e, q) {
-  if (e.k === 'sk') hostSkill(e.ch, Object.assign(q, { x: e.x, y: e.y })); else if (e.k === 'ping') addPing(e.x, e.y, e.u); else if (e.k === 'ra') repAll(q); else return false; return true;
+  if (e.k === 'sk') hostSkill(e.ch, Object.assign(q, { x: e.x, y: e.y }), e); else if (e.k === 'ping') addPing(e.x, e.y, e.u); else if (e.k === 'ra') repAll(q); else return false; return true;
 }
 function guestToX(e) {
   if (e.k === 'heal') { if (P.dead <= 0) { P.hp = Math.min(P.max, P.hp + e.n); if (e.n > 10) { popAt(P.x, P.y - .8, '+' + e.n, '#7affc4'); SND.play('heal'); } } }

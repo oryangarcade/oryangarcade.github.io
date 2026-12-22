@@ -22,6 +22,7 @@ const VOICE = {
   medic: { d1: '다친 데 없어? 너, 목소리가 떨려.', d9: '213명을 살렸네. 그 말부터 해 줄게.', b: '사과는 나가서 들을게. 먼저, 불 한 번만 더 켜 줘.' },
   judo: { d1: '여긴 내가 막는다. 방송이나 계속해.', d9: '미끼치고는 오래 버텼지. 괜찮아.', b: '그래서 말인데. 이번엔 우리가 놈들을 낚자.' },
   archer: { d1: '밤눈은 밝은 편이야. 걱정 마.', d9: '…말해 줬어도, 난 남았을 거야.', b: '알아. 그러니까 이번엔 우리가 쏠 차례야.' },
+  hayun: { d1: '…이상하다. 이 목소리, 나잖아.', d9: '알아. 나도 그날, 똑같이 말했으니까.', b: '이 문, 안에서는 안 열려. 그래서 이번엔 내가 밖에서 왔어.' },
   chem: { d1: '불 지키는 거면 내 전공이지.', d9: '빛에 반응한다라. 의심은 했어. 물어볼 용기가 없었지.', b: '발전기에 기름은 가득 부어 놨어. 불만 켜 주면 돼.' },
 };
 const RECS = [
@@ -39,7 +40,7 @@ const RECS = [
 const DOOR = { x: 60, y: 4 }; // 방송실 문 (본관 북동쪽 방)
 const STY = (() => {
   let q = [], cur = null, ct = 0, shown = 0, seenDay = 0, rec = null, cardT = 0, FN = null, holdT = 0, noise = null, hintT = 0, nS = 0, blipT = 0;
-  const el = k => $(k), me = () => VOICE[P.ch] || VOICE.leader, nameOf = () => (CH[P.ch] || CH.leader).n;
+  const el = k => $(k), me = () => VOICE[P.ch] || VOICE.leader, nameOf = () => P.ch === 'hayun' ? '나' : (CH[P.ch] || CH.leader).n;
   const say = L => { for (const t of L) q.push(t[0] === '@' ? [nameOf(), me()[t.slice(1)], 1] : [t[0] === '「' ? '녹음된 목소리' : HY, t, t[0] === '「' ? 2 : 0]); };
   function radio(dt) {
     if (!cur) { if (!q.length) { el('radio').hidden = true; return; } cur = q.shift(); ct = 0; shown = -1; el('radio').hidden = false; el('radio').className = ['', 'my', 'rec'][cur[2]]; el('rdN').textContent = cur[0]; if (cur[2] !== 1) SND.play('radio'); }
@@ -111,6 +112,7 @@ const STY = (() => {
   const light0 = light_();
   return {
     begin0() { q = []; cur = null; seenDay = 0; rec = null; cardT = 0; FN = null; holdT = 0; noise = null; hy = null; ENDING.stop(); for (const k of ['radio', 'recC', 'obj', 'tOff']) el(k).hidden = true; for (let y = 4; y < 6; y++) for (let x = 60; x < 62; x++) obj[idx(x, y)] = null; },
+    dump: () => ({ rec, seenDay }), load(o) { rec = o.rec; seenDay = o.seenDay; },
     tick, darkZ, light, over, drawDoor, drawRec, drawHy, glowD, run0: run, meet, lit: () => STY.run ? LIT : [], card, off, end, begin,
     hold() { if (day !== 10 || won) return false; if (!FN) begin(); return true; },
     save() { if (!FN) return false; if (FN.st === 'run') { gen.hp = gen.max; return true; } if (FN.st !== 'dark') { if (isH()) NFN.toAll({ k: 'off' }); off(); } return true; },

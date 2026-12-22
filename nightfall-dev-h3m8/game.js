@@ -314,7 +314,7 @@ const matMul = () => Math.min(2.1, 1.35 + .08 * (day - 1));
 const nMat = v => { v *= matMul(); return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); };
 function startDay(first) {
   phase = 'day'; phaseT = dayLen(day); dropAt = day >= 2 ? rnd(12, 35) : -1;
-  if (!first) { setTimeout(offerPerk, 1400); netKick(); if (day >= 2) dropAt = rnd(12, 35); gsnd('dawn'); banner(`${day}일차 아침`, '#ffd166', '살아남았다! 재료를 모으고 방어를 보강해'); const bonus = 10 * (day - 1); res.c += bonus; const sw = 6 + 2 * day, ss = 5 + 2 * day; res.w += sw; res.s += ss; for (const d of drops) d.t = Math.min(d.t, 1); popAt(P.x, P.y - 1, `보급 · 코인 +${bonus} 나무 +${sw} 고철 +${ss}`, '#ffd166'); regrow(); }
+  if (!first) { setTimeout(offerPerk, 1400); netKick(); if (day >= 2) dropAt = rnd(12, 35); gsnd('dawn'); banner(`${day}일차 아침`, '#ffd166', '살아남았다! 재료를 모으고 방어를 보강해'); const bonus = 10 * (day - 1); res.c += bonus; { const cb = allP().reduce((a, q) => a + (CH[q.ch]?.m.coin || 0), 0); if (cb) { res.c += cb; later.push({ t: .7, f: () => popAt(P.x, P.y - 1.6, `축제 예산 +${cb} 코인`, '#ff8a94') }); } } const sw = 6 + 2 * day, ss = 5 + 2 * day; res.w += sw; res.s += ss; for (const d of drops) d.t = Math.min(d.t, 1); popAt(P.x, P.y - 1, `보급 · 코인 +${bonus} 나무 +${sw} 고철 +${ss}`, '#ffd166'); regrow(); }
   else banner('1일차 아침', '#ffd166', '해 지기 전에 방어를 준비해');
   for (const z of Z) z.hp = 0;
   onDawn(first);
@@ -730,7 +730,7 @@ const PERKS = [
   { id: 'star', n: '숙련된 솜씨', d: '스킬 재사용 시간 -15%', f: () => { perk.cd = (perk.cd || 1) * .85; } },
 ];
 function offerPerk() {
-  if (isG()) return;
+  if (isG() || !running) return;
   paused = true; const L = $('perkL'); L.innerHTML = ''; const opts = shuffle([...PERKS]).slice(0, 3);
   opts.forEach((p, i) => { const b = document.createElement('button'); b.className = 'pk'; b.style.animationDelay = i * .08 + 's'; b.innerHTML = `<i>${ico(p.id, 34)}</i><b>${p.n}</b><span>${p.d}</span>`; b.onclick = () => { p.f(); SND.play('buy'); $('perk').hidden = true; paused = false; hud(); if (isH()) { NFN.toAll({ k: 'perk', id: p.id }); NFN.toAll({ k: 'ban', t: p.n, c: '#7affc4', s: P.n + ' 님이 팀 능력을 골랐어 · ' + p.d }); } }; L.appendChild(b); });
   $('perk').hidden = false;

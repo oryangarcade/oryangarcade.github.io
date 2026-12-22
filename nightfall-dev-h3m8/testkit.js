@@ -3,7 +3,7 @@
 let TST = null;
 if (/-dev-/.test(location.pathname)) {
   const _save = saveMeta, _rank = CLD.rank.bind(CLD), _ng = newGame; let go = false;
-  saveMeta = function () { if (!TST) _save(); }; CLD.rank = async function () { if (!TST) return _rank(); };
+  saveMeta = function () { if (!TST) _save(); }; CLD.rank = async function (c) { if (!TST) return _rank(c); };
   const back = () => { if (TST) { META = JSON.parse(TST); TST = null; } };
   newGame = function (s) { if (!go) back(); _ng(s); };
   const _title = toTitle; toTitle = function () { back(); _title(); };
