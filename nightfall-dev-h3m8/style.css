@@ -275,3 +275,31 @@ body.touch #build{transform:translateX(-50%) scale(.72);transform-origin:bottom 
 .lgO{animation:lgF 7s infinite}@keyframes lgF{0%,61%,64%,69%,73%,100%{opacity:1}62%{opacity:.25}66%{opacity:.5}70%,72%{opacity:.1}}
 @media (prefers-reduced-motion:reduce){.lgO{animation:none}}@media (max-height:640px) and (min-width:701px){.lg{--h:84px}.lg.big2{--h:160px}}
 @media (max-height:480px) and (min-width:701px){.lg{--h:62px}.lgT{margin-top:2px;font-size:12px}#mTop{flex-wrap:nowrap;gap:5px}#mTop button{padding:6px 8px;font-size:11px;white-space:nowrap}}
+
+/* ── 애니메이션 ── */
+#cv{transition:filter .5s}body.dead:not(.touch) #cv{filter:grayscale(.85) brightness(.65)}#cv.camIn{animation:camIn 1.25s cubic-bezier(.2,.8,.2,1)}@keyframes camIn{from{transform:scale(1.35)}}
+#fxN{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:#020103}
+#fxN.nite{animation:nite 1.8s linear}@keyframes nite{0%{opacity:0}5%{opacity:.85}12%{opacity:.1}24%{opacity:.95}32%{opacity:.25}46%,62%{opacity:1}100%{opacity:0}}
+#fxN.morn{background:linear-gradient(100deg,transparent 20%,rgba(255,214,130,.75) 45%,rgba(255,240,205,.9) 50%,rgba(255,190,100,.6) 56%,transparent 80%) 0 0/260% 100%;animation:morn 1.8s ease-out}@keyframes morn{0%{opacity:0;background-position:110% 0}25%{opacity:.8}100%{opacity:0;background-position:-20% 0}}
+#fxN.open{animation:opn 1.2s ease-out}@keyframes opn{0%,12%{opacity:1}100%{opacity:0}}
+.hudIn #tl,.hudIn #tr,.hudIn #mini,.hudIn #build,.hudIn #skB,.hudIn #tc{animation:hin .7s .35s cubic-bezier(.2,1.3,.4,1) backwards}.hudIn #tr{--x:60px}.hudIn #tl{--x:-60px}.hudIn #mini{--x:60px}.hudIn #build{--y:90px;animation-delay:.55s}.hudIn #skB{--y:90px;animation-delay:.65s}@keyframes hin{from{translate:var(--x,0) var(--y,0);opacity:0}}
+.res.gain{animation:gain .42s}@keyframes gain{35%{scale:1.16;background:rgba(122,255,196,.35)}}
+.modal:not([hidden]){animation:mdF .2s ease-out}.modal:not([hidden])>.panel,.modal:not([hidden])>.wide,.modal:not([hidden])>.pzW,.ttl .how:not([hidden]){animation:mdI .34s cubic-bezier(.2,1.25,.4,1)}@keyframes mdF{from{background-color:transparent;opacity:0}}@keyframes mdI{from{translate:0 34px;scale:.95;opacity:0}}
+#mng:not([hidden]){animation:mng .2s cubic-bezier(.2,1.5,.4,1)}@keyframes mng{from{scale:.7;opacity:0}}
+.bt,.ib,.wi button,#skW,#tlW,#mTop button,#bChar{transition:scale .12s,background .15s,border-color .15s}.bt:hover{scale:1.05}.bt:active,.ib:active,.wi button:active,#skW:active,#tlW:active,#mTop button:active,#bChar:active{scale:.92}
+#menu:not([hidden]) .mn>*{animation:mnI .5s cubic-bezier(.2,.9,.2,1) backwards}.mn>*:nth-child(1){animation-delay:.15s!important}.mn>*:nth-child(2){animation-delay:.22s!important}.mn>*:nth-child(3){animation-delay:.29s!important}.mn>*:nth-child(4){animation-delay:.36s!important}@keyframes mnI{from{translate:-50px 0;opacity:0}}
+#mCard{animation:mcI .7s .3s cubic-bezier(.2,.9,.2,1) backwards}@keyframes mcI{from{translate:70px 0;opacity:0}}
+/* 오프닝 */
+.iBk,.iFl{position:absolute;inset:0;pointer-events:none}.iBk{background:#040305}.iFl{background:#fff;opacity:0}.intro .lg{position:relative;filter:none}.intro .pressk{opacity:0;animation:none;position:relative}
+.go .iBk{animation:iBk 4.1s linear forwards}@keyframes iBk{0%,25%{opacity:1}30%,52%{opacity:.25}53%,72%{opacity:1}74%{opacity:.3}76%{opacity:.95}79%,100%{opacity:0}}
+.go .iFl{animation:iFl .5s 1.06s ease-out}@keyframes iFl{0%{opacity:.6}100%{opacity:0}}
+.iBu{position:absolute;left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax;border-radius:50%;background:radial-gradient(circle,rgba(224,30,38,.42),rgba(120,10,16,.18) 35%,transparent 62%);opacity:0;scale:.2;pointer-events:none}.go .iBu{animation:iBu 1.1s 1.06s cubic-bezier(.2,.9,.3,1)}@keyframes iBu{25%{opacity:1}100%{opacity:0;scale:1}}
+.iL{transform-box:fill-box;transform-origin:50% 100%;opacity:0}.go .iL{animation:iL .42s .18s cubic-bezier(.3,1.5,.5,1) forwards}@keyframes iL{0%{opacity:0;transform:translateY(-190px) scale(1.25)}60%{opacity:1}100%{opacity:1;transform:none}}
+.iRng{stroke-dasharray:100;stroke-dashoffset:100}.go .iRng{animation:iRn .62s .5s cubic-bezier(.6,.05,.3,1) forwards}@keyframes iRn{to{stroke-dashoffset:0}}
+.iBx{position:absolute;inset:0;display:block}.lg img.iCh{position:absolute;inset:0;width:100%;height:100%;opacity:0}.go .iCh{animation:iCh .34s cubic-bezier(.2,1.5,.4,1) forwards}@keyframes iCh{0%{opacity:0;transform:translateY(-34px) scale(1.9)}100%{opacity:1;transform:none}}
+.go .iBx,.go .iL{will-change:filter}.go .iBx{animation:iOff 4.1s linear}.go .iO{animation:iOO 4.1s linear,lgF 7s 5s infinite}@keyframes iOff{0%,51.5%{filter:none}52.5%,72%{filter:brightness(.04)}74%{filter:brightness(.9)}76%{filter:brightness(.08)}79%,100%{filter:none}}@keyframes iOO{0%,52%{opacity:1}53%{opacity:.35}56%{opacity:.9}60%,72%{opacity:.16}74%{opacity:1}76%{opacity:.2}79%{opacity:1}}
+.go .iL{animation:iL .42s .18s cubic-bezier(.3,1.5,.5,1) forwards,iOff 4.1s linear}
+.intro .lg small{opacity:0}.go .lg small{animation:iKo .7s 3.3s ease-out forwards}@keyframes iKo{from{opacity:0;letter-spacing:1.6em}to{opacity:1;letter-spacing:.3em}}
+.go .pressk{animation:iPk .6s 3.7s forwards,blink 1.6s 4.4s ease-in-out infinite}@keyframes iPk{to{opacity:1}}
+.iEy{position:absolute;inset:0;pointer-events:none}.iEy i{position:absolute;width:3.4em;height:.9em;opacity:0;background:radial-gradient(ellipse .55em .32em at .7em 50%,#ff4a50 30%,rgba(255,30,40,.45) 60%,transparent),radial-gradient(ellipse .55em .32em at 2.7em 50%,#ff4a50 30%,rgba(255,30,40,.45) 60%,transparent)}.go .iEy i{animation:iEy .8s ease-out}@keyframes iEy{0%{opacity:0;transform:scaleY(.05)}25%,80%{opacity:1;transform:none}90%{opacity:1;transform:scaleY(.1)}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#fxN,#cv,.hudIn *,.modal,.modal>*,#menu .mn>*,#mCard,#mng{animation:none!important}}

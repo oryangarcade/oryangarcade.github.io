@@ -197,7 +197,7 @@ function structTick(s, i, dt) {
   if (s.type === 'fixer') { s.fireT -= dt; if (s.fireT <= 0) { s.fireT = .5; const cx = i % MW, cy = (i / MW) | 0; for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { if (!inMap(cx + xx, cy + yy)) continue; const o = struct[idx(cx + xx, cy + yy)]; if (o && o.type !== 'drone' && o.hp < o.max) { o.hp = Math.min(o.max, o.hp + 3 + 2.5 * lv); if (Math.random() < .3) parts.push({ x: cx + xx + rnd(.2, .8), y: cy + yy + .3, vx: 0, vy: -.8, life: .5, t: 0, c: '#ffd166', s: .07, type: 'spark' }); } } } }
 }
 function repAll(q) {
-  let w = 0, c = 0, n = 0; const L = []; for (let i = 0; i < MW * MH; i++) { const s = struct[i]; if (!s || s.hp >= s.max * .99 || s.type === 'drone' || dist(i % MW, (i / MW) | 0, q.x, q.y) > 10) continue; const b = BK[s.type].cost, m = (1 - s.hp / s.max) * .6, a = (b.w || 0) * m, d = (b.s || 0) * m; if (Math.ceil(w + a) > res.w || Math.ceil(c + d) > res.s) continue; w += a; c += d; L.push(s); }
+  let w = 0, c = 0, n = 0; const L = []; for (let i = 0; i < MW * MH; i++) { const s = struct[i]; if (!s || (s.type === 'gate' && s.i0 !== i) || s.hp >= s.max * .99 || s.type === 'drone' || dist(i % MW, (i / MW) | 0, q.x, q.y) > 10) continue; const b = BK[s.type].cost, m = (1 - s.hp / s.max) * .6, a = (b.w || 0) * m, d = (b.s || 0) * m; if (Math.ceil(w + a) > res.w || Math.ceil(c + d) > res.s) continue; w += a; c += d; L.push(s); }
   if (!L.length) { const t = '고칠 게 없거나 재료가 모자라'; if (q === P) showHint(t); return; } res.w -= Math.ceil(w); res.s -= Math.ceil(c); for (const s of L) { s.hp = s.max; s.born = .05; } gsnd('build'); if (q === P) showHint(`구조물 ${L.length}개 수리 완료`); hud();
 }
 function repairAll() { if (!running) return; if (isG()) NFN.ev({ k: 'ra' }); else repAll(P); }

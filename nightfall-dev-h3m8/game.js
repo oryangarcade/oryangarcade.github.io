@@ -44,6 +44,7 @@ const SND = (() => {
     die(v, p) { const t = ac.currentTime; nz(t, 0.35, 700, 120, 0.4 * v, 'lowpass', 2, p); tone(t, 160, 50, 0.3, 0.2 * v, 'sawtooth', 0.01, p); },
     groan(v, p) { const t = ac.currentTime, f = rnd(70, 120); tone(t, f, f * 0.7, 0.9, 0.1 * v, 'sawtooth', 0.15, p); nz(t, 0.9, 500, 300, 0.08 * v, 'bandpass', 6, p); },
     wood(v, p) { const t = ac.currentTime; nz(t, 0.12, 1400, 500, 0.35 * v, 'bandpass', 2, p); tone(t, 220, 120, 0.08, 0.15 * v, 'triangle', 0.001, p); },
+    gate(v, p) { const t = ac.currentTime; nz(t, 0.42, 500, 1700, 0.28 * v, 'bandpass', 3, p); tone(t, 90, 150, 0.4, 0.12 * v, 'sawtooth', 0.04, p); nz(t + .4, 0.07, 2600, 900, 0.35 * v, 'bandpass', 2, p); },
     metal(v, p) { const t = ac.currentTime; [1200, 1810, 2650].forEach(f => tone(t, f, f * 0.98, 0.25, 0.06 * v, 'square', 0.001, p)); nz(t, 0.05, 6000, 3000, 0.2 * v, 'highpass', 1, p); },
     breakw(v, p) { const t = ac.currentTime; nz(t, 0.35, 1800, 200, 0.5 * v, 'lowpass', 1, p); tone(t, 140, 60, 0.25, 0.25 * v, 'triangle', 0.002, p); },
     pick() { const t = ac.currentTime; tone(t, 880, 1320, 0.09, 0.08, 'square', 0.002); },
@@ -112,7 +113,7 @@ const BUILD = [
   { id: 'spike', n: '가시덫', cost: { w: 4 }, hp: 400, solid: 0, d: '밟은 좀비에게 계속 피해' },
   { id: 'lamp', n: '조명', cost: { w: 2, s: 1 }, hp: 60, solid: 1, d: '밤에 주변을 밝힘' },
   { id: 'mine', n: '지뢰', cost: { s: 3, w: 1 }, hp: 1, solid: 0, d: '밟으면 크게 폭발 (한 번)' },
-  { id: 'gate', n: '철문', cost: { w: 3, s: 4 }, hp: 420, solid: 1, cat: 0, d: '사람만 지나갈 수 있는 문' },
+  { id: 'gate', n: '철문', cost: { w: 5, s: 7 }, hp: 780, solid: 1, cat: 0, d: '두 칸 · 사람이 다가가면 스르륵 열림 · 좀비는 못 지나감 · R로 돌리기' },
   { id: 'wire', n: '철조망', cost: { s: 3 }, hp: 260, solid: 0, cat: 0, d: '좀비를 아주 느리게 만듦' },
   { id: 'flamet', n: '화염탑', cost: { s: 14, w: 4 }, hp: 200, solid: 1, cat: 1, d: '가까운 좀비를 불태움 · 사거리 짧음' },
   { id: 'teslat', n: '전기탑', cost: { s: 18, w: 4 }, hp: 170, solid: 1, cat: 1, d: '번개가 여러 마리에게 튐' },
@@ -336,7 +337,7 @@ function spawnZ(t, hpS, at) {
 const K = {}; let mouse = { x: 0, y: 0, down: false }, mouseW = { x: 0, y: 0 };
 addEventListener('keydown', e => {
   if (!running) return; if (menuPause && e.code !== 'Escape' && e.code !== 'KeyP') return; K[e.code] = true;
-  if (e.code === 'KeyR') reload(); if (e.code === 'KeyQ') swapW(); if (e.code === 'KeyE') tryShop();
+  if (e.code === 'KeyR') { if (inGateMode()) rotGate(); else reload(); } if (e.code === 'KeyQ') swapW(); if (e.code === 'KeyE') tryShop();
   if (e.code.startsWith('Digit')) { const n = +e.code.slice(5) - 1, CB = BUILD.filter(b => b.cat === bCat); if (CB[n]) selBuild(buildSel === CB[n].id ? null : CB[n].id); else if (n === CB.length) selBuild(buildSel === 'tool' ? null : 'tool'); }
   if (e.code === 'KeyG') useTool(); if (e.code === 'KeyT') nextTool(); if (e.code === 'KeyF' || e.code === 'Space') { e.preventDefault(); useSkill(); } if (e.code === 'KeyV') melee(); if (e.code === 'KeyN') skipDay(); if (e.code === 'KeyH') repairAll(); if (e.code === 'KeyB') sendPing(); if (e.code === 'KeyC') selBuild(buildSel === 'tool' ? null : 'tool'); if (e.code === 'KeyZ' || e.code === 'Tab') { e.preventDefault(); setCat((bCat + 1) % 3); }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (e.code === 'Escape' && (buildSel || !$('shop').hidden || !$('mng').hidden)) { selBuild(null); $('shop').hidden = true; $('mng').hidden = true; } else if ($('perk').hidden) togglePause(); }
@@ -464,35 +465,51 @@ function nTurret() { let n = 0; for (let i = 0; i < MW * MH; i++) if (struct[i] 
 function buildCost(id, ch = P.ch) { const c = BK[id].cost, k = ch === 'eng' ? .8 : 1, f = v => Math.ceil((v || 0) * k); if (!isTur(id)) return { w: f(c.w), s: f(c.s), c: f(c.c) }; const n = nTurret(); return { w: f(c.w), s: f(c.s + 4 * n), c: f(15 * n + (id === 'teslat' ? 25 : id === 'flamet' ? 10 : 0)) }; }
 const MAXLV = 5, NOUP = { mine: 1, lamp: 1, barrel: 1, drone: 1, wire: 1 };
 function upCost(st) { const c = costMul(BK[st.type].cost, st.lv + .5); c.c = (isTur(st.type) ? [30, 70, 130, 220] : [0, 0, 40, 80])[st.lv - 1] || 0; return c; }
-function selBuild(id) { if (buildSel === 'move' && id !== 'move' && moving) { if (!moving.g) struct[moving.i] = moving.s; moving = null; flowDirty = true; } $('mng').hidden = true; buildSel = id; document.querySelectorAll('.bt').forEach(b => b.classList.toggle('on', b.dataset.id === id)); if (id === 'tool') showHint('구조물을 눌러서 수리·강화·이동·철거'); else if (id === 'move') showHint('옮길 곳을 누르기 · 우클릭/ESC 취소'); else if (id) showHint(TOUCH ? '설치할 곳을 누르기 · 건설 버튼 다시 누르면 다음/취소' : '클릭으로 설치 · 우클릭/ESC 취소'); }
+function selBuild(id) { gRot = null; if (buildSel === 'move' && id !== 'move' && moving) { if (!moving.g) putStruct(moving.s, moving.i % MW, (moving.i / MW) | 0, moving.s.o); moving = null; flowDirty = true; } $('mng').hidden = true; buildSel = id; document.querySelectorAll('.bt').forEach(b => b.classList.toggle('on', b.dataset.id === id)); if (id === 'tool') showHint('구조물을 눌러서 수리·강화·이동·철거'); else if (id === 'move') showHint('옮길 곳을 누르기 · 우클릭/ESC 취소'); else if (id) showHint(TOUCH ? '설치할 곳을 누르기 · 건설 버튼 다시 누르면 다음/취소' : '클릭으로 설치 · 우클릭/ESC 취소'); }
 let moving = null;
 const costMul = (c, k) => ({ w: Math.ceil((c.w || 0) * k), s: Math.ceil((c.s || 0) * k) });
 const costTxt = c => (c.w ? `<span class="wood"></span>${c.w} ` : '') + (c.s ? `<span class="scrap"></span>${c.s} ` : '') + (c.c ? `<span class="coin"></span>${c.c}` : '');
 function openMng(x, y) {
-  const st = inMap(x, y) && struct[idx(x, y)]; const M = $('mng'); if (!st) { SND.play('nope'); showHint('구조물을 눌러줘'); return; }
+  const st = inMap(x, y) && struct[idx(x, y)]; const M = $('mng'); if (!st) { SND.play('nope'); showHint('구조물을 눌러줘'); return; } if (isGate(st)) { x = st.i0 % MW; y = (st.i0 / MW) | 0; }
   if (dist(x + .5, y + .5, P.x, P.y) > 7) { SND.play('nope'); showHint('너무 멀어'); return; }
   const b = BK[st.type], miss = 1 - st.hp / st.max, rep = costMul(b.cost, miss * .6), up = upCost(st), ref = costMul(b.cost, .5 * st.lv);
   const canUp = st.lv < MAXLV && !NOUP[st.type];
   M.innerHTML = `<b>${b.n} <small>Lv.${st.lv}</small></b><div class="mhp"><i style="width:${st.hp / st.max * 100}%"></i></div>` +
     `<button data-a="rep" ${miss < .01 || !canPay(rep) ? 'disabled' : ''}>수리 ${miss < .01 ? '(멀쩡함)' : costTxt(rep)}</button>` +
     (canUp ? `<button data-a="up" ${!canPay(up) ? 'disabled' : ''}>강화 ${costTxt(up)}<small>${isTur(st.type) ? '피해·사거리·연사 UP' : st.type === 'med' || st.type === 'fixer' ? '회복량·체력 UP' : '체력 1.6배'}</small></button>` : '') +
-    `<button data-a="mv">이동</button><button data-a="del" class="red">철거 <small>재료 반 돌려받음 ${costTxt(ref)}</small></button>`;
+    `<button data-a="mv">이동</button>${isGate(st) ? '<button data-a="rot">돌리기</button>' : ''}<button data-a="del" class="red">철거 <small>재료 반 돌려받음 ${costTxt(ref)}</small></button>`;
   const [px, py] = W2S(x + .5, y); M.style.left = clamp(px, 110, innerWidth - 110) + 'px'; M.style.top = clamp(py - 10, 160, innerHeight) + 'px'; M.hidden = false;
   M.querySelectorAll('button').forEach(btn => btn.onclick = ev => { ev.stopPropagation(); const a = btn.dataset.a; const i = idx(x, y);
     if (isG()) { if (a === 'mv') { moving = { s: st, i, g: 1 }; M.hidden = true; selBuild('move'); return; } NFN.ev({ k: 'm', a, x, y }); SND.play(a === 'del' ? 'breakw' : 'build'); M.hidden = true; return; }
     mngApply(a, x, y); if (a === 'mv') { M.hidden = true; return; } M.hidden = true; hud(); buildBar(); });
 }
 function mngApply(a, x, y) {
-  const st = inMap(x, y) && struct[idx(x, y)]; if (!st) return; const i = idx(x, y); const b = BK[st.type], miss = 1 - st.hp / st.max, rep = costMul(b.cost, miss * .6), up = upCost(st), ref = costMul(b.cost, .5 * st.lv);
+  const st = inMap(x, y) && struct[idx(x, y)]; if (!st) return; if (isGate(st)) { x = st.i0 % MW; y = (st.i0 / MW) | 0; } const i = idx(x, y); const b = BK[st.type], miss = 1 - st.hp / st.max, rep = costMul(b.cost, miss * .6), up = upCost(st), ref = costMul(b.cost, .5 * st.lv);
   {
     if (a === 'rep') { if (!canPay(rep)) return; res.w -= rep.w; res.s -= rep.s; st.hp = st.max; SND.play('build'); }
     else if (a === 'up') { if (st.lv >= MAXLV || NOUP[st.type] || !canPay(up)) return; takeCost(up); st.lv++; st.max = Math.round(st.max * 1.6); st.hp = st.max; st.born = 0; SND.play('build'); for (let k = 0; k < 16; k++) parts.push({ x: x + .5, y: y + .5, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .6, t: 0, c: '#ffd166', s: .08, type: 'spark' }); popAt(x + .5, y, 'Lv.' + st.lv, '#ffd166'); }
-    else if (a === 'mv') { moving = { s: st, i }; struct[i] = null; litCache.delete(i); flowDirty = true; selBuild('move'); return; }
-    else if (a === 'del') { struct[i] = null; litCache.delete(i); flowDirty = true; res.w += ref.w; res.s += ref.s; SND.play('breakw'); for (let k = 0; k < 10; k++) parts.push({ x: x + .5, y: y + .5, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .6, t: 0, c: '#9a6a3a', s: .12, type: 'debris', rot: 0, vr: rnd(-10, 10), z: 0, vz: 3 }); }
+    else if (a === 'mv') { moving = { s: st, i }; offStruct(i); selBuild('move'); return; }
+    else if (a === 'rot') { if (!isGate(st)) return; const o0 = st.o; offStruct(i); if (gCells(x, y, 1 - o0).every(c => cellOk(c[0], c[1], 'gate', { x, y }))) { putStruct(st, x, y, 1 - o0); st.born = 0; SND.play('build'); } else { putStruct(st, x, y, o0); SND.play('nope'); showHint('돌릴 자리가 없어'); } }
+    else if (a === 'del') { offStruct(i); res.w += ref.w; res.s += ref.s; SND.play('breakw'); for (let k = 0; k < 10; k++) parts.push({ x: x + .5, y: y + .5, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .6, t: 0, c: '#9a6a3a', s: .12, type: 'debris', rot: 0, vr: rnd(-10, 10), z: 0, vz: 3 }); }
   }
 }
 function buildCell() { const [wx, wy] = S2W(mouse.x, mouse.y); return [Math.floor(wx), Math.floor(wy)]; }
-function canPlace(x, y, sel = buildSel, who = P, mv = moving) {
+// 철문은 두 칸: 앞 칸(i0)과 옆/아래 칸이 같은 물건을 가리킴. o: 0 가로, 1 세로
+let gRot = null;
+const gCells = (x, y, o) => o ? [[x, y], [x, y + 1]] : [[x, y], [x + 1, y]];
+const isGate = s => !!s && s.type === 'gate';
+const selType = (sel, mv) => sel === 'move' ? mv && mv.s.type : sel;
+function gateO(x, y, sel, who, mv, fo) {
+  const ok = o => gCells(x, y, o).every(c => cellOk(c[0], c[1], sel, who, mv)); if (fo == null && who === P) fo = gRot; if (fo != null) return ok(fo) ? fo : null;
+  const w = (a, b) => !inMap(a, b) ? 0 : tile[idx(a, b)] === T.WALL || tile[idx(a, b)] === T.FENCE ? 1 : struct[idx(a, b)] && BK[struct[idx(a, b)].type].solid ? 2 : 0;
+  const pf = w(x, y - 1) + w(x, y + 2) > w(x - 1, y) + w(x + 2, y) ? 1 : 0; return ok(pf) ? pf : ok(1 - pf) ? 1 - pf : null;
+}
+function putStruct(s, x, y, o) { if (isGate(s)) { s.o = o | 0; s.i0 = idx(x, y); s.ang = 0; for (const [a, b] of gCells(x, y, s.o)) { struct[idx(a, b)] = s; litCache.delete(idx(a, b)); } } else { struct[idx(x, y)] = s; litCache.delete(idx(x, y)); } flowDirty = true; }
+function offStruct(i) { const s = struct[i]; if (!s) return null; if (isGate(s)) { for (const [a, b] of gCells(s.i0 % MW, (s.i0 / MW) | 0, s.o)) if (struct[idx(a, b)] === s) { struct[idx(a, b)] = null; litCache.delete(idx(a, b)); } } else { struct[i] = null; litCache.delete(i); } flowDirty = true; return s; }
+const inGateMode = () => running && selType(buildSel, moving) === 'gate';
+function rotGate() { const [x, y] = buildCell(), c = gateO(x, y, buildSel, P, moving); gRot = gRot != null ? 1 - gRot : c != null ? 1 - c : 1; SND.play('tick'); }
+function canPlace(x, y, sel = buildSel, who = P, mv = moving, fo = null) { return selType(sel, mv) === 'gate' ? gateO(x, y, sel, who, mv, fo) != null : cellOk(x, y, sel, who, mv); }
+function cellOk(x, y, sel, who, mv) {
   if (!inMap(x, y) || solidAt(x, y) || struct[idx(x, y)]) return false;
   if (dist(x + .5, y + .5, who.x, who.y) > 7.5) return false;
   const t = tile[idx(x, y)]; if (t === T.WALL || t === T.FENCE || t === T.PROP) return false;
@@ -503,17 +520,18 @@ function canPlace(x, y, sel = buildSel, who = P, mv = moving) {
 }
 function placeBuild() {
   if (buildSel === 'tool') { const [x, y] = buildCell(); openMng(x, y); return; }
-  if (buildSel === 'move') { const [x, y] = buildCell(); if (!canPlace(x, y)) { SND.play('nope'); showHint('여기엔 못 옮겨'); return; } if (isG()) { NFN.ev({ k: 'mv', i: moving.i, x, y }); SND.play('build'); moving = null; selBuild(null); return; } moving.s.born = 0; struct[idx(x, y)] = moving.s; litCache.delete(idx(x, y)); moving = null; flowDirty = true; SND.play('build'); selBuild(null); return; }
+  if (buildSel === 'move') { const [x, y] = buildCell(); if (!canPlace(x, y)) { SND.play('nope'); showHint('여기엔 못 옮겨'); return; } const o = isGate(moving.s) ? gateO(x, y, 'move', P, moving) : 0; if (isG()) { NFN.ev({ k: 'mv', i: moving.i, x, y, o }); SND.play('build'); moving = null; selBuild(null); return; } moving.s.born = 0; putStruct(moving.s, x, y, o); moving = null; flowDirty = true; SND.play('build'); selBuild(null); return; }
   const b = BK[buildSel]; const [x, y] = buildCell();
   if (!canPay(buildCost(b.id))) { SND.play('nope'); showHint(isTur(b.id) && buildCost(b.id).c > res.c ? '코인이 모자라 · 포탑은 지을수록 비싸져' : '재료가 모자라'); return; }
   if (!canPlace(x, y)) { SND.play('nope'); showHint('여기엔 못 지어 (너무 멀거나 막혀 있음)'); return; }
-  if (isG()) { NFN.ev({ k: 'b', id: b.id, x, y }); SND.play('build'); return; }
-  doBuild(b, x, y);
+  const o = b.id === 'gate' ? gateO(x, y, 'gate', P, null) : 0; if (isG()) { NFN.ev({ k: 'b', id: b.id, x, y, o }); SND.play('build'); return; }
+  doBuild(b, x, y, P.ch, o);
 }
-function doBuild(b, x, y, ch = P.ch) {
+function doBuild(b, x, y, ch = P.ch, o = null) {
+  if (b.id === 'gate' && o == null) o = gateO(x, y, 'gate', P, null) | 0;
   if (b.id !== 'drone') { takeCost(buildCost(b.id, ch)); ST.built++; }
-  litCache.delete(idx(x, y)); struct[idx(x, y)] = { type: b.id, hp: b.hp * (b.id === 'barr' || b.id === 'steel' || b.id === 'gate' ? perk.wall : 1) * (ch === 'eng' ? 1.2 : 1), max: b.hp * (b.id === 'barr' || b.id === 'steel' || b.id === 'gate' ? perk.wall : 1) * (ch === 'eng' ? 1.2 : 1), hitT: 0, ang: -Math.PI / 2, fireT: 0, born: 0, lv: 1 };
-  flowDirty = true; SND.play('build'); for (let i = 0; i < 10; i++) parts.push({ x: x + .5, y: y + .5, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .5, t: 0, c: '#d9c7a0', s: .07, type: 'chip' });
+  putStruct({ type: b.id, hp: b.hp * (b.id === 'barr' || b.id === 'steel' || b.id === 'gate' ? perk.wall : 1) * (ch === 'eng' ? 1.2 : 1), max: b.hp * (b.id === 'barr' || b.id === 'steel' || b.id === 'gate' ? perk.wall : 1) * (ch === 'eng' ? 1.2 : 1), hitT: 0, ang: -Math.PI / 2, fireT: 0, born: 0, lv: 1 }, x, y, o);
+  SND.play('build'); for (let i = 0; i < 10; i++) parts.push({ x: x + .5, y: y + .5, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .5, t: 0, c: '#d9c7a0', s: .07, type: 'chip' });
   hud(); buildBar();
 }
 function buildBar() {
@@ -545,8 +563,8 @@ function openShop() {
     d.appendChild(c);
     d.insertAdjacentHTML('beforeend', `<div><b>${w.n}</b>${own ? ` <small>강화 ${lv}단계</small>` : ''}<div class="d">피해 ${Math.round(wDmg(id))}${w.pel > 1 ? '×' + w.pel : ''} · 탄창 ${w.mag} · ${w.auto ? '연사' : '단발'}${w.pierce > 1 ? ' · 관통 ' + w.pierce : ''}</div></div>`);
     const btn = document.createElement('button');
-    if (!own) { btn.innerHTML = `<span class="coin"></span>${w.price} 구매`; btn.disabled = res.c < w.price; btn.onclick = () => pay({ c: w.price }, () => { P.own[id] = 1; P.lv[id] = 0; P.ammo[id] = w.mag; P.w = id; SND.play('buy'); hud(); openShop(); }); }
-    else if (lv < 10) { btn.innerHTML = `<span class="coin"></span>${up} 강화`; btn.disabled = res.c < up; btn.onclick = () => pay({ c: up }, () => { P.lv[id] = lv + 1; SND.play('buy'); hud(); openShop(); }); }
+    if (!own) { btn.innerHTML = `<span class="coin"></span>${w.price} 구매`; btn.disabled = res.c < w.price; btn.onclick = () => pay({ c: w.price }, () => { P.own[id] = 1; P.lv[id] = 0; P.ammo[id] = w.mag; P.w = id; SND.play('buy'); hud(); reShop(); }); }
+    else if (lv < 10) { btn.innerHTML = `<span class="coin"></span>${up} 강화`; btn.disabled = res.c < up; btn.onclick = () => pay({ c: up }, () => { P.lv[id] = lv + 1; SND.play('buy'); hud(); reShop(); }); }
     else { btn.textContent = '최대'; btn.className = 'own'; btn.disabled = true; }
     d.appendChild(btn); L.appendChild(d);
   }
@@ -643,7 +661,7 @@ function updZombies(dt) {
     if (zTick(z, dt, d)) continue;
     let tx = 0, ty = 0, target = null, tp = null, pd = 99;
     for (const q of allP()) { if (q.dead > 0) continue; const dd = dist(z.x, z.y, q.x, q.y); if (dd < pd) { pd = dd; tp = q; } }
-    if (tp && pd < 7 && los(z.x, z.y, tp.x, tp.y)) { tx = tp.x - z.x; ty = tp.y - z.y; target = 'p'; }
+    if (tp && pd < 7 && los(z.x, z.y, tp.x, tp.y)) { tx = tp.x - z.x; ty = tp.y - z.y; target = 'p'; if (pd > z.r + .5) { const R = Math.min(z.r, .8) + .3; for (const da of [0, .6, -.6]) { const an = Math.atan2(ty, tx) + da, ax = Math.floor(z.x + Math.cos(an) * R), ay = Math.floor(z.y + Math.sin(an) * R), s = inMap(ax, ay) && struct[idx(ax, ay)]; if (s && BK[s.type].solid) { target = s; break; } } } } // 사람이 보여도 사이에 벽이 있으면 벽부터 부숨
     else {
       const cx = Math.floor(z.x), cy = Math.floor(z.y); let best = flow[idx(cx, cy)], bx = cx, by = cy;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = cx + dx, ny = cy + dy; if (!inMap(nx, ny)) continue; if (dx && dy && (solidAt(cx + dx, cy) || solidAt(cx, cy + dy))) continue; const v = flow[idx(nx, ny)]; if (v < best) { best = v; bx = nx; by = ny; } }
@@ -685,7 +703,7 @@ function updZombies(dt) {
   }
   if (Z.length > 60 || Z.some(z => z.hp <= 0)) Z = Z.filter(z => z.hp > 0);
 }
-function breakStruct(x, y) { const s = struct[idx(x, y)]; if (!s) return; litCache.delete(idx(x, y)); struct[idx(x, y)] = null; flowDirty = true; if (s.type === 'barrel' && !isG()) boom(x + .5, y + .5, 3.4, 320); SND.play('breakw', 0.8, pan(x)); for (let i = 0; i < 14; i++) parts.push({ x: x + .5, y: y + .5, vx: rnd(-4, 4), vy: rnd(-4, 4), life: .6, t: 0, c: s.type === 'barr' || s.type === 'spike' ? '#9a6a3a' : '#8a94a2', s: .1, type: 'chip' }); }
+function breakStruct(x, y) { const s = struct[idx(x, y)]; if (!s) return; if (isGate(s)) { x = s.i0 % MW; y = (s.i0 / MW) | 0; } offStruct(idx(x, y)); if (s.type === 'barrel' && !isG()) boom(x + .5, y + .5, 3.4, 320); SND.play('breakw', 0.8, pan(x)); for (let i = 0; i < 14; i++) parts.push({ x: x + .5, y: y + .5, vx: rnd(-4, 4), vy: rnd(-4, 4), life: .6, t: 0, c: s.type === 'barr' || s.type === 'spike' ? '#9a6a3a' : '#8a94a2', s: .1, type: 'chip' }); }
 function hurtP(dmg, z) {
   if (P.inv > 0 || P.dead > 0) return; dmg = Math.max(1, Math.round(dmg * CM().armor)); P.hp -= dmg; hurtDir = { a: Math.atan2(z.y - P.y, z.x - P.x), t: 1 }; ST.taken += dmg; lastHurt = performance.now(); SND.play('hurt'); shake = Math.min(1, shake + 0.35); hurtFlash = 0.5;
   const dx = P.x - z.x, dy = P.y - z.y, l = Math.hypot(dx, dy) || 1; P.vx += dx / l * 6; P.vy += dy / l * 6;
@@ -766,7 +784,7 @@ function updShock(dt) {
 function updStructs(dt) {
   updShock(dt);
   for (let i = 0; i < MW * MH; i++) {
-    const s = struct[i]; if (!s) continue; s.hitT -= dt; s.born += dt;
+    const s = struct[i]; if (!s || (s.type === 'gate' && s.i0 !== i)) continue; s.hitT -= dt; s.born += dt;
     structTick(s, i, dt); if (s.type === 'turret' || s.type === 'drone') {
       s.fireT -= dt; const x = i % MW + .5, y = ((i / MW) | 0) + .5;
       const lvT = s.lv || 1; let best = null, bd = 7 + lvT * .6; for (const z of Z) if (z.hp > 0) { const d = dist(x, y, z.x, z.y); if (z.t === 'stalk' && d > 3 && !(z.burn > 0)) continue; if (d < bd && los(x, y, z.x, z.y)) { bd = d; best = z; } }
@@ -839,7 +857,7 @@ function draw() {
   for (const t of tracers) { const a = 1 - t.t / t.life; const [ax, ay] = W2S(t.x, t.y), [bx, by] = W2S(t.x2, t.y2); const gr = g.createLinearGradient(ax, ay, bx, by); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.7, t.c); gr.addColorStop(1, '#fff'); g.strokeStyle = gr; g.globalAlpha = a; g.lineWidth = SC * .07; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
   g.globalAlpha = 1;
   // 건설 미리보기
-  if (buildSel && buildSel !== 'tool' && !TOUCH) { const ty = buildSel === 'move' ? moving.s.type : buildSel; const [bx, by] = buildCell(); const ok = canPlace(bx, by) && (buildSel === 'move' || canPay(buildCost(ty))); const [px, py] = W2S(bx, by); g.globalAlpha = .12; g.fillStyle = ok ? '#7affc4' : '#ff4d5e'; g.beginPath(); const [cx, cy] = W2S(P.x, P.y); g.arc(cx, cy, 6 * SC, 0, 7); g.fill(); g.globalAlpha = .65; g.save(); g.translate(px, py); g.scale(SC, SC); drawStructShape(g, ty, -Math.PI / 2); g.restore(); g.globalAlpha = 1; g.strokeStyle = ok ? '#7affc4' : '#ff4d5e'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(px + 1, py + 1, SC - 2, SC - 2); g.setLineDash([]); }
+  if (buildSel && buildSel !== 'tool' && !TOUCH) { const ty = buildSel === 'move' ? moving.s.type : buildSel; const [bx, by] = buildCell(); const ok = canPlace(bx, by) && (buildSel === 'move' || canPay(buildCost(ty))); const [px, py] = W2S(bx, by); g.globalAlpha = .12; g.fillStyle = ok ? '#7affc4' : '#ff4d5e'; g.beginPath(); const [cx, cy] = W2S(P.x, P.y); g.arc(cx, cy, 6 * SC, 0, 7); g.fill(); g.globalAlpha = .65; g.save(); g.translate(px, py); g.scale(SC, SC); const go = ty === 'gate' ? gateO(bx, by, buildSel, P, moving) ?? gRot ?? 0 : 0; if (ty === 'gate') drawGate(g, go, .5 + Math.sin(performance.now() / 500) * .5); else drawStructShape(g, ty, -Math.PI / 2); g.restore(); g.globalAlpha = 1; g.strokeStyle = ok ? '#7affc4' : '#ff4d5e'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(px + 1, py + 1, SC * (ty === 'gate' && !go ? 2 : 1) - 2, SC * (ty === 'gate' && go ? 2 : 1) - 2); g.setLineDash([]); if (ty === 'gate') { g.fillStyle = '#fff'; g.font = "700 13px 'Noto Sans KR',sans-serif"; g.textAlign = 'center'; g.fillText('R 돌리기', px + SC * (go ? .5 : 1), py - 8); } }
   ambient();
   // 어둠 · 조명
   if (dark > .1 && OPT.gfx) fog();
@@ -857,7 +875,7 @@ function draw() {
   if (hurtFlash > 0 || (P.hp < 30 && P.dead <= 0)) { const a = Math.max(hurtFlash, P.hp < 30 ? .25 + Math.sin(performance.now() / 200) * .1 : 0); const gr = g.createRadialGradient(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .35, innerWidth / 2, innerHeight / 2, Math.max(innerWidth, innerHeight) * .7); gr.addColorStop(0, 'rgba(180,0,20,0)'); gr.addColorStop(1, `rgba(180,0,20,${a})`); g.fillStyle = gr; g.fillRect(0, 0, innerWidth, innerHeight); }
   if (P.dead > 0 && !over) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, innerWidth, innerHeight); g.fillStyle = '#fff'; g.font = `400 ${Math.round(SC * .8)}px 'Black Han Sans',sans-serif`; g.textAlign = 'center'; g.fillText('부활까지 ' + Math.ceil(P.dead), innerWidth / 2, innerHeight / 2); }
   if (TOUCH) for (const k of ['L', 'R']) { const t = TS[k]; if (!t) continue; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.beginPath(); g.arc(t.ox, t.oy, 50, 0, 7); g.stroke(); const dx = t.x - t.ox, dy = t.y - t.oy, l = Math.min(50, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); g.fillStyle = k === 'R' ? 'rgba(255,90,100,.6)' : 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(t.ox + Math.cos(a) * l, t.oy + Math.sin(a) * l, 22, 0, 7); g.fill(); }
-  overlayX(); TUT.draw();
+  overlayX(); animOver(); TUT.draw();
   drawMini();
 }
 function fog() {
@@ -911,7 +929,7 @@ function drawStruct(x, y, s) {
 function drawStructShape(c, id, ang) {
   if (id === 'barr') { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(.06, .2, .94, .78); c.fillStyle = '#9a6a3a'; c.fillRect(.02, .14, .96, .72); c.fillStyle = '#b8844e'; c.fillRect(.02, .14, .96, .14); c.strokeStyle = '#6a4422'; c.lineWidth = .08; c.beginPath(); c.moveTo(.08, .2); c.lineTo(.92, .8); c.moveTo(.92, .2); c.lineTo(.08, .8); c.stroke(); c.fillStyle = '#c8c8d0'; for (const [a, b] of [[.12, .3], [.84, .3], [.12, .7], [.84, .7]]) c.fillRect(a, b, .05, .05); }
   else if (id === 'steel') { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(.06, .1, .94, .9); c.fillStyle = '#6f7a8a'; c.fillRect(0, .02, 1, .9); c.fillStyle = '#9aa6b6'; c.fillRect(0, .02, 1, .16); c.strokeStyle = '#4a5462'; c.lineWidth = .04; c.strokeRect(.06, .22, .88, .64); c.fillStyle = '#d0d8e2'; for (const [a, b] of [[.12, .3], [.82, .3], [.12, .76], [.82, .76]]) { c.beginPath(); c.arc(a, b, .035, 0, 7); c.fill(); } }
-  else if (id === 'turret') { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(.55, .58, .42, 0, 7); c.fill(); c.fillStyle = '#4a5462'; c.beginPath(); c.arc(.5, .5, .42, 0, 7); c.fill(); c.fillStyle = '#6f7a8a'; c.beginPath(); c.arc(.5, .5, .3, 0, 7); c.fill(); c.save(); c.translate(.5, .5); c.rotate(ang); c.fillStyle = '#2a2f3a'; c.fillRect(0, -.07, .55, .14); c.fillStyle = '#9fe8ff'; c.fillRect(-.12, -.1, .2, .2); c.restore(); }
+  else if (id === 'turret') { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(.55, .58, .42, 0, 7); c.fill(); c.fillStyle = '#4a5462'; c.beginPath(); c.arc(.5, .5, .42, 0, 7); c.fill(); c.fillStyle = '#6f7a8a'; c.beginPath(); c.arc(.5, .5, .3, 0, 7); c.fill(); c.save(); c.translate(.5, .5); c.rotate(ang); c.fillStyle = '#2a2f3a'; c.fillRect(-recoil(), -.07, .55, .14); c.fillStyle = '#9fe8ff'; c.fillRect(-.12, -.1, .2, .2); c.restore(); }
   else if (id === 'spike') { c.fillStyle = 'rgba(80,60,40,.6)'; c.fillRect(.05, .05, .9, .9); c.fillStyle = '#c8ced8'; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const a = .18 + i * .32, b = .18 + j * .32; c.beginPath(); c.moveTo(a - .1, b + .1); c.lineTo(a, b - .12); c.lineTo(a + .1, b + .1); c.fill(); } }
   else if (id === 'mine') { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(.52, .58, .3, .16, 0, 0, 7); c.fill(); c.fillStyle = '#4a5040'; c.beginPath(); c.ellipse(.5, .52, .28, .16, 0, 0, 7); c.fill(); c.fillStyle = '#6a7258'; c.beginPath(); c.ellipse(.5, .46, .2, .1, 0, 0, 7); c.fill(); c.fillStyle = (performance.now() / 400 | 0) % 2 ? '#ff3040' : '#601018'; c.beginPath(); c.arc(.5, .44, .05, 0, 7); c.fill(); }
   else if (structShapeX(c, id, ang)) { }
@@ -1120,7 +1138,7 @@ function hostNet(dt, force) {
   while (netEvQ.length) { try { hostEv(netEvQ.shift()); } catch (e) { console.error(e); } }
   netT -= dt; if (netT > 0 && !force) return; netT = 0.1;
   const zz = []; for (const z of Z) if (z.hp > 0) zz.push(z.id, Math.round(z.x * 20), Math.round(z.y * 20), ZI[z.t], Math.max(1, Math.round(z.hp / z.max * 100)), Math.round(z.ang * 10), (z.hitT > 0 ? 1 : 0) | (z.elite ? 2 : 0) | (z.air > 0 ? 4 : 0) | (z.rush > 0 ? 8 : 0) | (z.burn > 0 ? 16 : 0) | (z.frz > 0 ? 32 : 0));
-  let st = ''; for (let i = 0; i < MW * MH; i++) { const q = struct[i]; if (q) st += i + ',' + BI[q.type] + ',' + Math.max(1, Math.round(q.hp / q.max * 100)) + ',' + q.lv + ',' + Math.round(q.ang * 10) + ';'; }
+  let st = ''; for (let i = 0; i < MW * MH; i++) { const q = struct[i]; if (q && !(q.type === 'gate' && q.i0 !== i)) st += i + ',' + BI[q.type] + ',' + Math.max(1, Math.round(q.hp / q.max * 100)) + ',' + q.lv + ',' + (q.type === 'gate' ? q.o : Math.round(q.ang * 10)) + ';'; }
   let ob = ''; for (let i = 0; i < MW * MH; i++) { const o = obj[i]; if (o) ob += i + ',' + OI[o.type] + ';'; }
   if (ob !== objSig) { objSig = ob; NFN.setObj(ob); }
   const dr = []; for (const d of drops.slice(0, 80)) dr.push(Math.round(d.x * 10), Math.round(d.y * 10), DK.indexOf(d.k));
@@ -1135,9 +1153,9 @@ function hostEv(e) {
   else if (e.k === 'nd') nades.push({ x: e.x, y: e.y, vx: e.vx, vy: e.vy, z: .4, vz: 4, t: 0, rot: 0, k: e.tk, m: e.m });
   else if (hostEvX(e, q)) { }
   else if (e.k === 'pay') { const c = e.c || {}; if ((c.c || 0) <= res.c && (c.w || 0) <= res.w && (c.s || 0) <= res.s) { res.c -= c.c || 0; res.w -= c.w || 0; res.s -= c.s || 0; hostAct(e.a); NFN.to(e.u, { k: 'paid', rid: e.rid }); hud(); } else NFN.to(e.u, { k: 'nopay', rid: e.rid }); }
-  else if (e.k === 'b') { const b = BK[e.id]; if (b && b.cat < 9 && canPay(buildCost(e.id, q.ch)) && canPlace(e.x, e.y, e.id, q)) doBuild(b, e.x, e.y, q.ch); else NFN.to(e.u, { k: 'nope' }); }
-  else if (e.k === 'm') { if (['rep', 'up', 'del'].includes(e.a)) { mngApply(e.a, e.x, e.y); hud(); buildBar(); } }
-  else if (e.k === 'mv') { const s0 = struct[e.i]; if (s0) { struct[e.i] = null; if (canPlace(e.x, e.y, 'move', q, { s: s0 })) { s0.born = 0; struct[idx(e.x, e.y)] = s0; SND.play('build', .5); } else { struct[e.i] = s0; NFN.to(e.u, { k: 'nope' }); } litCache.clear(); flowDirty = true; } }
+  else if (e.k === 'b') { const b = BK[e.id]; if (b && b.cat < 9 && canPay(buildCost(e.id, q.ch)) && canPlace(e.x, e.y, e.id, q, null, e.id === 'gate' ? e.o | 0 : null)) doBuild(b, e.x, e.y, q.ch, e.o | 0); else NFN.to(e.u, { k: 'nope' }); }
+  else if (e.k === 'm') { if (['rep', 'up', 'del', 'rot'].includes(e.a)) { mngApply(e.a, e.x, e.y); hud(); buildBar(); } }
+  else if (e.k === 'mv') { const s0 = struct[e.i]; if (s0) { const o0 = s0.o; offStruct(e.i); if (canPlace(e.x, e.y, 'move', q, { s: s0 }, isGate(s0) ? e.o | 0 : null)) { s0.born = 0; putStruct(s0, e.x, e.y, e.o); SND.play('build', .5); } else { putStruct(s0, e.i % MW, (e.i / MW) | 0, o0); NFN.to(e.u, { k: 'nope' }); } litCache.clear(); flowDirty = true; } }
 }
 function guestUpdate(dt) {
   phaseT -= dt;
@@ -1169,10 +1187,10 @@ function gSnap(s) {
   for (const z of Z) if (!seen.has(z.id)) { z.x = z.tx; z.y = z.ty; z.hp = 0; killZ(z); }
   Z = Z.filter(z => seen.has(z.id));
   if (s.st !== stSig) {
-    stSig = s.st || ''; const M = new Map(); for (const e of stSig.split(';')) { if (!e) continue; const a = e.split(','); M.set(+a[0], a); }
+    stSig = s.st || ''; const M = new Map(); for (const e of stSig.split(';')) { if (!e) continue; const a = e.split(','); M.set(+a[0], a); if (BUILD[+a[1]].id === 'gate') M.set(+a[0] + (+a[4] ? MW : 1), a); }
     let changed = false;
-    for (let i = 0; i < MW * MH; i++) { const cur = struct[i]; if (!cur) continue; const a = M.get(i); if (!a || BUILD[+a[1]].id !== cur.type) { breakStruct(i % MW, (i / MW) | 0); changed = true; } }
-    for (const [i, a] of M) { const ty = BUILD[+a[1]].id, hp = +a[2]; let cur = struct[i]; if (!cur) { cur = struct[i] = { type: ty, hp, max: 100, hitT: 0, ang: +a[4] / 10, fireT: 0, born: 0, lv: +a[3] }; changed = true; } else { if (hp < cur.hp) cur.hitT = .15; cur.hp = hp; cur.lv = +a[3]; cur.ang = +a[4] / 10; } }
+    for (let i = 0; i < MW * MH; i++) { const cur = struct[i]; if (!cur) continue; const a = M.get(i); if (!a || BUILD[+a[1]].id !== cur.type || (isGate(cur) && (+a[0] !== cur.i0 || +a[4] !== cur.o))) { breakStruct(i % MW, (i / MW) | 0); changed = true; } }
+    for (const [i, a] of M) { if (i !== +a[0]) continue; const ty = BUILD[+a[1]].id, hp = +a[2]; let cur = struct[i]; if (!cur) { cur = { type: ty, hp, max: 100, hitT: 0, ang: +a[4] / 10, fireT: 0, born: 0, lv: +a[3] }; putStruct(cur, i % MW, (i / MW) | 0, +a[4]); changed = true; } else { if (hp < cur.hp) cur.hitT = .15; cur.hp = hp; cur.lv = +a[3]; if (ty !== 'gate') cur.ang = +a[4] / 10; } }
     if (changed) litCache.clear();
   }
   drops = []; const dr = s.dr || []; for (let i = 0; i < dr.length; i += 3) drops.push({ x: dr[i] / 10, y: dr[i + 1] / 10, k: DK[dr[i + 2]], t: i * .37, vx: 0, vy: 0 });
@@ -1292,7 +1310,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && run
 addEventListener('blur', () => { mouse.down = false; for (const k in K) K[k] = false; });
 let ambPh = '';
 window.__me = null;
-function loop() { const t = performance.now(); let dt = (t - last) / 1000; last = t; if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05; requestAnimationFrame(loop); try { if (running || over) { window.__me = P; update(dt); draw(); } else drawTitleBg(dt); } catch (e) { console.error(e); } }
+function loop() { const t = performance.now(); let dt = (t - last) / 1000; last = t; if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05; requestAnimationFrame(loop); try { animTick(dt); if (running || over) { window.__me = P; update(dt); draw(); } else drawTitleBg(dt); } catch (e) { console.error(e); } }
 let tbT = 0, titleZ = [], titleFlash = 0;
 function drawTitleBg(dt) {
   tbT += dt;
