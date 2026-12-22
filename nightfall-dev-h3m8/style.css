@@ -162,3 +162,38 @@ body.touch .hp{width:100px}
 .big{font-family:'Black Han Sans',sans-serif;font-weight:400;border-radius:6px;background:linear-gradient(180deg,#d4202f,#8e0d18);box-shadow:0 4px 0 #3a0308,0 0 24px rgba(210,20,40,.35);letter-spacing:.04em}
 .lbp{border-radius:6px;background:rgba(255,255,255,.05);border-left:3px solid rgba(255,255,255,.1)}
 .lbc b{color:#ff4d5e;text-shadow:0 0 18px rgba(255,40,60,.5)}.lbc button{border-radius:6px;background:#2a2a30;color:#ddd}
+
+/* 일시정지 · 설정 */
+.modal.pz{background:rgba(3,4,8,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:40}
+.pzW{width:min(420px,90vw);text-align:left}
+.pzT{font:400 clamp(40px,7vw,60px) 'Black Han Sans',sans-serif;color:#e9e2d6;text-shadow:0 0 30px rgba(210,20,40,.4)}
+#pNote{font-size:13px;color:#a9a196;margin:4px 0 18px}
+.pz .mn{margin-top:0}.pz .mn button{font-size:clamp(24px,3.2vw,30px)}
+.pz .how{margin-top:14px;font-size:13px;line-height:1.9;background:rgba(255,255,255,.04);border-radius:8px;padding:10px 14px}
+.pz .how b{display:inline-block;width:40px;color:#ff4d5e}.pz .how .keys{opacity:.6;font-size:12px}
+.opW{background:rgba(10,11,16,.96);border:1px solid #3a2228;border-radius:10px;padding:22px 24px}
+#optL{display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.orow{display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:700;font-size:14px;color:#d8d2c8}
+.orow input[type=range]{width:160px;accent-color:#d01a2c}
+.otg{min-width:70px;padding:6px 12px;border-radius:6px;border:1px solid #444;background:#1c1d24;color:#999;font-weight:900;cursor:pointer}.otg.on{background:#d01a2c;border-color:#d01a2c;color:#fff}
+.hx{padding:8px 22px;border:0;border-radius:6px;background:#2a2a30;color:#ddd;font-weight:900;cursor:pointer}
+#bPause{font-size:12px;letter-spacing:-1px}
+/* HUD: 게임 UI 느낌 (각진 패널·얇은 테두리·그림자) */
+.hpw,.wpn,.res,.ib,.base,#build,#mini,#touchBtns button{border-radius:3px!important;background:linear-gradient(180deg,rgba(14,15,20,.82),rgba(6,7,10,.82))!important;border:1px solid rgba(255,255,255,.07)!important;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+.hpw{border-left:3px solid #d01a2c!important;padding:7px 12px}
+.hp{border-radius:1px;height:10px;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.hp i{background:linear-gradient(180deg,#ff5c6a,#b8121f);box-shadow:0 0 10px rgba(255,40,60,.5)}
+.hp.gen i{background:linear-gradient(180deg,#7ae8ff,#1f9cc0);box-shadow:0 0 10px rgba(60,200,255,.5)}
+.wpn{border-left:3px solid #c9a46a!important}.wpn span{letter-spacing:.06em}
+.wpn b{font-size:24px;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+#phase{font-size:32px;letter-spacing:.04em;color:#e9e2d6;text-shadow:0 2px 0 #000,0 0 24px rgba(0,0,0,.6)}
+#phase.night{color:#ff4d5e;text-shadow:0 2px 0 #2a0005,0 0 24px rgba(255,30,50,.5)}
+#phaseS{letter-spacing:.12em;font-size:12px;color:#c9c1b4}
+.base small{letter-spacing:.15em}
+.res{font-size:19px}
+.bt{border-radius:2px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05)}
+.bt.on{background:rgba(208,26,44,.22);box-shadow:inset 0 0 0 1px #ff4d5e,0 0 16px rgba(255,40,60,.35)}
+#hint{border-radius:3px;border-left:3px solid #c9a46a;letter-spacing:.02em}
+#banner{letter-spacing:.03em}
+#banner small{letter-spacing:.35em}
+#cv{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='7' stroke-opacity='.85'/%3E%3Cpath d='M16 2v7M16 23v7M2 16h7M23 16h7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23ff3b4c'/%3E%3C/svg%3E") 16 16,crosshair}
