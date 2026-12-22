@@ -302,19 +302,25 @@ function newGame(seed) {
   zones = []; pings = []; ST = newStat(); won = false; bCat = 0; hurtDir = null;
   startDay(true); running = true; buildBar(); hud(); if (isG()) toSpawn = []; TUT.begin();
 }
+// 낮 길이: 뒤로 갈수록 할 일이 많아져서 같이 길어짐 (1일차 100초 → 9일차부터 180초)
+const dayLen = d => Math.min(180, 90 + 10 * d);
+// 재료 배율: 날이 갈수록 물건에서 재료가 더 나옴
+const waveCnt = (n, k) => Math.round((14 + 8 * (n - 1)) * (n % 5 ? 1 : .85) * (1 + .25 * k)); // 보스 밤은 잡몹이 조금 적음
+const matMul = () => Math.min(2.1, 1.35 + .08 * (day - 1));
+const nMat = v => { v *= matMul(); return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); };
 function startDay(first) {
-  phase = 'day'; phaseT = first ? 90 : 80; dropAt = day >= 2 ? rnd(12, 35) : -1;
-  if (!first) { setTimeout(offerPerk, 1400); netKick(); if (day >= 2) dropAt = rnd(12, 35); gsnd('dawn'); banner(`${day}일차 아침`, '#ffd166', '살아남았다! 재료를 모으고 방어를 보강해'); const bonus = 10 * (day - 1); res.c += bonus; popAt(P.x, P.y - 1, '+' + bonus + ' 코인', '#ffd166'); regrow(); }
+  phase = 'day'; phaseT = dayLen(day); dropAt = day >= 2 ? rnd(12, 35) : -1;
+  if (!first) { setTimeout(offerPerk, 1400); netKick(); if (day >= 2) dropAt = rnd(12, 35); gsnd('dawn'); banner(`${day}일차 아침`, '#ffd166', '살아남았다! 재료를 모으고 방어를 보강해'); const bonus = 10 * (day - 1); res.c += bonus; const sw = 6 + 2 * day, ss = 5 + 2 * day; res.w += sw; res.s += ss; for (const d of drops) d.t = Math.min(d.t, 1); popAt(P.x, P.y - 1, `보급 · 코인 +${bonus} 나무 +${sw} 고철 +${ss}`, '#ffd166'); regrow(); }
   else banner('1일차 아침', '#ffd166', '해 지기 전에 방어를 준비해');
   for (const z of Z) z.hp = 0;
   onDawn(first);
 }
-function regrow() { let n = 0; for (let i = 0; i < 600 && n < 30; i++) { const x = ri(2, MW - 3), y = ri(2, MH - 3); if ((tile[idx(x, y)] === T.GRASS || tile[idx(x, y)] === T.FLOOR) && !obj[idx(x, y)] && !struct[idx(x, y)] && !nearBase(x, y, 5) && dist(x, y, P.x, P.y) > 3) { addObj(x, y, tile[idx(x, y)] === T.FLOOR ? pick(['desk', 'desk', 'locker', 'shelf', 'pc']) : (Math.random() < .7 ? 'tree' : pick(['crate', 'crate', 'tire', 'drum', 'ammo', 'medbox']))); n++; } } flowDirty = true; }
+function regrow() { let n = 0; for (let i = 0; i < 2000 && n < Math.min(75, 40 + 4 * day); i++) { const x = ri(2, MW - 3), y = ri(2, MH - 3); if ((tile[idx(x, y)] === T.GRASS || tile[idx(x, y)] === T.FLOOR) && !obj[idx(x, y)] && !struct[idx(x, y)] && !nearBase(x, y, 5) && dist(x, y, P.x, P.y) > 3) { addObj(x, y, tile[idx(x, y)] === T.FLOOR ? pick(['desk', 'desk', 'locker', 'shelf', 'pc']) : (Math.random() < .7 ? 'tree' : pick(['crate', 'crate', 'tire', 'drum', 'ammo', 'medbox']))); n++; } } flowDirty = true; }
 const dmS = () => (1 + 0.07 * (day - 1)) * DIFF[diff].dmg; // 좀비 공격력도 날마다 조금씩
 function startNight() {
-  phase = 'night'; const n = day, k = allP().length - 1, co = 1 + .2 * k, D = DIFF[diff], hpS = (1 + 0.18 * (n - 1) + 0.015 * (n - 1) * (n - 1)) * co * D.hp;
-  toSpawn = waveList(n, Math.round((14 + 8 * (n - 1)) * (1 + .25 * k))).map(t => ({ t, hpS })); rain = n >= 2 && Math.random() < .45 ? 1 : 0;
-  for (const b of bossOf(n)) toSpawn.splice(toSpawn.length / 2 | 0, 0, { t: b, hpS: (1 + 0.9 * Math.floor(n / 5 - 1) * (b === 'boss' ? 1 : .4)) * co * D.hp });
+  phase = 'night'; const n = day, k = allP().length - 1, co = 1 + .2 * k, D = DIFF[diff], hpS = (1 + 0.18 * (n - 1) + 0.015 * (n - 1) * (n - 1) + .25 * Math.max(0, n - 10)) * co * D.hp;
+  toSpawn = waveList(n, waveCnt(n, k)).map(t => ({ t, hpS })); rain = n >= 2 && Math.random() < .45 ? 1 : 0;
+  for (const b of bossOf(n)) toSpawn.splice(toSpawn.length / 2 | 0, 0, { t: b, hpS: (1 + 0.65 * Math.floor(n / 5 - 1) * (b === 'boss' ? 1 : .4)) * co * D.hp });
   spawnT = 2; gsnd('siren'); const nw = newOf(n); banner(`${n}번째 밤`, '#ff4d5e', n % 5 === 0 ? '거대한 놈이 온다' : nw.length ? '새로운 좀비 · ' + nw.map(t => ZINFO[t].n).join(' · ') : '놈들이 몰려온다');
 }
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -363,12 +369,12 @@ const S2W = (x, y) => [(x - innerWidth / 2) / SC + camX, (y - innerHeight / 2) /
 // ───────────────── 플레이어 ─────────────────
 function W() { return WEAP[P.w]; }
 function wDmg(id) { return WEAP[id].dmg * (1 + 0.25 * (P.lv[id] || 0)) * perk.dmg * CM().dmg * (P.bufT > 0 ? 1.4 : 1); }
-function reload() { const w = W(); if (P.rlT > 0 || P.ammo[P.w] >= w.mag || P.dead) return; P.rlT = w.rl; SND.play('reload'); }
+function reload() { const w = W(); if (P.rlT > 0 || P.ammo[P.w] >= w.mag || P.dead > 0) return; P.rlT = w.rl; SND.play('reload'); }
 function swapW(dir = 1) { const own = WORDER.filter(k => P.own[k]); if (own.length < 2) return; const i = own.indexOf(P.w); P.w = own[(i + dir + own.length) % own.length]; P.rlT = 0; P.fireT = 0.15; SND.play('reload'); hud(); }
 function tryShop() { if (phase !== 'day') { showHint('작업대는 낮에만 쓸 수 있어'); SND.play('nope'); return; } if (dist(P.x, P.y, bench.x + .5, bench.y + .5) > 2.4) { showHint('작업대(발전기 옆) 가까이 가서 E'); return; } openShop(); }
 function shoot() {
   const w = W();
-  if (P.rlT > 0 || P.fireT > 0 || P.dead) return;
+  if (P.rlT > 0 || P.fireT > 0 || P.dead > 0) return;
   if (P.ammo[P.w] <= 0) { SND.play('empty'); P.fireT = 0.25; reload(); return; }
   const rap = P.rapT > 0; if (!rap) P.ammo[P.w]--; P.fireT = w.rate / (rap ? 1.8 : 1); ST.shots++; P.kick = Math.min(1, P.kick + w.kick * 0.4); shake = Math.min(0.6, shake + w.kick * 0.08);
   const mx = P.x + Math.cos(P.ang) * 0.75, my = P.y + Math.sin(P.ang) * 0.75;
@@ -404,7 +410,7 @@ function hitObject(cx, cy, dmg, hx, hy) {
   SND.play(def.snd, 0.6, pan(hx)); for (let i = 0; i < 4; i++) parts.push({ x: hx, y: hy, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .4, t: 0, c: def.snd === 'wood' ? '#b07a42' : '#aab4c2', s: .07, type: 'chip' });
   if (o.hp <= 0) {
     obj[idx(cx, cy)] = null; flowDirty = true; objBreakFx(cx, cy, def); if (def.boom) setTimeout(() => { if (running) boom(cx + .5, cy + .5, 2.8, 160); }, 60);
-    for (const [k, v] of Object.entries(def.drop)) for (let i = 0; i < v; i++) drops.push({ x: cx + .5 + rnd(-.3, .3), y: cy + .5 + rnd(-.3, .3), vx: rnd(-2.5, 2.5), vy: rnd(-2.5, 2.5), k, t: 0 });
+    for (const [k, v] of Object.entries(def.drop)) for (let i = 0, m = k === 'w' || k === 's' ? nMat(v) : v; i < m; i++) drops.push({ x: cx + .5 + rnd(-.3, .3), y: cy + .5 + rnd(-.3, .3), vx: rnd(-2.5, 2.5), vy: rnd(-2.5, 2.5), k, t: 0 });
   }
 }
 function objBreakFx(cx, cy, def) {
@@ -432,7 +438,7 @@ function killZ(z) {
   splat(z.x, z.y, z.r * (isB(z.t) ? 2.2 : 1.6)); corpses.push({ x: z.x, y: z.y, ang: z.ang + rnd(-.5, .5), t: 0, z: { ...z, hitT: 0 } }); if (corpses.length > 40) corpses.shift();
   if (isG()) return;
   for (let i = 0; i < d.coin * (z.elite ? 4 : 1); i++) drops.push({ x: z.x, y: z.y, vx: rnd(-2, 2), vy: rnd(-2, 2), k: 'c', t: 0 });
-  if (Math.random() < 0.12) drops.push({ x: z.x, y: z.y, vx: rnd(-2, 2), vy: rnd(-2, 2), k: Math.random() < .5 ? 'w' : 's', t: 0 });
+  if (Math.random() < 0.2) drops.push({ x: z.x, y: z.y, vx: rnd(-2, 2), vy: rnd(-2, 2), k: Math.random() < .5 ? 'w' : 's', t: 0 });
   if (isB(z.t)) { shake = 1.5; res.c += 20; }
   onKillHost(z);
 }
@@ -448,8 +454,8 @@ function hostAct(a) {
   if (a === 'gfix') gen.hp = Math.min(gen.max, gen.hp + 300);
   else if (a === 'tur' || a === 'shock') tm[a] = Math.min(TMAX[a], tm[a] + 1);
   else if (a === 'gen') { tm.gen++; gen.max += 300; gen.hp = Math.min(gen.max, gen.hp + 300); }
-  else if (a === 'wood') res.w += 8;
-  else if (a === 'scrap') res.s += 6;
+  else if (a === 'wood') res.w += 12;
+  else if (a === 'scrap') res.s += 10;
   else if (a === 'drop' && !drop) spawnDrop();
 }
 function canPay(c) { return (c.w || 0) <= res.w && (c.s || 0) <= res.s && (c.c || 0) <= res.c; }
@@ -555,8 +561,8 @@ function openShop() {
   item(ico('gen', 28), `발전기 증설 <small>${tm.gen}단계</small>`, '발전기 최대 체력 +300, 300 수리', { c: tmCost.gen(tm.gen) }, null, 'gen', tm.gen >= TMAX.gen ? '최대' : '');
   item(ico('fix', 28), '발전기 수리', `체력 +300 · 지금 ${Math.ceil(gen.hp)}/${gen.max}`, { s: 5 }, null, 'gfix', gen.hp >= gen.max ? '멀쩡함' : '');
   head('보급');
-  item(ico('wood', 28), '나무 8개', '코인으로 바로 사기', { c: 10 }, null, 'wood');
-  item(ico('scrap', 28), '고철 6개', '코인으로 바로 사기', { c: 14 }, null, 'scrap');
+  item(ico('wood', 28), '나무 12개', '코인으로 바로 사기', { c: 10 }, null, 'wood');
+  item(ico('scrap', 28), '고철 10개', '코인으로 바로 사기', { c: 14 }, null, 'scrap');
   item(ico('drop', 28), '보급 상자 부르기', '코인·재료·수류탄이 든 상자가 떨어져', { c: 45 + 6 * day }, null, 'drop', drop ? '오는 중' : '');
   [L, L.parentElement].forEach((el, i) => { el.scrollTop = sc[i]; });
   $('shop').hidden = false;
@@ -568,7 +574,7 @@ function update(dt) {
   if (hitstop > 0) { hitstop -= dt; dt *= 0.08; }
   if (isG()) { guestUpdate(dt); return; }
   if (!TUT.on) phaseT -= dt; TUT.tick(dt);
-  if (phase === 'day' && dropAt > 0 && phaseT < (first0 - dropAt)) { dropAt = -1; spawnDrop(); }
+  if (phase === 'day' && dropAt > 0 && phaseT < dayLen(day) - dropAt) { dropAt = -1; spawnDrop(); }
   if (phase === 'day') { dark = lerp(dark, phaseT < 8 ? 0.55 * (1 - phaseT / 8) : 0, Math.min(1, dt * 2)); if (phaseT <= 0) startNight(); }
   else {
     dark = lerp(dark, 0.9, Math.min(1, dt * 0.8));
@@ -586,7 +592,7 @@ function cam(dt) {
   const [ax, ay] = TOUCH ? [0, 0] : [(mouse.x - innerWidth / 2) / SC * 0.18, (mouse.y - innerHeight / 2) / SC * 0.18];
   camX = lerp(camX, P.x + ax, Math.min(1, dt * 8)) - Math.cos(P.ang) * P.kick * dt * 3; camY = lerp(camY, P.y + ay, Math.min(1, dt * 8)) - Math.sin(P.ang) * P.kick * dt * 3;
 }
-let hudT = 0, dropAt = -1, rain = 0; const first0 = 80;
+let hudT = 0, dropAt = -1, rain = 0;
 function moveCircle(e, nx, ny) {
   // 축별로 나눠서 벽에 미끄러지기
   e.x = nx; collide(e, 0); e.y = ny; collide(e, 1);
@@ -601,7 +607,7 @@ function collide(e, axis) {
 }
 function updPlayer(dt) {
   plTick(dt);
-  if (P.dead > 0) { P.dead -= dt; if (P.dead <= 0) { P.hp = P.max; P.x = gen.x + 1; P.y = gen.y + 4; P.inv = 2.5; showHint('부활!'); } return; }
+  if (P.dead > 0) { P.dead -= dt; if (P.dead <= 0) { P.dead = 0; P.fireT = 0; P.rlT = 0; P.ammo[P.w] = W().mag; P.vx = P.vy = 0; P.hp = P.max; P.x = gen.x + 1; P.y = gen.y + 4; P.inv = 2.5; showHint('부활!'); } return; }
   let mx = 0, my = 0;
   if (K.KeyW || K.ArrowUp) my--; if (K.KeyS || K.ArrowDown) my++; if (K.KeyA || K.ArrowLeft) mx--; if (K.KeyD || K.ArrowRight) mx++;
   if (TS.L) { const dx = TS.L.x - TS.L.ox, dy = TS.L.y - TS.L.oy, l = Math.hypot(dx, dy); if (l > 8) { mx = dx / Math.max(l, 50); my = dy / Math.max(l, 50); } }
@@ -673,7 +679,7 @@ function updZombies(dt) {
     // 공격
     if (target && target !== 'a' && target !== 'd' && z.atkT <= 0) {
       if (target === 'p' && pd < z.r + .34 + .25) { z.atkT = 0.9; if (tp === P) hurtP(Math.round(d.dmg * dmS()), z); else { NFN.to(tp.id, { k: 'hurt', d: Math.round(d.dmg * dmS()), x: r1(z.x), y: r1(z.y) }); tp.hitT = .2; } }
-      else if (target === 'g') { z.atkT = 1.0; gen.hp -= d.dmg * dmS(); gen.hitT = 0.2; if (Math.random() < .5) SND.play('metal', 0.5, pan(z.x)); if (performance.now() - (gen.alarmAt || 0) > 2500) { gen.alarmAt = performance.now(); SND.play('alarm'); showHint('발전기가 공격받고 있어!', 1.5); } document.querySelector('.base').classList.remove('hit'); void document.querySelector('.base').offsetWidth; document.querySelector('.base').classList.add('hit'); }
+      else if (target === 'g') { z.atkT = 1.0; gen.hp -= d.dmg * dmS() * (isB(z.t) ? .6 : 1); gen.hitT = 0.2; if (Math.random() < .5) SND.play('metal', 0.5, pan(z.x)); if (performance.now() - (gen.alarmAt || 0) > 2500) { gen.alarmAt = performance.now(); SND.play('alarm'); showHint('발전기가 공격받고 있어!', 1.5); } document.querySelector('.base').classList.remove('hit'); void document.querySelector('.base').offsetWidth; document.querySelector('.base').classList.add('hit'); }
       else if (target && target !== 'p') { z.atkT = 1.0; target.hp -= d.dmg * dmS(); target.hitT = 0.15; SND.play(target.type === 'barr' ? 'wood' : 'metal', 0.4, pan(z.x)); if (target.hp <= 0) { for (let i = 0; i < MW * MH; i++) if (struct[i] === target) { breakStruct(i % MW, (i / MW) | 0); break; } } }
     }
   }
@@ -708,7 +714,7 @@ function offerPerk() {
   $('perk').hidden = false;
 }
 function spawnDrop() { for (let k = 0; k < 200; k++) { const x = ri(4, MW - 5), y = ri(4, MH - 5); if (!solidAt(x, y) && !struct[idx(x, y)] && dist(x, y, gen.x, gen.y) > 10 && tile[idx(x, y)] !== T.FLOOR) { drop = { x: x + .5, y: y + .5, h: 14, t: 0, landed: false }; gsnd('plane'); banner('보급 상자!', '#7affc4', '하늘에서 상자가 떨어진다 · 화살표를 따라가'); return; } } }
-function updDrop(dt) { if (!drop) return; drop.t += dt; if (!drop.landed) { drop.h -= dt * 2.4; if (drop.h <= 0) { drop.h = 0; drop.landed = true; SND.play('breakw'); shake = .4; for (let i = 0; i < 16; i++) parts.push({ x: drop.x, y: drop.y, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .8, t: 0, c: '#d8d0c0', s: .2, type: 'dust' }); } } else if (allP().some(q => q.dead <= 0 && dist(drop.x, drop.y, q.x, q.y) < 1)) { const q = allP().find(q => q.dead <= 0 && dist(drop.x, drop.y, q.x, q.y) < 1); const c = ri(15, 30) + day * 3, w = ri(5, 10), sc = ri(5, 10); res.c += c; res.w += w; res.s += sc; if (q === P) P.gren += 2; else NFN.to(q.id, { k: 'gr', n: 2 }); SND.play('buy'); popAt(drop.x, drop.y - .8, `+${c} 코인 · 수류탄 +2`, '#7affc4'); for (let i = 0; i < 24; i++) parts.push({ x: drop.x, y: drop.y, vx: rnd(-4, 4), vy: rnd(-4, 4), life: .7, t: 0, c: '#7affc4', s: .08, type: 'spark' }); drop = null; hud(); } }
+function updDrop(dt) { if (!drop) return; drop.t += dt; if (!drop.landed) { drop.h -= dt * 2.4; if (drop.h <= 0) { drop.h = 0; drop.landed = true; SND.play('breakw'); shake = .4; for (let i = 0; i < 16; i++) parts.push({ x: drop.x, y: drop.y, vx: rnd(-3, 3), vy: rnd(-3, 3), life: .8, t: 0, c: '#d8d0c0', s: .2, type: 'dust' }); } } else if (allP().some(q => q.dead <= 0 && dist(drop.x, drop.y, q.x, q.y) < 1)) { const q = allP().find(q => q.dead <= 0 && dist(drop.x, drop.y, q.x, q.y) < 1); const c = ri(15, 30) + day * 3, w = ri(8, 14) + day * 2, sc = ri(8, 14) + day * 2; res.c += c; res.w += w; res.s += sc; if (q === P) P.gren += 2; else NFN.to(q.id, { k: 'gr', n: 2 }); SND.play('buy'); popAt(drop.x, drop.y - .8, `+${c} 코인 · 수류탄 +2`, '#7affc4'); for (let i = 0; i < 24; i++) parts.push({ x: drop.x, y: drop.y, vx: rnd(-4, 4), vy: rnd(-4, 4), life: .7, t: 0, c: '#7affc4', s: .08, type: 'spark' }); drop = null; hud(); } }
 function drawDrop() {
   if (!drop) return; const [px, py] = W2S(drop.x, drop.y); const s = SC;
   g.fillStyle = 'rgba(0,0,0,.35)'; const sh = 1 - Math.min(1, drop.h / 14) * .6; g.beginPath(); g.ellipse(px, py + s * .2, s * .5 * sh, s * .3 * sh, 0, 0, 7); g.fill();
@@ -781,7 +787,7 @@ function updMisc(dt) {
     let q = P, pd = P.dead > 0 ? 99 : dist(d.x, d.y, P.x, P.y); for (const o of Object.values(OP)) if (o.dead <= 0) { const dd = dist(d.x, d.y, o.x, o.y); if (dd < pd) { pd = dd; q = o; } }
     if (d.t > 0.35 && pd < 3.2) { d.x = lerp(d.x, q.x, Math.min(1, dt * 10)); d.y = lerp(d.y, q.y, Math.min(1, dt * 10)); }
     if (d.t > 0.35 && pd < 0.5) { if (res[d.k] !== undefined) res[d.k] += 1 + (d.k !== 'c' && Math.random() < perk.loot ? 1 : 0); drops.splice(i, 1); if (q === P) { gotDrop(d.k); } else NFN.to(q.id, { k: 'pk', c: d.k }); continue; }
-    if (d.t > 40) drops.splice(i, 1);
+    if (d.t > 90) drops.splice(i, 1);
   }
   shake = Math.max(0, shake - dt * 2.5); hurtFlash = Math.max(0, hurtFlash - dt * 1.5); gen.hitT -= dt;
   for (let i = 0; i < MW * MH; i++) if (obj[i] && obj[i].hitT > 0) obj[i].hitT -= dt;
