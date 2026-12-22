@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head><body>
 <canvas id="cv"></canvas>
 
@@ -36,22 +36,29 @@
 <section id="perk" class="modal" hidden><div class="pkW"><div class="pkT">밤을 버텼다! 능력 하나 고르기</div><div id="perkL"></div></div></section>
 <section id="shop" class="modal" hidden><div class="panel"><div class="ph"><b>작업대</b><small>낮에만 이용 가능 · 코인으로 무기 사고 강화</small><button class="x" data-close>✕</button></div><div id="shopL"></div></div></section>
 
-<section id="title" class="scr">
-  <div class="logo"><small>오량고</small>나이트폴</div>
-  <div class="tsub">해가 지면 놈들이 온다. 발전기를 지켜라.</div>
-  <input id="nick" maxlength="8" placeholder="닉네임" autocomplete="off">
-  <div class="modes">
-    <button id="bStart" class="big">혼자 하기</button>
-    <button id="bCreate" class="big co">같이 하기 <small>방 만들기</small></button>
+<section id="title" class="scr ttl">
+  <div class="tGrain"></div>
+  <div id="press"><div class="tLogo big2"><small>NIGHTFALL · 오량고</small><span data-t="나이트폴">나이트폴</span></div><div class="pressk">아무 키나 누르기</div></div>
+  <div id="menu" hidden>
+    <div class="tLogo"><small>NIGHTFALL · 오량고</small><span data-t="나이트폴">나이트폴</span><em>해가 지면 놈들이 온다. 발전기를 지켜라.</em></div>
+    <nav class="mn">
+      <button id="bStart"><i>01</i>혼자 하기<small>솔로 생존</small></button>
+      <button id="bCreate"><i>02</i>같이 하기<small>방 만들기 · 최대 4명</small></button>
+      <div class="mjoin"><button id="bJoinOpen"><i>03</i>참가하기<small>친구 방 코드 입력</small></button><div class="joinr" id="joinr" hidden><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">입장</button></div></div>
+      <button id="bHow"><i>04</i>조작법<small>살아남는 법</small></button>
+      <a href="/" class="mBack"><i>05</i>나가기<small>오량 아케이드로</small></a>
+    </nav>
+    <div id="lbMsg" hidden></div>
+    <div class="tProf"><span>생존자</span><input id="nick" maxlength="8" placeholder="닉네임" autocomplete="off"><b class="best" id="best"></b></div>
+    <div class="tVer">TEST BUILD 0.6 · 오량 아케이드</div>
   </div>
-  <div class="joinr"><input id="code" maxlength="4" placeholder="방 코드" autocomplete="off"><button id="bJoin">참가</button></div>
-  <div id="lbMsg" hidden></div>
-  <div class="best" id="best"></div>
-  <div class="how">
-    <div><b>낮</b> · 책상·사물함·나무를 쏴서 부수면 <span class="wood"></span>나무 <span class="scrap"></span>고철이 나와</div>
-    <div><b>건설</b> · 아래 칸을 골라 바리케이드·포탑·덫·지뢰·조명 설치, 🔧관리로 이동·철거·강화</div>
-    <div><b>밤</b> · 학교 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 끝!</div>
-    <div class="keys">WASD 이동 · 마우스 조준·클릭 사격 · R 장전 · Q 무기 교체 · E 작업대 · G 수류탄 · 1~6 건설 · 7 관리(이동·철거) · 우클릭 취소</div>
+  <div class="how" id="how" hidden>
+    <h3>살아남는 법</h3>
+    <div><b>낮</b> 책상·사물함·나무를 쏴서 부수면 <span class="wood"></span>나무 <span class="scrap"></span>고철이 나와</div>
+    <div><b>건설</b> 아래 칸에서 바리케이드·포탑·덫·지뢰·조명 설치, 🔧관리로 이동·철거·강화</div>
+    <div><b>밤</b> 학교 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 끝</div>
+    <div class="keys">WASD 이동 · 마우스 조준·클릭 사격 · R 장전 · Q 무기 교체 · E 작업대 · G 수류탄 · 1~6 건설 · 7 관리 · 우클릭 취소</div>
+    <button class="hx">닫기</button>
   </div>
 </section>
 <section id="lobby" class="scr" hidden>
@@ -68,5 +75,5 @@
   <button id="bAgain" class="big">다시 하기</button>
   <a href="/" class="back">오량 아케이드로</a>
 </section>
-<script src="net.js?v=1"></script><script src="game.js?v=5"></script>
+<script src="net.js?v=1"></script><script src="game.js?v=6"></script>
 </body></html>

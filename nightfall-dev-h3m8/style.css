@@ -106,3 +106,59 @@ body.touch .hp{width:100px}
 .lbh{font-size:13px;opacity:.7;margin-bottom:12px}#lbWait{opacity:.8;font-weight:700;padding:14px}
 #lbLeave{background:none;border:0;cursor:pointer;margin-top:10px}
 #bAgain:disabled{opacity:.6;font-size:18px}
+
+/* ── 타이틀 (진짜 게임처럼) ── */
+.scr.ttl{background:none;align-items:stretch;justify-content:stretch;padding:0;gap:0;text-align:left}
+.ttl::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,4,8,.92) 0%,rgba(3,4,8,.72) 32%,rgba(3,4,8,.05) 62%,rgba(3,4,8,.35)),linear-gradient(0deg,rgba(0,0,0,.7),transparent 30%);pointer-events:none}
+.tGrain{position:absolute;inset:-50%;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .5s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.tLogo{position:relative;font-family:'Black Han Sans',sans-serif;line-height:.9}
+.tLogo small{display:block;font:900 13px 'Noto Sans KR',sans-serif;letter-spacing:.55em;color:#c9a46a;margin:0 0 10px 4px;opacity:.9}
+.tLogo span{position:relative;display:inline-block;font-size:clamp(64px,10vw,128px);letter-spacing:-.02em;background:linear-gradient(180deg,#f4eee5 0%,#d9cfc0 48%,#c01a28 51%,#7a0912 78%,#3a0308 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #1a0206) drop-shadow(0 8px 14px rgba(0,0,0,.7)) drop-shadow(0 0 34px rgba(210,20,40,.45));animation:flick 6s infinite}
+.tLogo span::after{content:'';position:absolute;left:-3%;right:-3%;top:54%;height:3px;background:linear-gradient(90deg,transparent,rgba(255,60,70,.9) 20%,rgba(255,60,70,.9) 80%,transparent);box-shadow:0 0 18px #ff2a3c;transform:skewY(-2deg);opacity:.0;animation:slash 6s infinite}
+@keyframes slash{0%,90%{opacity:0}91%{opacity:1}95%{opacity:0}}
+@keyframes flick{0%,91%,93%,97%,100%{opacity:1;transform:none}92%{opacity:.4}94%{opacity:.9;transform:translateX(-2px)}96%{opacity:.5;transform:translateX(2px)}}
+.tLogo em{display:block;font:700 15px 'Noto Sans KR',sans-serif;font-style:normal;color:#a9a196;margin-top:18px;letter-spacing:.04em}
+#press{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:60px;text-align:center;cursor:pointer;z-index:2}
+#press .tLogo span{font-size:clamp(76px,14vw,170px)}
+#press[hidden],#menu[hidden]{display:none}
+.pressk{font:900 14px 'Noto Sans KR',sans-serif;letter-spacing:.5em;color:#ddd;animation:blink 1.6s ease-in-out infinite;padding-left:.5em}
+@keyframes blink{50%{opacity:.25}}
+#menu{position:absolute;inset:0;z-index:2;padding:clamp(28px,7vh,80px) clamp(24px,6vw,90px);display:flex;flex-direction:column;animation:menuIn .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes menuIn{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+.mn{display:flex;flex-direction:column;gap:4px;margin-top:clamp(28px,7vh,70px);width:min(380px,86vw)}
+.mn button,.mn a{position:relative;display:flex;align-items:baseline;gap:14px;text-align:left;background:none;border:0;color:#d8d2c8;font:400 clamp(26px,3.6vw,36px) 'Black Han Sans',sans-serif;padding:8px 0 8px 18px;cursor:pointer;text-decoration:none;transition:color .15s,transform .2s,padding .2s}
+.mn i{font:900 11px 'Noto Sans KR',sans-serif;font-style:normal;color:#6e675d;letter-spacing:.1em;width:18px}
+.mn small{font:700 12px 'Noto Sans KR',sans-serif;color:#7d766b;opacity:0;transform:translateX(-6px);transition:.2s}
+.mn button::before,.mn a::before{content:'';position:absolute;left:0;top:50%;width:4px;height:0;background:#d01a2c;box-shadow:0 0 14px #ff2a3c;transform:translateY(-50%);transition:height .18s}
+.mn button:hover,.mn a:hover,.mn button:focus-visible,.mn .on>button{color:#fff;padding-left:26px;outline:none}
+.mn button:hover::before,.mn a:hover::before,.mn button:focus-visible::before,.mn .on>button::before{height:70%}
+.mn button:hover small,.mn a:hover small,.mn .on>button small{opacity:1;transform:none}
+.mn button:hover i,.mn a:hover i{color:#ff3b4c}
+.mn button:disabled{opacity:.4}
+.mBack{margin-top:14px;font-size:clamp(20px,2.6vw,24px)!important;opacity:.7}
+.joinr{display:flex;gap:8px;margin:4px 0 8px 44px}
+.joinr[hidden]{display:none}
+#code{width:120px;letter-spacing:6px;text-transform:uppercase;font:400 22px 'Black Han Sans',sans-serif;background:rgba(0,0,0,.5);border:1px solid #5a2a30;color:#fff;border-radius:6px;padding:8px 12px;text-align:center;outline:none}
+#code:focus{border-color:#d01a2c}
+.joinr button{font:900 14px 'Noto Sans KR',sans-serif;border:0;border-radius:6px;padding:8px 16px;background:#d01a2c;color:#fff;cursor:pointer}
+#lbMsg{margin:10px 0 0 18px;color:#ff9aa4;font-weight:700}
+.tProf{margin-top:auto;display:flex;align-items:center;gap:10px;font:700 12px 'Noto Sans KR',sans-serif;color:#8a8378}
+.tProf span{letter-spacing:.3em}
+#nick{width:150px;margin:0;font:400 18px 'Black Han Sans',sans-serif;background:transparent;border:0;border-bottom:1px solid #4a443c;border-radius:0;color:#e9e2d6;text-align:left;padding:4px 2px}
+#nick:focus{border-color:#d01a2c}
+.tProf .best{color:#c9a46a;font-size:12px;opacity:1}
+.tVer{position:absolute;right:clamp(20px,4vw,40px);bottom:clamp(18px,4vh,34px);font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:.25em;color:#5e584f}
+.ttl .how{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,90vw);background:rgba(8,9,14,.94);border:1px solid #3a2228;border-radius:10px;padding:22px 24px;line-height:1.9;font-size:14px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.ttl .how[hidden]{display:none}
+.how h3{font:400 26px 'Black Han Sans',sans-serif;margin:0 0 8px;color:#e9e2d6}
+.how b{display:inline-block;width:44px;color:#ff4d5e}
+.how .hx{margin-top:14px;padding:8px 22px;border:0;border-radius:6px;background:#d01a2c;color:#fff;font-weight:900;cursor:pointer}
+@media (max-width:700px){.ttl::before{background:linear-gradient(180deg,rgba(3,4,8,.55),rgba(3,4,8,.92) 55%)}.mn{margin-top:24px}.tVer{display:none}}
+/* 로비·결과 화면도 같은 톤 */
+#lobby,#over{background:linear-gradient(90deg,rgba(3,4,8,.9),rgba(3,4,8,.7) 50%,rgba(3,4,8,.9)),radial-gradient(ellipse at 80% 10%,rgba(160,20,30,.3),transparent 60%)}
+#lobby .logo,#over .logo{background:linear-gradient(180deg,#f4eee5 0%,#d9cfc0 48%,#c01a28 51%,#5d0710 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 #1a0206) drop-shadow(0 0 30px rgba(210,20,40,.4))}
+#lobby .logo small{-webkit-text-fill-color:#c9a46a;letter-spacing:.4em;font:900 13px 'Noto Sans KR',sans-serif;margin-bottom:8px}
+.big{font-family:'Black Han Sans',sans-serif;font-weight:400;border-radius:6px;background:linear-gradient(180deg,#d4202f,#8e0d18);box-shadow:0 4px 0 #3a0308,0 0 24px rgba(210,20,40,.35);letter-spacing:.04em}
+.lbp{border-radius:6px;background:rgba(255,255,255,.05);border-left:3px solid rgba(255,255,255,.1)}
+.lbc b{color:#ff4d5e;text-shadow:0 0 18px rgba(255,40,60,.5)}.lbc button{border-radius:6px;background:#2a2a30;color:#ddd}

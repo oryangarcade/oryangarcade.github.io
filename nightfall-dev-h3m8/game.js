@@ -44,9 +44,21 @@ const SND = (() => {
     buy() { S.coin(); },
     boom(v, p) { const t = ac.currentTime; nz(t, 1.2, 1500, 60, 1 * v, 'lowpass', .8, p); tone(t, 70, 28, .9, .9 * v, 'sine', .002, p); nz(t, .1, 6000, 1500, .5 * v, 'highpass', 1, p); },
     plane() { const t = ac.currentTime; const o = ac.createOscillator(), gg = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(90, t); o.frequency.linearRampToValueAtTime(70, t + 4); gg.gain.setValueAtTime(0.0001, t); gg.gain.linearRampToValueAtTime(.05, t + 1.5); gg.gain.linearRampToValueAtTime(0.0001, t + 4); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 4.1); },
+    tick() { const t = ac.currentTime; nz(t, .03, 3000, 2000, .08, 'bandpass', 3); },
     thunder() { const t = ac.currentTime; nz(t, 2.5, 400, 40, .6, 'lowpass', .7); nz(t, .3, 3000, 800, .2, 'bandpass', 1); },
   };
-  return { play(k, v = 1, pan = 0) { if (!on) return; init(); if (!ac || !S[k]) return; try { S[k](v, pan); } catch (e) {} }, get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('nf-snd', v ? '1' : '0'); } catch (e) {} } };
+  let amb = null;
+  function ambOn(on) {
+    if (!on) { if (amb) { const a = amb; amb = null; try { a.g.gain.setTargetAtTime(0, ac.currentTime, .6); setTimeout(() => { a.s.forEach(x => { try { x.stop(); } catch (e) {} }); clearInterval(a.iv); }, 2500); } catch (e) {} } return; }
+    init(); if (!ac || amb || !on) return;
+    const gg = ac.createGain(); gg.gain.value = 0; gg.connect(out); gg.gain.setTargetAtTime(.9, ac.currentTime, 1.5);
+    const w = ac.createBufferSource(); w.buffer = noise(); w.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; const wg = ac.createGain(); wg.gain.value = .07; const lfo = ac.createOscillator(), lg2 = ac.createGain(); lfo.frequency.value = .09; lg2.gain.value = 220; lfo.connect(lg2); lg2.connect(f.frequency); w.connect(f); f.connect(wg); wg.connect(gg);
+    const d1 = ac.createOscillator(), d2 = ac.createOscillator(), dg = ac.createGain(); d1.type = d2.type = 'sawtooth'; d1.frequency.value = 55; d2.frequency.value = 55.7; const df = ac.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 160; dg.gain.value = .05; d1.connect(df); d2.connect(df); df.connect(dg); dg.connect(gg);
+    [w, lfo, d1, d2].forEach(x => x.start());
+    const iv = setInterval(() => { if (!amb || !on) return; if (Math.random() < .45) S.groan(.5, rnd(-.8, .8)); }, 3200);
+    amb = { g: gg, s: [w, lfo, d1, d2], iv };
+  }
+  return { amb(v) { if (!on && v) return; try { ambOn(v); } catch (e) {} }, play(k, v = 1, pan = 0) { if (!on) return; init(); if (!ac || !S[k]) return; try { S[k](v, pan); } catch (e) {} }, get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('nf-snd', v ? '1' : '0'); } catch (e) {} } };
 })();
 
 // ───────────────── 데이터 ─────────────────
@@ -716,12 +728,12 @@ function fog() {
   g.restore();
 }
 let drops2 = [];
-function drawRain() {
+function drawRain(noThunder) {
   if (drops2.length < 160) for (let i = 0; i < 160; i++) drops2.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, v: rnd(900, 1300) });
   g.save(); g.strokeStyle = 'rgba(170,190,220,.35)'; g.lineWidth = 1.2; g.beginPath();
   for (const d of drops2) { d.y += d.v / 60; d.x -= d.v / 60 * .25; if (d.y > innerHeight) { d.y = -10; d.x = Math.random() * innerWidth * 1.2; } g.moveTo(d.x, d.y); g.lineTo(d.x + 4, d.y - 16); }
   g.stroke(); g.restore();
-  if (Math.random() < .002) { flashes.push({ x: camX, y: camY, a: 0, t: 0, life: .12, s: 12 }); setTimeout(() => SND.play('thunder'), 400); }
+  if (!noThunder && Math.random() < .002) { flashes.push({ x: camX, y: camY, a: 0, t: 0, life: .12, s: 12 }); setTimeout(() => SND.play('thunder'), 400); }
 }
 // 빛 번짐(더하기)
 function glow() {
@@ -907,9 +919,9 @@ function gameOver() {
   $('bAgain').hidden = false; $('bAgain').disabled = isG(); $('bAgain').textContent = isH() ? '다 같이 다시 하기' : isG() ? '방장이 다시 시작하길 기다리는 중…' : '다시 하기';
   setTimeout(() => { $('overS').innerHTML = `버틴 밤 <b>${survived}</b>번<br>처치한 좀비 <b>${kills}</b>마리<br>최고 기록 <b>${best}</b>밤`; $('over').hidden = false; $('hud').hidden = true; }, 1200);
 }
-$('bStart').onclick = () => { SND.play('pick'); ROLE = 'solo'; $('title').hidden = true; $('hud').hidden = false; newGame(); };
+$('bStart').onclick = () => { SND.play('pick'); SND.amb(false); ROLE = 'solo'; $('title').hidden = true; $('hud').hidden = false; newGame(); };
 $('bAgain').onclick = () => { if (isH()) { NFN.start(Math.random() * 1e9 | 0); return; } if (isG()) return; $('over').hidden = true; $('hud').hidden = false; newGame(); };
-try { const b = +localStorage.getItem('nf-best') || 0; if (b) $('best').textContent = `최고 기록 · ${b}밤 버팀`; } catch (e) {}
+try { const b = +localStorage.getItem('nf-best') || 0; if (b) $('best').textContent = `· 최고 ${b}밤`; } catch (e) {}
 
 // ───────────────── 루프 ─────────────────
 let last = performance.now();
@@ -1022,7 +1034,7 @@ NFN.on.obj = str => { if (isG()) gObj(str); };
 NFN.on.to = e => { if (isG()) gTo(e); };
 NFN.on.start = seed => {
   ROLE = NFN.host ? 'host' : 'guest'; ['title', 'lobby', 'over'].forEach(k => $(k).hidden = true); $('hud').hidden = false; selBuild(null); $('shop').hidden = true; $('perk').hidden = true;
-  lastGh = 0; lastSnapAt = performance.now(); paused = false; newGame(seed); SND.play('pick');
+  lastGh = 0; lastSnapAt = performance.now(); paused = false; SND.amb(false); newGame(seed); SND.play('pick');
 };
 NFN.on.players = pl => { drawLobby(); if (isH()) for (const u of Object.keys(OP)) if (!pl[u]) delete OP[u]; };
 NFN.on.closed = () => {
@@ -1055,7 +1067,15 @@ async function lbEnter(join) {
 }
 $('bCreate').onclick = () => { SND.play('pick'); lbEnter(false); };
 $('bJoin').onclick = () => { SND.play('pick'); lbEnter(true); };
-$('code').addEventListener('keydown', e => { if (e.key === 'Enter') lbEnter(true); });
+$('code').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') lbEnter(true); });
+$('nick').addEventListener('keydown', e => e.stopPropagation());
+$('bJoinOpen').onclick = () => { SND.play('pick'); const j = $('joinr'); j.hidden = !j.hidden; $('bJoinOpen').parentElement.classList.toggle('on', !j.hidden); if (!j.hidden) $('code').focus(); };
+$('bHow').onclick = () => { SND.play('pick'); $('how').hidden = false; };
+document.querySelector('#how .hx').onclick = () => { $('how').hidden = true; };
+function pressStart() { if ($('press').hidden || $('title').hidden) return; $('press').hidden = true; $('menu').hidden = false; SND.play('thunder'); titleFlash = 1; SND.amb(true); }
+addEventListener('keydown', e => { if (!$('title').hidden && !$('press').hidden) pressStart(); });
+$('press').addEventListener('pointerdown', pressStart);
+document.querySelectorAll('.mn button, .mn a').forEach(b => b.addEventListener('mouseenter', () => SND.play('tick')));
 $('lbGo').onclick = () => { SND.play('pick'); NFN.start(Math.random() * 1e9 | 0); };
 $('lbLeave').onclick = () => { NFN.leave(); $('lobby').hidden = true; $('title').hidden = false; };
 $('lbCopy').onclick = () => { const u = location.origin + location.pathname + '#' + NFN.code; try { navigator.clipboard.writeText(u); $('lbCopy').textContent = '복사됨!'; setTimeout(() => $('lbCopy').textContent = '초대 링크 복사', 1500); } catch (e) {} };
@@ -1063,8 +1083,34 @@ try { $('nick').value = localStorage.getItem('nf-nick') || ''; } catch (e) {}
 { const h = (location.hash || '').slice(1).toUpperCase(); if (/^[A-Z0-9]{4}$/.test(h)) { $('code').value = h; history.replaceState(null, '', location.pathname); } }
 window.__me = null;
 function loop() { const t = performance.now(); let dt = (t - last) / 1000; last = t; if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05; requestAnimationFrame(loop); try { if (running || over) { window.__me = P; update(dt); draw(); } else drawTitleBg(dt); } catch (e) { console.error(e); } }
-let tbT = 0;
-function drawTitleBg(dt) { tbT += dt; if (!ground) { P = { x: 48, y: 30, r: .34, hp: 1, max: 1, ang: 0, w: 'pistol', own: {}, lv: {}, ammo: {}, dead: 1, inv: 0, kick: 0, step: 0 }; makeMap(); } camX = 48 + Math.sin(tbT * .08) * 22; camY = 30 + Math.cos(tbT * .06) * 14; dark = .7; g.fillStyle = '#0d1a10'; g.fillRect(0, 0, innerWidth, innerHeight); const [ox, oy] = W2S(0, 0); g.drawImage(ground, ox, oy, MW * SC, MH * SC); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const o = obj[idx(x, y)]; if (o) drawObj(x, y, o); } drawGen(); drawLight(); }
+let tbT = 0, titleZ = [], titleFlash = 0;
+function drawTitleBg(dt) {
+  tbT += dt;
+  if (!ground) { P = { x: 48, y: 30, r: .34, hp: 1, max: 1, ang: 0, w: 'pistol', own: {}, lv: {}, ammo: {}, dead: 1, inv: 0, kick: 0, step: 0 }; const R0 = Math.random; let a = 99; Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; try { makeMap(); } finally { Math.random = R0; } phase = 'night'; rain = 1; }
+  if (!titleZ.length) for (let i = 0; i < 34; i++) { const t = i % 9 === 0 ? 'tank' : i % 3 === 0 ? 'runner' : 'walker', d = ZT[t]; titleZ.push({ x: gen.x + 1 + rnd(-24, 24), y: gen.y + 1 + rnd(-16, 16), t, r: d.r, spd: d.spd * .45 * rnd(.8, 1.2), hp: 1, max: 1, ang: 0, wob: rnd(0, 6), hitT: 0, vx: 0, vy: 0 }); }
+  const cx = gen.x + 1, cy = gen.y + 1;
+  for (const z of titleZ) { const dx = cx - z.x, dy = cy - z.y, l = Math.hypot(dx, dy) || 1; z.ang = Math.atan2(dy, dx) + Math.sin(z.wob * .3) * .3; z.x += Math.cos(z.ang) * z.spd * dt; z.y += Math.sin(z.ang) * z.spd * dt; z.wob += dt * z.spd * 6; if (l < 4.5) { const a = rnd(0, 6.28); z.x = cx + Math.cos(a) * 20; z.y = cy + Math.sin(a) * 13; } }
+  const menu = !$('menu').hidden && innerWidth > 700; const tx = cx + (menu ? -7 : 0) + Math.sin(tbT * .05) * 3, ty = cy + 2 + Math.cos(tbT * .04) * 2;
+  camX = lerp(camX || tx, tx, Math.min(1, dt * .8)); camY = lerp(camY || ty, ty, Math.min(1, dt * .8)); dark = .74;
+  const sc0 = SC; SC = sc0 * (1.15 + Math.sin(tbT * .07) * .05);
+  g.fillStyle = '#0d1a10'; g.fillRect(0, 0, innerWidth, innerHeight);
+  blit(ground, 0, 0, MW, MH, 32);
+  const [vx0, vy0, vx1, vy1] = view();
+  const ents = titleZ.filter(z => z.x > vx0 - 2 && z.x < vx1 + 2 && z.y > vy0 - 2 && z.y < vy1 + 2).sort((a, b) => a.y - b.y); let ei = 0;
+  for (let y = Math.max(0, Math.floor(vy0) - 1); y <= Math.min(MH - 1, Math.ceil(vy1) + 1); y++) {
+    for (let x = Math.max(0, Math.floor(vx0) - 1); x <= Math.min(MW - 1, Math.ceil(vx1) + 1); x++) { const o = obj[idx(x, y)]; if (o) drawObj(x, y, o); }
+    if (y === gen.y + 1) drawGen();
+    while (ei < ents.length && ents[ei].y < y + 1) drawZombie(ents[ei++], 1);
+  }
+  if (Math.random() < dt * .08) { titleFlash = 1; setTimeout(() => SND.play('thunder', .7), 300 + Math.random() * 600); }
+  for (let i = flashes.length - 1; i >= 0; i--) { flashes[i].t += dt; if (flashes[i].t > flashes[i].life) flashes.splice(i, 1); }
+  fog(); drawLight(); drawRain(true); glow();
+  SC = sc0;
+  // 붉은 달빛 + 번개
+  const rg = g.createRadialGradient(innerWidth * .82, innerHeight * .12, 0, innerWidth * .82, innerHeight * .12, innerWidth * .6); rg.addColorStop(0, 'rgba(160,20,30,.28)'); rg.addColorStop(1, 'rgba(160,20,30,0)'); g.fillStyle = rg; g.fillRect(0, 0, innerWidth, innerHeight);
+  if (titleFlash > 0) { g.fillStyle = `rgba(200,215,255,${titleFlash * titleFlash * .55})`; g.fillRect(0, 0, innerWidth, innerHeight); titleFlash -= dt * (titleFlash > .5 ? 6 : 2.2); }
+  const vg = g.createRadialGradient(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .3, innerWidth / 2, innerHeight / 2, Math.max(innerWidth, innerHeight) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,6,.75)'); g.fillStyle = vg; g.fillRect(0, 0, innerWidth, innerHeight);
+}
 resize(); requestAnimationFrame(loop);
 window.__opx = () => OP;
 window.__nf = { get kills() { return kills; }, spawnDrop, get drop() { return drop; }, offerPerk, openMng, get struct() { return struct; }, W2S, get P() { return P; }, get Z() { return Z; }, get res() { return res; }, get gen() { return gen; }, set phaseT(v) { phaseT = v; }, get phase() { return phase; }, spawnZ, startNight, newGame, K, mouse, selBuild, placeBuild, openShop, get day() { return day; } };
