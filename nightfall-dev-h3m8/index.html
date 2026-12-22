@@ -6,14 +6,14 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head><body>
 <canvas id="cv"></canvas>
 
 <div id="hud" hidden>
   <div id="tl">
     <div class="hpw"><i class="ic">♥</i><div class="hp"><i id="hpB"></i></div><b id="hpT">100</b></div>
-    <div class="wpn"><span id="wName">권총</span><b id="ammo">12 / 12</b><div class="rl"><i id="rlB"></i></div></div>
+    <div class="wpn"><span id="wName">권총</span><b id="ammo">12 / 12</b><span class="gr">💣<b id="gN">2</b></span><div class="rl"><i id="rlB"></i></div></div>
   </div>
   <div id="tc">
     <div id="phase">낮 1</div><div id="phaseS">0:60</div>
@@ -29,9 +29,11 @@
   <div id="build"></div>
   <div id="hint"></div>
   <div id="banner"></div>
-  <div id="touchBtns"><button id="tReload">장전</button><button id="tSwap">무기</button><button id="tBuild">건설</button><button id="tShop" hidden>상점</button></div>
+  <div id="mng" hidden></div>
+  <div id="touchBtns"><button id="tNade">💣</button><button id="tReload">장전</button><button id="tSwap">무기</button><button id="tBuild">건설</button><button id="tShop" hidden>상점</button></div>
 </div>
 
+<section id="perk" class="modal" hidden><div class="pkW"><div class="pkT">밤을 버텼다! 능력 하나 고르기</div><div id="perkL"></div></div></section>
 <section id="shop" class="modal" hidden><div class="panel"><div class="ph"><b>작업대</b><small>낮에만 이용 가능 · 코인으로 무기 사고 강화</small><button class="x" data-close>✕</button></div><div id="shopL"></div></div></section>
 
 <section id="title" class="scr">
@@ -41,9 +43,9 @@
   <div class="best" id="best"></div>
   <div class="how">
     <div><b>낮</b> · 책상·사물함·나무를 쏴서 부수면 <span class="wood"></span>나무 <span class="scrap"></span>고철이 나와</div>
-    <div><b>건설</b> · 아래 칸(1~5)을 골라 바리케이드·포탑·덫·조명 설치</div>
+    <div><b>건설</b> · 아래 칸을 골라 바리케이드·포탑·덫·지뢰·조명 설치, 🔧관리로 이동·철거·강화</div>
     <div><b>밤</b> · 학교 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 끝!</div>
-    <div class="keys">WASD 이동 · 마우스 조준·클릭 사격 · R 장전 · Q 무기 교체 · E 작업대 · 1~5 건설 · 우클릭 취소</div>
+    <div class="keys">WASD 이동 · 마우스 조준·클릭 사격 · R 장전 · Q 무기 교체 · E 작업대 · G 수류탄 · 1~6 건설 · 7 관리(이동·철거) · 우클릭 취소</div>
   </div>
 </section>
 <section id="over" class="scr" hidden>
@@ -52,5 +54,5 @@
   <button id="bAgain" class="big">다시 하기</button>
   <a href="/" class="back">오량 아케이드로</a>
 </section>
-<script src="game.js?v=3"></script>
+<script src="game.js?v=4"></script>
 </body></html>

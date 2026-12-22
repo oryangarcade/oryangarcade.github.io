@@ -72,3 +72,20 @@ body.touch .hp{width:100px}
 #overS{font-size:16px;line-height:1.9}#overS b{font-family:'Black Han Sans';font-weight:400;color:#ffd166;font-size:20px}
 .back{color:#fff;opacity:.6;font-size:13px}
 @media (max-width:700px){#build{transform:translateX(-50%) scale(.82);transform-origin:bottom center}.res{min-width:0;padding:5px 7px;font-size:15px}#phase{font-size:22px}.hp.gen{width:100px}}
+
+.wpn .gr{font-size:13px;margin-left:4px}.wpn .gr b{font-size:16px;margin-left:2px}
+.bt .ico{font-size:22px;line-height:30px}
+#mng{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#10131f;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:200px;box-shadow:0 12px 30px rgba(0,0,0,.6);z-index:8}
+#mng[hidden]{display:none}
+#mng>b{font-family:'Black Han Sans';font-weight:400;font-size:18px}#mng>b small{font-size:12px;color:#ffd166;margin-left:4px}
+#mng .mhp{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}#mng .mhp i{display:block;height:100%;background:#7affc4}
+#mng button{text-align:left;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.07);font-weight:900;font-size:13px;display:block;line-height:1.5}
+#mng button small{display:block;font-weight:700;opacity:.65;font-size:11px}
+#mng button:hover:not(:disabled){background:rgba(255,209,102,.2)}#mng button:disabled{opacity:.35}#mng button.red:hover{background:rgba(255,77,94,.25)}
+.pkW{display:flex;flex-direction:column;align-items:center;gap:16px}
+.pkT{font-family:'Black Han Sans';font-size:clamp(26px,5vw,40px);color:#ffd166;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+#perkL{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.pk{width:180px;padding:18px 14px;border-radius:18px;background:linear-gradient(160deg,#232a44,#141826);border:2px solid rgba(255,209,102,.35);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:pkIn .45s cubic-bezier(.2,1.4,.4,1) backwards;transition:transform .15s,border-color .15s}
+.pk:hover{transform:translateY(-6px) scale(1.03);border-color:#ffd166}
+.pk i{font-style:normal;font-size:38px}.pk b{font-size:18px}.pk span{font-size:13px;opacity:.8;line-height:1.4}
+@keyframes pkIn{from{opacity:0;transform:translateY(40px) scale(.8)}}
