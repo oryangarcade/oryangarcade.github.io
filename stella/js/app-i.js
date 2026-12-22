@@ -834,8 +834,15 @@ let misOpen = false;
 function drawMis() {
   const box = $('mis'); if (!box) return; const m = misNow(); box.replaceChildren();
   const done = MIS.filter(x => (m[x[0]] | 0) >= x[1]).length, ready = MIS.filter(x => (m[x[0]] | 0) >= x[1] && m.got.indexOf(x[0]) < 0).length + (done === MIS.length && m.got.indexOf('all') < 0 ? 1 : 0);
-  const hd = el('button', 'mh', '📋 오늘의 미션 ' + done + '/' + MIS.length + (ready ? '  🎁 받을 보상 ' + ready : '') + (misOpen ? ' ▴' : ' ▾'));
+  const hd = el('button', 'mh', '📋 오늘의 미션 ' + done + '/' + MIS.length + (misOpen ? ' ▴' : ' ▾'));
   hd.onclick = () => { misOpen = !misOpen; Snd.click(); drawMis(); }; box.appendChild(hd); box.classList.toggle('ready', !!ready);
+  if (ready) { // 받을 보상이 있으면 펼치지 않아도 바로 받기
+    const ca = el('button', 'primary sm mca', '🎁 전부 받기'); box.appendChild(ca);
+    ca.onclick = ev => { ev.stopPropagation(); let tot = 0;
+      MIS.forEach(x => { if ((m[x[0]] | 0) >= x[1] && m.got.indexOf(x[0]) < 0) { m.got.push(x[0]); tot += x[3]; } });
+      if (done === MIS.length && m.got.indexOf('all') < 0) { m.got.push('all'); tot += MIS_ALL; }
+      const bb = ca.getBoundingClientRect(); if (tot) gain(tot, bb.left + bb.width / 2, bb.top); Snd.rarity('rare'); drawMis(); };
+  }
   if (!misOpen) return;
   const row = (label, cur, need, rw, key) => {
     const r = el('div', 'mr'), got = m.got.indexOf(key) >= 0, ok = cur >= need;
