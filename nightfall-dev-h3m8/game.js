@@ -535,7 +535,7 @@ function openShop() {
   for (const id of WORDER) {
     const w = WEAP[id], own = P.own[id], lv = P.lv[id] || 0, up = 15 + lv * 20 + Math.floor(w.price * 0.4) + (lv >= 5 ? 15 * (lv - 4) * (lv - 4) : 0);
     const d = document.createElement('div'); d.className = 'wi';
-    const c = document.createElement('canvas'); c.width = 108; c.height = 68; const cg = c.getContext('2d'); cg.translate(54, 34); cg.scale(46, 46); drawGun(cg, id, 0, 1);
+    const c = document.createElement('canvas'); c.width = 108; c.height = 68; const cg = c.getContext('2d'); cg.translate(id === 'pistol' || id === 'revolver' ? 8 : 4, 34); cg.scale(id === 'pistol' ? 125 : 96, id === 'pistol' ? 125 : 96); drawGun(cg, id, 0, 1);
     d.appendChild(c);
     d.insertAdjacentHTML('beforeend', `<div><b>${w.n}</b>${own ? ` <small>강화 ${lv}단계</small>` : ''}<div class="d">피해 ${Math.round(wDmg(id))}${w.pel > 1 ? '×' + w.pel : ''} · 탄창 ${w.mag} · ${w.auto ? '연사' : '단발'}${w.pierce > 1 ? ' · 관통 ' + w.pierce : ''}</div></div>`);
     const btn = document.createElement('button');
