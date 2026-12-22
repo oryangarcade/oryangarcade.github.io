@@ -10,7 +10,7 @@ const NFN = (() => {
   const loadJS = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   let db = null, SV = null, ref = null, offs = [];
   const N = {
-    uid: null, code: null, host: false, players: {}, myC: 0,
+    CFG, uid: null, code: null, host: false, players: {}, myC: 0,
     on: { players() {}, start() {}, closed() {}, ev() {}, inputs() {}, snap() {}, to() {}, obj() {} },
     async init() {
       if (db) return true;

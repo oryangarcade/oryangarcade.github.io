@@ -6,37 +6,41 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=11">
 </head><body>
 <canvas id="cv"></canvas>
 
 <div id="hud" hidden>
   <div id="tl">
-    <div class="hpw"><i class="ic">♥</i><div class="hp"><i id="hpB"></i></div><b id="hpT">100</b></div>
-    <div class="wpn"><span id="wName">권총</span><b id="ammo">12 / 12</b><span class="gr">💣<b id="gN">2</b></span><div class="rl"><i id="rlB"></i></div></div>
+    <div class="me"><canvas id="hudC" width="100" height="120"></canvas></div><div class="hpw"><i class="ic">♥</i><div class="hp"><i id="hpB"></i></div><b id="hpT">100</b></div>
+    <div class="wpn"><span id="wName">권총</span><b id="ammo">12 / 12</b><div class="rl"><i id="rlB"></i></div></div>
+    <div id="wpS"></div><div id="bufs"></div><div id="team"></div>
   </div>
   <div id="tc">
     <div id="phase">낮 1</div><div id="phaseS">0:60</div>
     <div class="base"><small>발전기</small><div class="hp gen"><i id="genB"></i></div></div>
+    <div id="bossB" hidden><b id="bossN"></b><div><i id="bossF"></i></div></div>
+    <div id="wvI" hidden></div><button id="bSkip" hidden>바로 밤 시작 <kbd>N</kbd></button>
   </div>
   <div id="tr">
     <div class="res"><span class="wood"></span><b id="rW">0</b></div>
     <div class="res"><span class="scrap"></span><b id="rS">0</b></div>
     <div class="res"><span class="coin"></span><b id="rC">0</b></div>
-    <button id="mute" class="ib">🔊</button><button id="bPause" class="ib" title="일시정지 (ESC)">❚❚</button>
+    <button id="mute" class="ib" title="소리"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l6 5V4L8 9z"/><path class="wv" d="M17.500 8.500a5 5 0 0 1 0 7"/></svg></button><button id="bPause" class="ib" title="일시정지 (ESC)">❚❚</button>
   </div>
   <canvas id="mini" width="150" height="104"></canvas>
   <div id="build"></div>
+  <div id="skB"><button id="skW"><span id="skI"></span><b id="skT">F</b></button><button id="tlW" title="G 사용 · T 바꾸기"><span id="tlI"></span><b id="tlN"></b><small id="tlT"></small><kbd>G</kbd></button></div>
   <div id="hint"></div>
   <div id="banner"></div>
   <div id="mng" hidden></div>
-  <div id="touchBtns"><button id="tNade">💣</button><button id="tReload">장전</button><button id="tSwap">무기</button><button id="tBuild">건설</button><button id="tShop" hidden>상점</button></div>
+  <div id="touchBtns"><button id="tNade">도구</button><button id="tTool">교체</button><button id="tBat">방망이</button><button id="tFix">수리</button><button id="tReload">장전</button><button id="tSwap">무기</button><button id="tBuild">건설</button><button id="tShop" hidden>상점</button></div>
 </div>
 
 <section id="pause" class="modal pz" hidden><div class="pzW">
   <div class="pzT">일시정지</div><div id="pNote"></div>
   <nav class="mn"><button id="pResume"><i>01</i>계속하기<small>ESC</small></button><button id="pRestart"><i>02</i>처음부터 다시</button><button id="pOpt"><i>03</i>설정</button><button id="pHowB"><i>04</i>조작법</button><button id="pQuit"><i>05</i>메인 화면으로</button></nav>
-  <div class="how" id="pHow" hidden><div><b>낮</b> 물건을 쏴서 재료 모으기 · 작업대(E)에서 무기 구매·강화</div><div><b>건설</b> 1~6 설치 · 7 관리(수리·강화·이동·철거)</div><div><b>밤</b> 발전기를 지켜! 부서지면 끝</div><div class="keys">WASD 이동 · 클릭 사격 · R 장전 · Q/휠 무기 교체 · G 수류탄 · ESC/P 일시정지</div></div>
+  <div class="how" id="pHow" hidden><div class="kg"><span><kbd>WASD</kbd>이동</span><span><kbd>클릭</kbd>사격</span><span><kbd>R</kbd>장전</span><span><kbd>Q</kbd>무기 교체</span><span><kbd>F</kbd>스킬</span><span><kbd>V</kbd>방망이</span><span><kbd>G</kbd>도구 사용</span><span><kbd>T</kbd>도구 바꾸기</span><span><kbd>1~5</kbd>건설</span><span><kbd>Z</kbd>건설 종류</span><span><kbd>C</kbd>이동·철거·강화</span><span><kbd>H</kbd>주변 전부 수리</span><span><kbd>E</kbd>작업대</span><span><kbd>N</kbd>바로 밤 시작</span><span><kbd>B</kbd>핑 찍기</span><span><kbd>ESC</kbd>일시정지</span></div></div>
 </div></section>
 <section id="opt" class="modal pz" hidden><div class="pzW opW"><div class="pzT">설정</div><div id="optL"></div><button class="hx" data-x="opt">닫기</button></div></section>
 <section id="perk" class="modal" hidden><div class="pkW"><div class="pkT">밤을 버텼다! 능력 하나 고르기</div><div id="perkL"></div></div></section>
@@ -46,25 +50,26 @@
   <div class="tGrain"></div>
   <div id="press"><div class="tLogo big2"><small>NIGHTFALL · 오량고</small><span data-t="나이트폴">나이트폴</span></div><div class="pressk">아무 키나 누르기</div></div>
   <div id="menu" hidden>
-    <div class="tLogo"><small>NIGHTFALL · 오량고</small><span data-t="나이트폴">나이트폴</span><em>해가 지면 놈들이 온다. 발전기를 지켜라.</em></div>
+    <div class="tLogo"><small>NIGHTFALL · 오량고</small><span data-t="나이트폴">나이트폴</span><em>10일만 버티면 구조 헬기가 온다.</em></div>
     <nav class="mn">
-      <button id="bStart"><i>01</i>혼자 하기<small>솔로 생존</small></button>
-      <button id="bCreate"><i>02</i>같이 하기<small>방 만들기 · 최대 4명</small></button>
-      <div class="mjoin"><button id="bJoinOpen"><i>03</i>참가하기<small>친구 방 코드 입력</small></button><div class="joinr" id="joinr" hidden><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">입장</button></div></div>
-      <button id="bHow"><i>04</i>조작법<small>살아남는 법</small></button>
-      <button id="bOpt"><i>05</i>설정<small>소리 · 화면 · 그래픽</small></button>
-      <a href="/" class="mBack"><i>06</i>나가기<small>오량 아케이드로</small></a>
+      <button id="bStart">혼자 하기<small>솔로 생존</small></button>
+      <button id="bCreate">같이 하기<small>방 만들기 · 최대 4명</small></button>
+      <div class="mjoin"><button id="bJoinOpen">참가하기<small>친구 방 코드 입력</small></button><div class="joinr" id="joinr" hidden><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">입장</button></div></div>
+      <a href="/" class="mBack">나가기<small>오량 아케이드로</small></a>
     </nav>
+    <div id="diffW"><span>난이도</span><div id="diffR"></div></div>
     <div id="lbMsg" hidden></div>
     <div class="tProf"><span>생존자</span><input id="nick" maxlength="8" placeholder="닉네임" autocomplete="off"><b class="best" id="best"></b></div>
-    <div class="tVer">TEST BUILD 0.6 · 오량 아케이드</div>
+    <div id="mTop"><button id="bRank" data-ic="rank">랭킹</button><button id="bCodex" data-ic="book">좀비 도감</button><button id="bAch" data-ic="star">업적</button><button id="bHow" data-ic="help">조작법</button><button id="bOpt" data-ic="gear">설정</button><button id="bLogin"></button></div>
+    <div id="mCard"><canvas id="mcC" width="400" height="480"></canvas><div class="mcI"><div id="mcN"></div><div id="mcP"></div><div class="mcL"><b id="mLv"></b><div class="xpb"><i id="mXp"></i></div><span id="mBd"></span></div><button id="bChar">캐릭터 바꾸기</button></div></div>
+    <div class="tVer">TEST BUILD 1.0</div>
   </div>
   <div class="how" id="how" hidden>
     <h3>살아남는 법</h3>
-    <div><b>낮</b> 책상·사물함·나무를 쏴서 부수면 <span class="wood"></span>나무 <span class="scrap"></span>고철이 나와</div>
-    <div><b>건설</b> 아래 칸에서 바리케이드·포탑·덫·지뢰·조명 설치, 🔧관리로 이동·철거·강화</div>
-    <div><b>밤</b> 학교 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 끝</div>
-    <div class="keys">WASD 이동 · 마우스 조준·클릭 사격 · R 장전 · Q 무기 교체 · E 작업대 · G 수류탄 · 1~6 건설 · 7 관리 · 우클릭 취소</div>
+    <div><b>낮</b> 물건을 부숴서 재료를 모으고, 작업대에서 무기·도구·연구를 사</div>
+    <div><b>밤</b> 담장 틈으로 좀비가 몰려와. 발전기가 부서지면 끝</div>
+    <div><b>목표</b> 10일을 버티면 구조 헬기가 와. 계속 남아서 무한으로 버텨도 돼</div>
+    <div class="kg"><span><kbd>WASD</kbd>이동</span><span><kbd>클릭</kbd>사격</span><span><kbd>R</kbd>장전</span><span><kbd>Q</kbd>무기 교체</span><span><kbd>F</kbd>스킬</span><span><kbd>V</kbd>방망이</span><span><kbd>G</kbd>도구 사용</span><span><kbd>T</kbd>도구 바꾸기</span><span><kbd>1~5</kbd>건설</span><span><kbd>Z</kbd>건설 종류</span><span><kbd>C</kbd>이동·철거·강화</span><span><kbd>H</kbd>주변 전부 수리</span><span><kbd>E</kbd>작업대</span><span><kbd>N</kbd>바로 밤 시작</span><span><kbd>B</kbd>핑 찍기</span><span><kbd>ESC</kbd>일시정지</span></div>
     <button class="hx">닫기</button>
   </div>
 </section>
@@ -73,14 +78,22 @@
   <div class="lbc">방 코드 <b id="lbCode">----</b><button id="lbCopy">초대 링크 복사</button></div>
   <div id="lbP"></div>
   <div class="lbh">재료·코인·발전기는 다 같이 쓰고, 무기·수류탄은 각자 가져</div>
+  <button id="lbChar" class="hx">캐릭터 바꾸기</button>
   <button id="lbGo" class="big">시작</button><div id="lbWait">방장이 시작하길 기다리는 중…</div>
   <button id="lbLeave" class="back">나가기</button>
 </section>
 <section id="over" class="scr" hidden>
-  <div class="logo" style="font-size:clamp(44px,10vw,76px)">발전기 파괴</div>
+  <div class="logo" id="overT">발전기 파괴</div>
   <div id="overS"></div>
   <button id="bAgain" class="big">다시 하기</button>
-  <a href="/" class="back">오량 아케이드로</a>
+  <button id="bHome" class="back">메인 화면으로</button>
 </section>
-<script src="net.js?v=1"></script><script src="game.js?v=8"></script>
+<section id="win" class="modal pz" hidden><div class="pzW opW wn"><div class="pzT">구조 헬기 도착</div><p>10일을 버텨냈다. 운동장에 헬기가 내려앉고 있다.</p><button id="wGo" class="big">탈출하기</button><button id="wStay" class="hx">남아서 계속 버티기 (무한)</button><p id="wWait">방장이 고르는 중…</p></div></section>
+<section id="chars" class="modal pz" hidden><div class="wide"><div class="ph"><b>생존자 선택</b><span id="chB" class="bdg"></span><button class="x" data-x="chars">✕</button></div><div class="chw"><div id="chL"></div><div id="chD"></div></div></div></section>
+<section id="codex" class="modal pz" hidden><div class="wide"><div class="ph"><b>좀비 도감</b><button class="x" data-x="codex">✕</button></div><div id="cxL"></div></div></section>
+<section id="achv" class="modal pz" hidden><div class="wide nr"><div class="ph"><b>업적</b><small id="acN"></small><button class="x" data-x="achv">✕</button></div><div id="acL"></div></div></section>
+<section id="rankM" class="modal pz" hidden><div class="wide nr"><div class="ph"><b>생존 랭킹</b><small>버틴 밤 순위</small><button class="x" data-x="rankM">✕</button></div><div id="rkL"></div></div></section>
+<div id="toasts"></div>
+
+<script src="net.js?v=11"></script><script src="game.js?v=11"></script><script src="extra.js?v=11"></script><script src="art.js?v=11"></script><script src="meta.js?v=11"></script>
 </body></html>
