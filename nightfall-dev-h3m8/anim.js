@@ -41,7 +41,7 @@ function drawGateS(x, y, s) {
   if (s.hp < s.max) bar(cx, y - .08, 1.2, s.hp / s.max, '#7affc4');
   if (s.lv > 1) stars(cx, y + (s.o ? 1.95 : .98), s.lv);
 }
-function stars(x, y, lv) { const [qx, qy] = W2S(x, y); g.fillStyle = '#ffd166'; g.font = `400 ${Math.round(SC * .22)}px 'Black Han Sans',sans-serif`; g.textAlign = 'center'; g.fillText('★'.repeat(lv - 1), qx, qy); }
+function stars(x, y, lv) { const [qx, qy] = W2S(x, y); drawT('★'.repeat(lv - 1), qx, qy, Math.round(SC * .22), '#ffd166', 0); }
 
 // ───────── 짓기: 위에서 쿵 떨어지고 먼지 ─────────
 const landed = new WeakMap();

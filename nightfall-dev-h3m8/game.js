@@ -361,7 +361,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.clo
 
 // ───────────────── 카메라 ─────────────────
 let SC = 40, camX = 0, camY = 0;
-function resize() { const dpr = Math.min(OPT.gfx ? 1.5 : 1, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); SC = clamp(Math.min(innerWidth / 18, innerHeight / 11), 28, 80); light.width = Math.ceil(innerWidth / 2); light.height = Math.ceil(innerHeight / 2); }
+function resize() { const dpr = Math.min(OPT.gfx ? 1.5 : 1, QS()); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); SC = clamp(Math.min(innerWidth / 18, innerHeight / 11), 28, 80); light.width = Math.ceil(innerWidth / 3.5); light.height = Math.ceil(innerHeight / 3.5); }
 const light = document.createElement('canvas'), lg = light.getContext('2d');
 addEventListener('resize', resize);
 const W2S = (x, y) => [(x - camX) * SC + innerWidth / 2, (y - camY) * SC + innerHeight / 2];
@@ -837,7 +837,7 @@ function draw() {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = obj[idx(x, y)]; if (o && o.type === 'tree') { const [px, py] = W2S(x + .7, y + .8); g.beginPath(); g.ellipse(px, py, SC * .62, SC * .36, -.3, 0, 7); g.fill(); } }
   drawZones();
   // 떨어진 재료
-  for (const d of drops) { const [px, py] = W2S(d.x, d.y); const bob = Math.sin(d.t * 6) * 2.5; g.save(); g.translate(px, py + bob); const s = SC * .17; g.shadowColor = d.k === 'c' ? 'rgba(255,200,40,.8)' : 'rgba(255,255,255,.4)'; g.shadowBlur = 8; if (d.k === 'c') { g.fillStyle = '#f2b300'; g.beginPath(); g.arc(0, 0, s, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = '#fff3a0'; g.beginPath(); g.arc(-s * .3, -s * .3, s * .35, 0, 7); g.fill(); } else if (d.k === 'h' || d.k === 'n') { g.fillStyle = d.k === 'h' ? '#f2f2f2' : '#4a6a3a'; g.fillRect(-s, -s * .8, s * 2, s * 1.6); g.shadowBlur = 0; g.fillStyle = d.k === 'h' ? '#e03040' : '#ffd166'; g.fillRect(-s * .2, -s * .55, s * .4, s * 1.1); if (d.k === 'h') g.fillRect(-s * .55, -s * .2, s * 1.1, s * .4); } else if (d.k === 'w') { g.fillStyle = '#b5773e'; g.fillRect(-s, -s * .6, s * 2, s * 1.2); g.shadowBlur = 0; g.fillStyle = '#8a5428'; g.fillRect(-s, s * .1, s * 2, s * .5); } else { g.rotate(.8); g.fillStyle = '#aab4c2'; g.fillRect(-s * .8, -s * .8, s * 1.6, s * 1.6); g.shadowBlur = 0; g.fillStyle = '#e0e6ee'; g.fillRect(-s * .8, -s * .8, s * 1.6, s * .4); } g.restore(); }
+  for (const d of drops) { const [px, py] = W2S(d.x, d.y); const bob = Math.sin(d.t * 6) * 2.5; g.save(); g.translate(px, py + bob); const s = SC * .17; g.globalAlpha = d.k === 'c' ? .7 : .4; g.drawImage(SPR(d.k === 'c' ? '255,200,40' : '255,255,255'), -s * 2.6, -s * 2.6, s * 5.2, s * 5.2); g.globalAlpha = 1; if (d.k === 'c') { g.fillStyle = '#f2b300'; g.beginPath(); g.arc(0, 0, s, 0, 7); g.fill(); g.fillStyle = '#fff3a0'; g.beginPath(); g.arc(-s * .3, -s * .3, s * .35, 0, 7); g.fill(); } else if (d.k === 'h' || d.k === 'n') { g.fillStyle = d.k === 'h' ? '#f2f2f2' : '#4a6a3a'; g.fillRect(-s, -s * .8, s * 2, s * 1.6); g.fillStyle = d.k === 'h' ? '#e03040' : '#ffd166'; g.fillRect(-s * .2, -s * .55, s * .4, s * 1.1); if (d.k === 'h') g.fillRect(-s * .55, -s * .2, s * 1.1, s * .4); } else if (d.k === 'w') { g.fillStyle = '#b5773e'; g.fillRect(-s, -s * .6, s * 2, s * 1.2); g.fillStyle = '#8a5428'; g.fillRect(-s, s * .1, s * 2, s * .5); } else { g.rotate(.8); g.fillStyle = '#aab4c2'; g.fillRect(-s * .8, -s * .8, s * 1.6, s * 1.6); g.fillStyle = '#e0e6ee'; g.fillRect(-s * .8, -s * .8, s * 1.6, s * .4); } g.restore(); }
   // 건물·자원·캐릭터를 줄(y) 순서대로
   const ents = Z.filter(z => z.hp > 0 && z.x > vx0 - 2 && z.x < vx1 + 2 && z.y > vy0 - 2 && z.y < vy1 + 2); if (P.dead <= 0) ents.push(P); for (const q of Object.values(OP)) if (q.dead <= 0) ents.push(q); ents.sort((a, b) => a.y - b.y); let ei = 0;
   for (let y = y0; y <= y1; y++) {
@@ -866,14 +866,14 @@ function draw() {
   if (rain && phase === 'night' && OPT.gfx) drawRain();
   // 숫자 팝업
   g.textAlign = 'center'; g.font = `400 ${Math.round(SC * .38)}px 'Black Han Sans',sans-serif`;
-  for (const p of pops) { const [px, py] = W2S(p.x, p.y); const k = p.t / .7; g.globalAlpha = 1 - k * k; const sc2 = k < .15 ? 1 + (.15 - k) * 4 : 1; g.save(); g.translate(px, py); g.scale(sc2, sc2); g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(p.txt, 0, 0); g.fillStyle = p.c; g.fillText(p.txt, 0, 0); g.restore(); }
+  for (const p of pops) { const [px, py] = W2S(p.x, p.y); const k = p.t / .7; g.globalAlpha = 1 - k * k; const sc2 = k < .15 ? 1 + (.15 - k) * 4 : 1; drawT(p.txt, px, py, Math.round(SC * .38), p.c, 4, sc2); }
   g.globalAlpha = 1;
   g.restore();
   // 화면 가장자리 어둡게 + 밤 색감
-  const vg = g.createRadialGradient(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .4, innerWidth / 2, innerHeight / 2, Math.max(innerWidth, innerHeight) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,8,${.35 + dark * .3})`); g.fillStyle = vg; g.fillRect(0, 0, innerWidth, innerHeight);
+  if (dark <= .02) vign(g, innerWidth, innerHeight);
   if (phase === 'day' && dark < .3) { g.fillStyle = 'rgba(255,220,150,.05)'; g.fillRect(0, 0, innerWidth, innerHeight); }
   if (hurtFlash > 0 || (P.hp < 30 && P.dead <= 0)) { const a = Math.max(hurtFlash, P.hp < 30 ? .25 + Math.sin(performance.now() / 200) * .1 : 0); const gr = g.createRadialGradient(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .35, innerWidth / 2, innerHeight / 2, Math.max(innerWidth, innerHeight) * .7); gr.addColorStop(0, 'rgba(180,0,20,0)'); gr.addColorStop(1, `rgba(180,0,20,${a})`); g.fillStyle = gr; g.fillRect(0, 0, innerWidth, innerHeight); }
-  if (P.dead > 0 && !over) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, innerWidth, innerHeight); g.fillStyle = '#fff'; g.font = `400 ${Math.round(SC * .8)}px 'Black Han Sans',sans-serif`; g.textAlign = 'center'; g.fillText('부활까지 ' + Math.ceil(P.dead), innerWidth / 2, innerHeight / 2); }
+  if (P.dead > 0 && !over) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(128,128,128,.85)'; g.fillRect(0, 0, innerWidth, innerHeight); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, innerWidth, innerHeight); g.fillStyle = '#fff'; g.font = `400 ${Math.round(SC * .8)}px 'Black Han Sans',sans-serif`; g.textAlign = 'center'; g.fillText('부활까지 ' + Math.ceil(P.dead), innerWidth / 2, innerHeight / 2); }
   if (TOUCH) for (const k of ['L', 'R']) { const t = TS[k]; if (!t) continue; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.beginPath(); g.arc(t.ox, t.oy, 50, 0, 7); g.stroke(); const dx = t.x - t.ox, dy = t.y - t.oy, l = Math.min(50, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); g.fillStyle = k === 'R' ? 'rgba(255,90,100,.6)' : 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(t.ox + Math.cos(a) * l, t.oy + Math.sin(a) * l, 22, 0, 7); g.fill(); }
   overlayX(); animOver(); TUT.draw();
   drawMini();
@@ -1013,7 +1013,7 @@ function drawZombie(z, alpha = 1, lieAng = null, lie = 0) {
   if (z.air > 0) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, s * .2, s * .3, s * .2, 0, 0, 7); g.fill(); g.translate(0, -s * .55); g.scale(1.18, 1.18); }
   if (z.t === 'stalk' && !lie && running) g.globalAlpha = alpha * (hit0(z) ? 1 : clamp(1.25 - dist(z.x, z.y, P.x, P.y) / 5, .13, 1));
   if (lie) { g.rotate(lieAng); g.scale(1 + lie * .15, 1 - lie * .25); }
-  else { const sh = g.createRadialGradient(s * .05, s * .12, 0, s * .05, s * .12, s * .48); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.beginPath(); g.ellipse(s * .05, s * .12, s * .48, s * .36, 0, 0, 7); g.fill(); g.rotate(z.ang); }
+  else { if (!NOSH) { const sh = g.createRadialGradient(s * .05, s * .12, 0, s * .05, s * .12, s * .48); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.beginPath(); g.ellipse(s * .05, s * .12, s * .48, s * .36, 0, 0, 7); g.fill(); } g.rotate(z.ang); }
   const sw = lie ? 0 : Math.sin(z.wob) * .1, skin = hit ? '#fff' : d.skin;
   // 다리 (한쪽 질질 끌기)
   g.fillStyle = '#23232a'; g.beginPath(); g.ellipse(sw * s * 1.2, -s * .14 * wide, s * .13, s * .08, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(-s * .06 - sw * s * .4, s * .15 * wide, s * .13, s * .08, .3, 0, 7); g.fill();
@@ -1098,7 +1098,7 @@ function hud() {
   $('phaseS').textContent = phase === 'night' ? `남은 좀비 ${Z.filter(z => z.hp > 0).length + toSpawn.length}` : `해 지기까지 ${Math.max(0, Math.ceil(phaseT))}초`;
   hudX(); $('rW').textContent = res.w; $('rS').textContent = res.s; $('rC').textContent = res.c;
   if (phase !== ambPh) { ambPh = phase; SND.amb(phase === 'night'); }
-  const key = res.w + ',' + res.s + ',' + Math.min(res.c, 999) + ',' + nTurret(); if (key !== lastRes) { lastRes = key; buildBar(); }
+  const key = bCat + BUILD.map(b => { const c = buildCost(b.id); return (c.w || 0) + (c.w > res.w ? 'x' : '') + (c.s || 0) + (c.s > res.s ? 'x' : '') + (c.c || 0) + (c.c > res.c ? 'x' : ''); }).join(); if (key !== lastRes) { lastRes = key; buildBar(); }
 }
 
 // ───────────────── 끝 ─────────────────
@@ -1310,7 +1310,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && run
 addEventListener('blur', () => { mouse.down = false; for (const k in K) K[k] = false; });
 let ambPh = '';
 window.__me = null;
-function loop() { const t = performance.now(); let dt = (t - last) / 1000; last = t; if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05; requestAnimationFrame(loop); try { animTick(dt); if (running || over) { window.__me = P; update(dt); draw(); } else drawTitleBg(dt); } catch (e) { console.error(e); } }
+function loop() { const t = performance.now(); let dt = (t - last) / 1000; last = t; qTick(dt * 1000); if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05; requestAnimationFrame(loop); try { animTick(dt); if (running || over) { window.__me = P; update(dt); draw(); } else drawTitleBg(dt); } catch (e) { console.error(e); } }
 let tbT = 0, titleZ = [], titleFlash = 0;
 function drawTitleBg(dt) {
   tbT += dt;

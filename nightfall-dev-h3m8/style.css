@@ -277,7 +277,7 @@ body.touch #build{transform:translateX(-50%) scale(.72);transform-origin:bottom 
 @media (max-height:480px) and (min-width:701px){.lg{--h:62px}.lgT{margin-top:2px;font-size:12px}#mTop{flex-wrap:nowrap;gap:5px}#mTop button{padding:6px 8px;font-size:11px;white-space:nowrap}}
 
 /* ── 애니메이션 ── */
-#cv{transition:filter .5s}body.dead:not(.touch) #cv{filter:grayscale(.85) brightness(.65)}#cv.camIn{animation:camIn 1.25s cubic-bezier(.2,.8,.2,1)}@keyframes camIn{from{transform:scale(1.35)}}
+#cv.camIn{animation:camIn 1.25s cubic-bezier(.2,.8,.2,1)}@keyframes camIn{from{transform:scale(1.35)}}
 #fxN{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:#020103}
 #fxN.nite{animation:nite 1.8s linear}@keyframes nite{0%{opacity:0}5%{opacity:.85}12%{opacity:.1}24%{opacity:.95}32%{opacity:.25}46%,62%{opacity:1}100%{opacity:0}}
 #fxN.morn{background:linear-gradient(100deg,transparent 20%,rgba(255,214,130,.75) 45%,rgba(255,240,205,.9) 50%,rgba(255,190,100,.6) 56%,transparent 80%) 0 0/260% 100%;animation:morn 1.8s ease-out}@keyframes morn{0%{opacity:0;background-position:110% 0}25%{opacity:.8}100%{opacity:0;background-position:-20% 0}}
