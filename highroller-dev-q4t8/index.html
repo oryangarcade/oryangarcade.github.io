@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>[테스트] 오량 하이롤러 | 오량 아케이드</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head><body>
+<canvas id="bg"></canvas>
+<a id="oaMark" href="/" title="오량 아케이드로"><img src="/assets/mark.svg" alt="오량 아케이드" width="24" height="24"></a>
+
+<div id="app" class="off">
+  <aside id="side">
+    <div class="panel blindP" id="blindP">
+      <div class="bTop"><div class="chipI" id="bChip"></div><div><div class="bName" id="bName">스몰 블라인드</div><div class="bDesc" id="bDesc"></div></div></div>
+      <div class="bTgt"><small>목표 점수</small><b id="bTarget">300</b><span class="rew" id="bRew"></span></div>
+    </div>
+    <div class="panel scoreP"><small>라운드 점수</small><b id="rScore">0</b><div class="bar"><i id="rBar"></i></div></div>
+    <div class="panel handP" id="handP">
+      <div class="hName"><b id="hName">&nbsp;</b><span id="hLv"></span></div>
+      <div class="cm"><div class="chips" id="cV">0</div><div class="xx">×</div><div class="mult" id="mV">0</div></div>
+    </div>
+    <div class="stats">
+      <div class="st"><small>핸드</small><b id="sHands" class="cBlue">4</b></div>
+      <div class="st"><small>버리기</small><b id="sDisc" class="cRed">3</b></div>
+      <div class="st money"><small>돈</small><b id="sMoney">$4</b></div>
+      <div class="st"><small>앤티</small><b id="sAnte">1<i>/8</i></b></div>
+      <div class="st"><small>라운드</small><b id="sRound">1</b></div>
+    </div>
+    <div class="sideBtns"><button id="bInfo" class="ghost">족보</button><button id="bOpt" class="ghost">설정</button></div>
+  </aside>
+
+  <main id="board">
+    <div id="topRow">
+      <div class="slotWrap"><div id="jokers" class="slots"></div><small class="cnt" id="jCnt">0/5</small></div>
+      <div class="slotWrap cw"><div id="cons" class="slots"></div><small class="cnt" id="cCnt">0/2</small></div>
+    </div>
+    <div id="playArea"><div id="handHint"></div></div>
+    <div id="handArea"></div>
+    <div id="ctrl">
+      <button id="bPlay" class="big play" disabled>핸드 내기</button>
+      <div class="sort"><small>정렬</small><div><button id="bSortR">숫자</button><button id="bSortS">무늬</button></div></div>
+      <button id="bDisc" class="big disc" disabled>버리기</button>
+    </div>
+    <div id="deck" title="덱"><div class="cb"></div><div class="cb"></div><div class="cb"></div><span id="deckN">52/52</span></div>
+    <div id="layer"></div>
+
+    <section id="blinds" class="over" hidden><div class="bl" id="blList"></div></section>
+    <section id="cash" class="over" hidden><div class="panel cashP"><div class="ttl2">라운드 클리어!</div><div id="cashL"></div><button id="bCash" class="big gold">받기</button></div></section>
+    <section id="shop" class="over" hidden>
+      <div class="panel shopP">
+        <div class="shopHead"><div class="ttl2">상점</div><div class="shopBtns"><button id="bReroll" class="big green">새로고침 <y id="rrCost">$5</y></button><button id="bNext" class="big red">다음 라운드 ▶</button></div></div>
+        <div id="shopItems"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="tip" hidden></div>
+<div id="pops"></div>
+
+<section id="title" class="full">
+  <div class="tWrap">
+    <div class="logoFan" id="logoFan"></div>
+    <h1 class="logo"><span>오량</span><b>하이롤러</b></h1>
+    <div class="tSub">족보를 맞추고, 조커를 모아서, 점수를 터뜨려라</div>
+    <div class="tBtns"><button id="bNew" class="big red">새 게임</button><button id="bCont" class="big blue" hidden>이어하기</button></div>
+    <div class="tBest" id="tBest"></div>
+    <details class="howto"><summary>하는 법</summary>
+      <ol><li>손패에서 카드를 최대 <b>5장</b> 골라 <b>핸드 내기</b>. 포커 족보대로 <c>칩</c> × <m>배율</m>만큼 점수를 얻어.</li>
+      <li>정해진 핸드 횟수 안에 <b>목표 점수</b>를 넘기면 라운드 클리어. 마음에 안 드는 카드는 <b>버리기</b>로 바꿀 수 있어.</li>
+      <li>번 돈으로 상점에서 <b>조커</b>를 사. 조커는 왼쪽부터 순서대로 발동하니까 <b>끌어서 순서</b>를 바꿔봐.</li>
+      <li>앤티마다 스몰 → 빅 → <b>보스</b> 블라인드. 앤티 8 보스를 깨면 클리어!</li></ol>
+    </details>
+  </div>
+</section>
+<section id="end" class="full" hidden><div class="panel endP"><div class="ttl2" id="endT">게임 오버</div><div id="endS"></div><div class="tBtns"><button id="bAgain" class="big red">다시 하기</button><button id="bEndless" class="big blue" hidden>계속 하기 (무한)</button><button id="bHome" class="big ghost">처음으로</button></div></div></section>
+<section id="info" class="full dim" hidden><div class="panel infoP"><div class="ttl2">족보 <small>레벨 · 칩 × 배율 · 낸 횟수</small></div><div id="infoL"></div><button class="big ghost" data-close>닫기</button></div></section>
+<section id="opts" class="full dim" hidden><div class="panel optP"><div class="ttl2">설정</div>
+  <label class="row"><span>효과음</span><button id="oSnd" class="tog"></button></label>
+  <label class="row"><span>게임 속도</span><span class="seg" id="oSpd"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button><button data-v="4">4×</button></span></label>
+  <div class="tBtns"><button id="oQuit" class="big ghost">포기하고 처음으로</button><button class="big blue" data-close>닫기</button></div></div></section>
+
+<script type="module" src="game.js?v=1"></script>
+</body></html>
