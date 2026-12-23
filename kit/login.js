@@ -8,7 +8,9 @@ const GAMES={
  corebreaker:{name:'코어 브레이커',key:'coreBreaker.v4',mount:'#menu .mb',btn:'',hud:['#btnMenu','before','pointer-events:auto;min-width:58px;height:52px;margin-right:6px;padding:0 9px;border-radius:14px;border:1px solid #ffffff26;background:#0d0a14e6;color:#fff;font-weight:800;font-size:14px;line-height:1.2'],
   prog:s=>num(s.runs)*1e5+Math.max(num(s.bestAll),num(s.best)),sum:s=>`최고 ${n(Math.max(num(s.bestAll),num(s.best)))}m · 환생 ${n(s.runs)}회`},
  jumptower:{name:'점프 타워',key:'jumptower-v1',mount:'#pMp',after:1,btn:'ghost',hud:['#top','append',''],
-  prog:s=>num(s.clears)*1e4+num(s.sclears)*3e3+(s.fl||[]).length*100+(s.ach||[]).length*50+(s.own||[]).length*50+num(s.gems),sum:s=>`클리어 ${n(s.clears)}회 · 도전과제 ${(s.ach||[]).length}개 · 젬 ${n(s.gems)}`}
+  prog:s=>num(s.clears)*1e4+num(s.sclears)*3e3+(s.fl||[]).length*100+(s.ach||[]).length*50+(s.own||[]).length*50+num(s.gems),sum:s=>`클리어 ${n(s.clears)}회 · 도전과제 ${(s.ach||[]).length}개 · 젬 ${n(s.gems)}`},
+ dalbammart:{name:'달밤마트 야간알바',key:'dalbam1',watch:1,mount:'#title .row',after:1,btn:'',css:'margin-top:8px;color:#17152b;font-weight:600',
+  prog:s=>Math.max(0,num(s.day)-1)*1e7+num(s.money),sum:s=>`${n(s.day)}일차 · 모은 돈 ${n(s.money)}원`}
 };
 const G=GAMES[GID];if(!G)return console.warn('[오량 로그인] 모르는 게임:',GID);
 const CFG={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};
@@ -37,7 +39,7 @@ function dlg(title,text,btns,must){if(document.pointerLockElement)document.exitP
  for(const[t,cls,fn,sub]of btns){const b=document.createElement('button');b.className=cls||'';if(cls==='g')b.innerHTML='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.500c0-1.600-.2-3.100-.4-4.500H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.500z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-7.900-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';b.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;b.appendChild(s)}b.onclick=fn;card.appendChild(b)}bg.hidden=false;card.querySelector('button')?.focus()}
 // 메뉴 버튼
 const mb=document.createElement('button');mb.type='button';mb.id='oaLogin';mb.className=G.btn||'';mb.onclick=()=>panel();
-mb.style.gridColumn='1/-1';const at=document.querySelector(G.mount);if(at)G.after?at.after(mb):at.prepend(mb);else{mb.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#2a2142;color:#fff;font-weight:700';document.body.appendChild(mb)}
+mb.style.gridColumn='1/-1';if(G.css)mb.style.cssText+=';'+G.css;const at=document.querySelector(G.mount);if(at)G.after?at.after(mb):at.prepend(mb);else{mb.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#2a2142;color:#fff;font-weight:700';document.body.appendChild(mb)}
 const hb=document.createElement('button');hb.type='button';hb.id='oaHud';hb.onclick=e=>{e.stopPropagation();hb.blur();panel()};{const h=G.hud&&document.querySelector(G.hud[0]);if(h){hb.style.cssText=G.hud[2];h[G.hud[1]](hb)}}
 const label=()=>{hb.textContent=user?stopped?'저장 멈춤':'내 계정':'로그인';hb.title=user?'클라우드 저장 중':'구글 로그인하고 기록 저장하기';mb.textContent=user?'로그인됨 · '+(stopped?'저장 멈춤':'클라우드 저장 중'):'구글 로그인 · 기록 저장'};label();
 const ago=()=>{if(!savedAt)return '아직 저장 전';const s=(Date.now()-savedAt)/1000|0;return s<60?'방금 저장됨':(s/60|0)+'분 전 저장됨'};
@@ -49,7 +51,9 @@ function login(){if(!ready){toast(fail||'로그인 준비 중이야. 잠깐 뒤�
 /* ---------- 저장·불러오기 ---------- */
 const ref=()=>db.collection('gsave').doc(user.uid+'_'+GID);
 function apply(c){locked=true;put(G.key,c.d);setMark(c.at);put('oa-msg-'+GID,'1');location.reload()}
-async function push(force){if(!live||stopped||busy||!user)return false;const d=get(G.key);if(!d||!parse(d))return false;if(!force&&!dirty)return true;busy=true;const at=Date.now(),base=mark().at||0;
+// watch: localStorage.키=값 으로 바로 저장하는 게임은 setItem을 안 거쳐서, 값이 달라졌는지 직접 본다
+let seen=get(G.key);
+async function push(force){if(G.watch&&!busy){const c=get(G.key);if(c!==seen){seen=c;dirty=true}}if(!live||stopped||busy||!user)return false;const d=get(G.key);if(!d||!parse(d))return false;if(!force&&!dirty)return true;busy=true;const at=Date.now(),base=mark().at||0;
  try{const r=await db.runTransaction(async t=>{const c=await t.get(ref());if(c.exists&&c.data().at!==base)return 0;t.set(ref(),{uid:user.uid,g:GID,d,at});return 1});
   if(!r){stopped=true;label();dlg('다른 기기에서 플레이했어','더 최근에 저장된 기록이 있어. 기록이 꼬이지 않게 이 기기 저장은 멈췄어.',[['최신 기록 불러오기','m',()=>location.reload()],['나중에','',close]]);return false}
   setMark(at);dirty=false;lastPush=savedAt=at;return true}catch(e){console.warn('[오량 로그인] 저장 실패',e&&e.code);return false}finally{busy=false}}
