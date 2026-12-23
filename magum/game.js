@@ -580,7 +580,7 @@ function renderRank(p){p.insertAdjacentHTML('beforeend','<div class="sect">🏆 
  msg('불러오는 중…');rankPush(true);FB.db.collection('mgrank').orderBy('best','desc').limit(50).get().then(qs=>{box.innerHTML='';let i=0;qs.forEach(d=>{const v=d.data();i++;const me=d.id===FB.user.uid;const r=document.createElement('div');r.className='rk'+(me?' me':'');const md=i===1?'🥇':i===2?'🥈':i===3?'🥉':i;const a=document.createElement('div');a.className='rn';a.textContent=md;const nm=document.createElement('div');nm.className='rx';const nb=document.createElement('b');nb.textContent=String(v.nick||'마검사').slice(0,10);const sm=document.createElement('span');sm.textContent='환생 '+(v.re|0)+' · +'+(v.enh|0)+' 마검 · 전투력 '+fmt(v.pw||0);nm.append(nb,sm);const st=document.createElement('div');st.className='rs';st.textContent='STAGE '+(v.best|0);r.append(a,nm,st);box.appendChild(r)});if(!i)msg('아직 아무도 없어. 1등 먹자!')}).catch(e=>{msg('랭킹을 못 불러왔어 ('+((e&&e.code)||'오류')+')<br>Firebase 보안 규칙에 mgrank 컬렉션 허용이 필요할 수 있어')})}
 
 /* ================= LAYOUT & LOOP ================= */
-function resize(){DPR=Math.min(2,devicePixelRatio||1);const app=$('app').getBoundingClientRect();BW=app.width;BH=Math.round(Math.max(230,Math.min(BW*.68,innerHeight*.4)));GY=BH*.8;bc.width=Math.round(BW*DPR);bc.height=Math.round(BH*DPR);bc.style.height=BH+'px';for(const k in LAY)delete LAY[k];B.hero.x=hx();B.hero.y=hy();if(B.mon){B.mon.tx=BW*.7;if(!B.walk)B.mon.x=B.mon.tx}fxResize()}
+function resize(){DPR=Math.min(2,devicePixelRatio||1);const app=$('app').getBoundingClientRect();const land=innerHeight<=520&&innerWidth>innerHeight;BW=land?$('bw').getBoundingClientRect().width:app.width;BH=Math.round(land?Math.max(170,innerHeight-$('bw').getBoundingClientRect().top-$('skills').offsetHeight):Math.max(230,Math.min(BW*.68,innerHeight*.4)));GY=BH*.8;bc.width=Math.round(BW*DPR);bc.height=Math.round(BH*DPR);bc.style.height=BH+'px';for(const k in LAY)delete LAY[k];B.hero.x=hx();B.hero.y=hy();if(B.mon){B.mon.tx=BW*.7;if(!B.walk)B.mon.x=B.mon.tx}fxResize()}
 let last=0,acc=0;
 function frame(ts){const gap=last?(ts-last)/1000:0;if(gap>2&&!document.hidden&&!HIDE_AT)catchUp(gap,gap>=20);if(!document.hidden&&gap>0&&gap<=2)S.tot.play=(S.tot.play||0)+gap;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;bstep(dt);trackGps(dt);const t=ts/1000;bdraw(t);
  /* coins & sparks */
@@ -614,5 +614,5 @@ if(window.OAA){
  });
 }
 {const b=$('sndB');const u=()=>{b.textContent=MUTE?'🔇':'🔊';b.title=MUTE?'소리 켜기':'소리 끄기'};u();b.onclick=()=>{MUTE=!MUTE;try{localStorage.setItem('magum-mute',MUTE?'1':'0')}catch(e){}u();if(!MUTE){ac();sfx('coin')}toast(MUTE?'🔇 소리 끔':'🔊 소리 켬')}}
-load();padInv();qReset();$('acct').onclick=acctOv;addEventListener('resize',resize);resize();uiStage();uiSkills();renderPanel();hudU(true);offline();requestAnimationFrame(frame);initFB();
+load();padInv();qReset();$('acct').onclick=acctOv;addEventListener('resize',resize);resize();uiStage();uiSkills();resize();renderPanel();hudU(true);offline();requestAnimationFrame(frame);initFB();
 })();

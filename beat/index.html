@@ -68,7 +68,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .song .go{display:none;margin-top:10px;width:100%;border:none;border-radius:10px;padding:10px;font:900 15px 'Noto Sans KR';color:#07040e;background:linear-gradient(90deg,#3affe0,#7affb0);cursor:pointer}
 .song.pick .go{display:block}
 #setBtn{display:none}
-@media(max-width:700px){.set{display:none!important}.set.open{display:flex!important;bottom:52px;border-radius:16px 16px 0 0;max-height:60vh;overflow:auto}#setBtn{display:block;position:fixed;right:12px;bottom:12px;z-index:7;border:none;border-radius:999px;padding:10px 16px;font:900 13px "Noto Sans KR";color:#fff;background:linear-gradient(90deg,#ff3ad0,#a33aff);box-shadow:0 4px 16px rgba(255,58,208,.45)}#setBtn.open{background:#2a1d40}}
+@media(max-width:700px),(max-height:520px){.set{display:none!important}.set.open{display:flex!important;bottom:52px;border-radius:16px 16px 0 0;max-height:60vh;overflow:auto}#setBtn{display:block;position:fixed;right:12px;bottom:12px;z-index:7;border:none;border-radius:999px;padding:10px 16px;font:900 13px "Noto Sans KR";color:#fff;background:linear-gradient(90deg,#ff3ad0,#a33aff);box-shadow:0 4px 16px rgba(255,58,208,.45)}#setBtn.open{background:#2a1d40}}
 .set{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;background:rgba(7,4,14,.92);border-top:1px solid rgba(255,255,255,.1);font-size:12px;flex-wrap:wrap;z-index:6}
 .set label{display:flex;align-items:center;gap:6px}.set input[type=checkbox]{accent-color:#ff3ad0;width:16px;height:16px}
 .set input[type=range]{width:110px;accent-color:#ff3ad0}
@@ -92,6 +92,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pv,#rGraph{position:static;inset:auto}.pv{display:none;width:100%;height:110px;margin-top:8px;border-radius:10px;background:rgba(0,0,0,.4)}.song.pick .pv{display:block}
 #cdn{position:fixed;inset:0;display:grid;place-items:center;z-index:40;pointer-events:none;font-family:'Black Han Sans',sans-serif;font-size:min(34vw,220px);color:#fff;text-shadow:0 0 30px #ff3ad0,0 0 60px #3affe0}#cdn[hidden]{display:none}#cdn.pop{animation:cdp 1s ease-out}@keyframes cdp{0%{transform:scale(1.6);opacity:0}15%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.8);opacity:0}}#pause .bt small{opacity:.5;font-size:.7em;margin-left:6px}@media (hover:none){#pause .bt small{display:none}}.cdOpt{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;opacity:.75;margin-top:6px}
 #setBar .pOn{color:#7affc8;font-weight:900}#prac{background:#1a1030;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 6px;font-family:inherit}
+/* ── 폰 최적화 ── */
+#tPause{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,6,20,.55);color:#fff;font-size:18px}#tPause[hidden]{display:none}
+@media (pointer:coarse){#hint{display:none!important}.bt{min-height:40px}#pause .bt{min-height:48px;padding:10px 26px;font-size:16px}.set label{min-height:38px}.set input[type=range]{height:34px;width:130px}.set input[type=checkbox]{width:22px;height:22px}#setBtn{min-height:44px}.song .rk{min-height:42px}#sbar input,#sbar select{min-height:40px;font-size:16px}.cdOpt input{width:22px;height:22px}}
+@media (max-width:480px){.bar{gap:6px;margin-bottom:8px}.bt{padding:8px 11px}#tabs span{width:0!important}#dif .bt{padding:8px 12px}}
+@media (max-width:390px){.bar{gap:5px}.bt,#dif .bt,.tabs .bt{padding:8px 8px;font-size:12px}#tabs span{display:none}}
+/* 폰 가로: 왼쪽 메뉴, 오른쪽 곡 목록 */
+@media (max-height:520px) and (orientation:landscape){#sel.on{display:grid;grid-template-columns:304px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);gap:4px 14px;padding:10px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+#sel>*{grid-column:1}#sel .logo{font-size:25px;margin-top:40px;letter-spacing:.04em;text-align:center}#sel .sub,#sel .cr{display:none}#sel .bar{margin:0;gap:6px}#sel .bt{padding:7px 9px;font-size:12.5px}#tabs span{width:0!important}#sbar input{width:140px}
+#list{grid-column:2;grid-row:1/-1;align-self:stretch;width:100%;padding:2px 2px 70px}.set.open{bottom:0!important;left:auto;right:0;width:min(430px,58vw);max-height:100dvh!important;border-radius:0!important;padding:12px 12px 66px;justify-content:flex-start;z-index:8!important}#setBtn{z-index:9!important}#res .g{font-size:70px}#res .sc{font-size:28px;margin:2px 0}#res .st{margin:6px 0}#rGraph{height:200px}.rr{width:min(420px,48vw)}#pause h2{font-size:26px;margin-bottom:2px}#pause .bt{min-height:42px}}
 </style>
 <script src="/assets/track.js" defer></script>
 <script src="/assets/admin-kit.js?v=2"></script>
@@ -134,6 +143,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="sync" class="scr"><h2>SYNC</h2><div id="syncT"></div><div id="syncN"></div><div class="bar"><button class="bt on" id="syncGo">시작</button><button class="bt" id="syncBack">닫기</button></div></div>
 <div id="keys" class="scr"><h2>KEY CONFIG</h2><div style="font-size:13px;opacity:.7">바꿀 칸을 누른 다음 원하는 키를 눌러 · ESC 취소</div><div id="kcSlots"></div><div class="bar"><button class="bt" id="kcReset">기본값</button><button class="bt on" id="kcBack">완료</button></div></div>
 <div id="load" class="scr"><div id="loadT">불러오는 중…</div></div>
+<button id="tPause" aria-label="일시정지" hidden>⏸</button>
 <div id="hint">ESC / 판정선 반대쪽 두 손가락 터치 = 일시정지</div>
 
 <script>
@@ -326,6 +336,7 @@ function edDraw(){requestAnimationFrame(edDraw);if(!ED.s||!$('ed').classList.con
 requestAnimationFrame(edDraw);
 
 myLoad();
+const TOUCHD=matchMedia('(pointer:coarse)').matches;if(TOUCHD)$('sub').textContent='좋아하는 mp3 넣으면 채보가 자동으로 · 레인을 터치해서 쳐';$('tPause').onclick=()=>pause();
 $('setBtn').onclick=()=>{const o=$('setBar').classList.toggle('open');$('setBtn').classList.toggle('open',o);$('setBtn').textContent=o?'✕ 닫기':'⚙️ 설정'};
 (function(){let n=0;const on=v=>{const h=document.querySelector('.hero');if(h)h.classList.toggle('drag',v)};
  addEventListener('dragenter',e=>{if(G)return;e.preventDefault();n++;on(true)});addEventListener('dragover',e=>{if(!G)e.preventDefault()});
@@ -418,7 +429,7 @@ function drawGraph(){const c=$('rGraph'),dpr=Math.min(2,devicePixelRatio||1),w=c
 
 /* ---------- 게임 ---------- */
 let G=null;
-function show(id){['sel','pause','res','load','sync','keys','rank','ed'].forEach(k=>$(k).classList.toggle('on',k===id));$('oaMark').style.display=(id==='sel'||id==='res')?'flex':'none';$('setBtn').style.visibility=id==='sel'?'visible':'hidden';if(id!=='sel'){$('setBar').classList.remove('open');$('setBtn').classList.remove('open');$('setBtn').textContent='⚙️ 설정'}$('hint').style.display=id===null?'block':'none'}
+function show(id){['sel','pause','res','load','sync','keys','rank','ed'].forEach(k=>$(k).classList.toggle('on',k===id));$('oaMark').style.display=(id==='sel'||id==='res')?'flex':'none';$('setBtn').style.visibility=id==='sel'?'visible':'hidden';$('tPause').hidden=!!id||!TOUCHD;if(id!=='sel'){$('setBar').classList.remove('open');$('setBtn').classList.remove('open');$('setBtn').textContent='⚙️ 설정'}$('hint').style.display=id===null?'block':'none'}
 async function start(s){stopPrev();vidOff();if(CFG.hs){ac();loadKick()}show('load');$('loadT').textContent='불러오는 중…';
  try{const buf=s.my?await myBuf(s):await getBuf('songs/'+s.id+'.mp3');if(s.my&&MODE!==4&&!(s.chartsK&&s.chartsK[MODE]))await myModes(s);const notes=s.my?(MODE===4?s.charts:s.chartsK[MODE])[DIF]:(await chartsOf(s))[DIF];
   CL=PAL[MODE];G={s,K:MODE,bk:s.id+DIF+(MODE===4?'':'k'+MODE),cov:cover(s,256),buf,notes:notes.map(n=>({t:n[0]/1000,l:n[1],len:(n[2]||0)/1000,h:0})),dif:DIF,score:0,combo:0,maxc:0,cnt:[0,0,0,0],judge:null,jt:0,fx:[],press:Array(MODE).fill(0),down:Array(MODE).fill(0),hold:Array(MODE).fill(null),hist:[],ni:0,life:80,fast:0,slow:0,devs:[],fs:null,fst:0,shake:0,paused:false,done:false,bpm:s.bpm||120,flash:0,conf:Array(MODE).fill(0),pops:[],zoom:1,lastBar:-1,beam:[0,0,0,0,0,0,0,0],missL:[0,0,0,0,0,0,0,0],mile:null,rate:PRAC,boff:(s.off||0)/1000};

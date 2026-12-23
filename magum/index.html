@@ -137,6 +137,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0912;color:#f2ecff;
 .rx{flex:1;min-width:0}.rx b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rx span{font-size:11px;opacity:.7}
 .rs{font-family:'Black Han Sans';font-size:15px;color:#ffd36a}
 .bigb:disabled{opacity:.4}
+/* ── 폰 최적화 ── */
+@media (pointer:coarse){.top .pill{min-height:36px}#arc{width:38px!important;height:38px!important}.mul button{min-height:38px;padding:5px 16px}#autoBoss{min-height:36px;padding:6px 12px;font-size:12px}.bb small{font-size:11px}.note{font-size:12px}.bb{min-height:42px}}
+@media (max-width:560px){.tab{flex:1 0 auto;padding:11px 0;font-size:12px;letter-spacing:-.4px}.tabs{gap:3px;padding:6px 6px 0}.top{gap:4px;padding:8px 8px 6px}.top .pill{font-size:12px;padding:5px 7px}#acct{max-width:84px}.inv .h{font-size:11px}}
+/* 폰 가로: 왼쪽은 전투, 오른쪽은 메뉴 */
+@media (max-height:520px) and (orientation:landscape){#app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto auto minmax(0,1fr);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.top{grid-column:1/-1;grid-row:1}#bw{grid-column:1;grid-row:2/4;align-self:start}.skills{grid-column:1;grid-row:3;align-self:end;z-index:2}.tabs{grid-column:2;grid-row:2;padding-top:0}.tab{flex:1 0 auto;padding:10px 4px}#panel{grid-column:2;grid-row:3;min-height:0}
+@supports (display:grid){#auto{white-space:nowrap;font-size:11px}}
+#ov{gap:8px;padding:10px;justify-content:safe center;overflow-y:auto}#ban{font-size:30px}}
+@media (max-height:520px) and (orientation:landscape) and (max-width:760px){.tabs{gap:2px;padding:0 4px}.tab{padding:11px 0;font-size:10.5px;letter-spacing:-.7px}}
 </style><script src="/assets/track.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
@@ -173,5 +182,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0912;color:#f2ecff;
 <div id="ov"></div>
 <div id="toast"></div>
 <script src="/assets/admin-kit.js?v=2"></script>
-<script src="game.js?v=20261221h"></script>
+<script src="game.js?v=20261223m"></script>
 </body></html>

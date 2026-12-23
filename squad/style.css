@@ -463,3 +463,19 @@ body.touch #feed>.kl{height:26px;font-size:11px}
 #dead.bomb .dw,#dead.bomb #dW{display:none}
 #dead.bomb #dTm{font-size:18px}
 .mb.act{right:140px;bottom:170px;width:72px;height:72px;background:rgba(255,70,85,.35);font-size:12px;line-height:1.2}
+
+/* ── 폰 최적화 ── */
+.mb.sk{display:grid;place-items:center;padding:0}.mb.sk[hidden]{display:none}.mb.sk span{display:grid;place-items:center}
+#mPing{right:270px;bottom:255px}#mBuy{right:270px;bottom:205px}#mLo{right:320px;bottom:255px}#mBuy{font-size:12px}
+body.touch #hud:has(#dead:not([hidden]):not(.bomb)) #mob{display:none}.kMb{display:none}body.touch .kPc{display:none}body.touch .kMb{display:inline}
+@media (orientation:landscape){body.touch #feed{right:62%}}
+@media (pointer:coarse){.sec .mini,.mini{min-height:36px;font-size:12.5px;padding:6px 12px}.help{font-size:12.5px}.sec small,.ag small{font-size:12px}.srow input[type=range]{height:36px}.srow input[type=number],.srow input[type=color]{min-height:40px}.srow input[type=checkbox]{width:26px;height:26px}.card{max-height:none}}
+@media (max-width:720px) and (orientation:portrait){.lobWrap{padding-top:52px}#oaMark{position:absolute}#lobby .modes{position:sticky;bottom:-16px;z-index:5;margin:4px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(15,25,35,0),rgba(15,25,35,.96) 22%)}.agPick{gap:6px}}
+#lobby>.lobWrap,.scr>.card{margin:auto}.scr{align-items:safe center}
+@media (max-height:520px) and (orientation:landscape){.lobWrap{width:min(760px,100%);padding-left:44px}.agPick{grid-template-columns:repeat(6,1fr)}.wpnPick{grid-template-columns:repeat(4,1fr)}#lobby .modes{position:sticky;bottom:-16px;z-index:5;padding:8px 0 12px;background:linear-gradient(180deg,rgba(15,25,35,0),rgba(15,25,35,.96) 22%)}}
+/* 세로: 체력·탄약은 맨 아래 줄, 조작 버튼은 그 위 */
+@media (orientation:portrait) and (max-width:720px){body.touch #mob{bottom:72px}body.touch #bot{left:8px;transform:scale(.82);transform-origin:bottom left;bottom:10px}body.touch #ammo{left:auto;right:12px;bottom:10px;transform:scale(.82);transform-origin:bottom right}
+body.touch #top{top:58px}body.touch #mini{top:104px}body.touch #feed{top:104px;right:8px;transform:none;align-items:flex-end}body.touch #joy{left:16px;bottom:24px}}
+@media (orientation:portrait) and (max-width:400px){body.touch #joy{left:2px;bottom:20px;transform:scale(.84);transform-origin:bottom left}#mLo{right:270px;bottom:305px}body.touch #mini{transform:scale(.8);transform-origin:top left}}
+@media (max-height:520px) and (orientation:landscape) and (max-width:780px){body.touch #ammo{left:166px;bottom:46px}}
+@media (max-height:350px) and (orientation:landscape){#mQ,#mE,#mX{bottom:226px}#mPing,#mLo{bottom:231px}#mBuy{bottom:181px}#mSwap{right:100px;bottom:166px}#mRel{right:36px;bottom:160px}}
