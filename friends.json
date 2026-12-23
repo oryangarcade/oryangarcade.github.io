@@ -38,7 +38,7 @@
         "WASD 이동 · Space 점프 · 우클릭 드래그 시점 · Shift 시프트락 · Esc 메뉴"
       ]
     ],
-    "img": "assets/jumptower.webp"
+    "img": "assets/jumptower.webp?v=2"
   },
   {
     "name": "코어 브레이커",
