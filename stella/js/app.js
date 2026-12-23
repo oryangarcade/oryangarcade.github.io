@@ -910,9 +910,13 @@ async function clInit() {
     firebase.auth().onAuthStateChanged(async u => {
       CL.user = u || null; CL.nick = '';
       if (u) { try { const d = await CL.db.collection('users').doc(u.uid).get(); CL.nick = ((d.exists && d.data().nick) || u.displayName || '플레이어').slice(0, 12); } catch (e) { CL.nick = (u.displayName || '플레이어').slice(0, 12); } await clPull(); }
-      clBtn();
+      if (!CL.pulling) xgClaim(); clBtn();
     });
-  } catch (e) { CL.ready = false; clBtn(); }
+  } catch (e) { CL.ready = false; clBtn(); xgClaim(); }
+}
+function xgClaim() {
+  if (!window.OAXG || DEV || CL.reload) return; S.xg = S.xg || []; const m = OAXG.take(S.xg); if (!m) return;
+  const v = OAXG.REW.st * m; S.coins += v; save(); hud(); refresh(); toast('🎄 크리스마스 선물 ⭐ +' + v.toLocaleString());
 }
 const SYNC_K = KEY + '-sync-' ;
 const syncGet = () => { try { return +localStorage.getItem(SYNC_K + (CL.user ? CL.user.uid : '')) || 0; } catch (e) { return 0; } };
@@ -930,7 +934,7 @@ async function clPull() {
     let take = false;
     if (!S.opened && !lc) take = true;
     else if (cc || C.opened) take = confirm('☁️ 클라우드에 저장된 기록이 있어.\n\n· 이 기기: 팩 ' + S.opened + '개 · 도감 ' + lc + '장 · ⭐' + S.coins.toLocaleString() + '\n· 클라우드: 팩 ' + (C.opened | 0) + '개 · 도감 ' + cc + '장 · ⭐' + ((C.coins | 0).toLocaleString()) + '\n\n[확인] 클라우드 기록 불러오기\n[취소] 이 기기 기록으로 클라우드 덮어쓰기');
-    if (take) { syncSet(cat); S = Object.assign(S, C); save(); toast('☁️ 클라우드 기록을 불러왔어'); setTimeout(() => location.reload(), 900); }
+    if (take) { CL.reload = true; syncSet(cat); S = Object.assign(S, C); save(); toast('☁️ 클라우드 기록을 불러왔어'); setTimeout(() => location.reload(), 900); }
     else (CL.pulling = false, clPush(true));
   } catch (e) { CL.ok = false; clBtn(); } CL.pulling = false;
 }

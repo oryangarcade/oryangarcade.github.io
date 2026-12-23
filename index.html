@@ -345,6 +345,7 @@ const ACH=[
  ['lo10','🚁','열 밤의 생존자','LIGHTS OUT 10번째 밤까지 버티기',80,c=>c.lo>=10],
  ['sq1','🎯','첫 출격','오량 스쿼드에서 트로피 얻기',15,c=>c.sq>=1],
  ['sq100','🏆','에이스 요원','오량 스쿼드 트로피 100',60,c=>c.sq>=100],
+ ['xg5','🎄','산타의 단골','크리스마스 선물 상자 5개 열기 (12/31까지)',40,c=>c.xg>=5],
  ['night','🌙','올빼미','밤 12시~4시에 접속',15,c=>c.night],
  ['reg','📅','단골손님','서로 다른 7일 동안 접속',30,c=>c.days>=7]];
 const TITLES=[[1,'뉴비'],[3,'단골'],[5,'오락실 고수'],[7,'고인물'],[9,'오량 레전드']];
@@ -354,7 +355,7 @@ function achCtx(){const a=lj('oa-ach')||{},ph=lj('oa-phone')||{},bt=lj('oa-beat'
  const vis=Object.keys(a.vis||{}).filter(k=>['vph','vs','vm','vy','vb','vst','vlo','vsq','vdr'].includes(k)).length;
  const sb=d.best||{};
  const mn=(...v)=>{v=v.filter(x=>+x>0);return v.length?Math.min(...v):0};
- return {stP:Math.max(sL.opened|0,sR.p|0),stC:Math.max(Object.keys(sL.cards||{}).filter(k=>sL.cards[k]).length,sR.d|0),lo:Math.max(nL.best|0,nR.b|0),sq:sqL.tro|0,vis,ph:ph.games|0,svT:+sb.t||0,svG:+d.games||0,mg:Math.max(mgL.best||0,mgL.max||0,mgC.best||0,mgC.max||0),re:Math.max(mgL.re|0,mgC.re|0),enh:Math.max(mgL.enh|0,mgC.enh|0),won:!!(mgL.won||mgC.won),
+ return {xg:['b1','b2','b3','b4','b5'].filter(k=>(lj('oa-xg')||{})[k]).length,stP:Math.max(sL.opened|0,sR.p|0),stC:Math.max(Object.keys(sL.cards||{}).filter(k=>sL.cards[k]).length,sR.d|0),lo:Math.max(nL.best|0,nR.b|0),sq:sqL.tro|0,vis,ph:ph.games|0,svT:+sb.t||0,svG:+d.games||0,mg:Math.max(mgL.best||0,mgL.max||0,mgC.best||0,mgC.max||0),re:Math.max(mgL.re|0,mgC.re|0),enh:Math.max(mgL.enh|0,mgC.enh|0),won:!!(mgL.won||mgC.won),
   ya:(ya.esc|0)+((yr.e||yr.n||yr.h)?1:0),yN:mn(ya.n,yr.n),yH:mn(ya.h,yr.h),night:!!a.night,bt:bt.plays|0,btS:bt.s|0,btFC:!!bt.fc,days:(a.days||[]).length}}
 function achCalc(){const c=achCtx();let xp=0,n=0;const got=ACH.map(b=>{const ok=!!b[5](c);if(ok){xp+=b[4];n++}return ok});const lv=1+Math.floor(Math.sqrt(xp/15));const cur=15*(lv-1)*(lv-1),nxt=15*lv*lv;let tt='뉴비';TITLES.forEach(t=>{if(lv>=t[0])tt=t[1]});return {xp,lv,tt,got,n,cur,nxt}}
 function achRender(){const r=achCalc();document.getElementById('achLv').textContent='Lv.'+r.lv;const pl=document.getElementById('plv');if(pl)pl.textContent='Lv.'+r.lv+' '+r.tt+' · 업적 '+r.n+'/'+ACH.length;return r}
@@ -434,6 +435,7 @@ for(const g of L){if(!g||!g.name||!/^https:\/\//.test(g.url||''))continue;n++;
  const a=E('a','play',g.btn||'▶ 플레이');a.href=g.url;bd.appendChild(a);c.appendChild(bd);box.appendChild(c)}
 window.oaFlt&&oaFlt();if(n){const k=document.getElementById('gcnt');if(k)k.textContent='🎮 게임 '+document.querySelectorAll('.games .cab').length+'개'}}catch(e){}})();
 </script>
+<script>window.OA_XG_UI=1</script><script src="/assets/xmas-gift.js?v=1"></script>
 <script src="/assets/share.js" defer></script>
 <script>(function(){var $=function(i){return document.getElementById(i)};
 $('shrB').onclick=function(){window.oaShare&&oaShare({title:'오량 아케이드',text:'설치 없이 바로 하는 무료 웹게임 오락실 🕹️ 같이 하자!',url:'https://oryangarcade.github.io/'})};
