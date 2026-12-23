@@ -32,6 +32,7 @@ function showResult(win) {
 }
 function onDawn(first) { if (first || isG()) return; if (day - 1 > META.best) { META.best = day - 1; META.bd = diff; } checkAch(); saveMeta(); }
 // ───────────────── 로그인·클라우드 ─────────────────
+function xgClaim() { if (!window.OAXG) return; META.xg = META.xg || []; const m = OAXG.take(META.xg); if (!m) return; const v = OAXG.REW.lo * m; META.bdg += v; saveMeta(); toast(`${ico('badge', 18)} 크리스마스 선물 <b>배지 +${v}</b>`); }
 const CLD = {
   db: null, user: null, nick: '', ok: true, t: 0, busy: false,
   async init() {
@@ -42,12 +43,12 @@ const CLD = {
       firebase.auth().onAuthStateChanged(async u => {
         this.user = u && !u.isAnonymous ? u : null; this.nick = '';
         if (this.user) { try { const d = await this.db.collection('users').doc(u.uid).get(); this.nick = ((d.exists && d.data().nick) || u.displayName || '플레이어').slice(0, 12); } catch (e) { this.nick = (u.displayName || '플레이어').slice(0, 12); } if (!$('nick').value) { $('nick').value = this.nick.slice(0, 8); try { localStorage.setItem('nf-nick', this.nick.slice(0, 8)); } catch (e) {} } await this.pull(); }
-        drawMenu();
+        xgClaim(); drawMenu();
       });
-    } catch (e) { this.db = null; } drawMenu();
+    } catch (e) { this.db = null; xgClaim(); } drawMenu();
   },
   // 두 기기 기록 합치기: 더 많이 한 쪽을 기준으로, 해금·최고 기록은 둘 다 살림
-  merge(a, b) { const hi = (a.xp | 0) >= (b.xp | 0) ? a : b, lo = hi === a ? b : a, m = Object.assign(META0(), lo, hi); m.ch = { ...lo.ch, ...hi.ch }; m.ach = { ...lo.ach, ...hi.ach }; m.seen = { ...lo.seen }; for (const k in hi.seen) m.seen[k] = Math.max(hi.seen[k], lo.seen?.[k] | 0); m.rec = (a.rec | 0) | (b.rec | 0); m.end = { ...(a.end || {}), ...(b.end || {}) }; for (const k of ['best', 'kills', 'runs', 'wins', 'hard', 'bat']) m[k] = Math.max(a[k] | 0, b[k] | 0); return m; },
+  merge(a, b) { const hi = (a.xp | 0) >= (b.xp | 0) ? a : b, lo = hi === a ? b : a, m = Object.assign(META0(), lo, hi); m.ch = { ...lo.ch, ...hi.ch }; m.ach = { ...lo.ach, ...hi.ach }; m.seen = { ...lo.seen }; for (const k in hi.seen) m.seen[k] = Math.max(hi.seen[k], lo.seen?.[k] | 0); m.rec = (a.rec | 0) | (b.rec | 0); m.xg = [...new Set([...(a.xg || []), ...(b.xg || [])])]; if (window.OAXG && m.xg.length > (hi.xg || []).length) m.bdg += OAXG.REW.lo * m.xg.filter(k => !(hi.xg || []).includes(k)).reduce((s, k) => s + OAXG.mult(k), 0); m.end = { ...(a.end || {}), ...(b.end || {}) }; for (const k of ['best', 'kills', 'runs', 'wins', 'hard', 'bat']) m[k] = Math.max(a[k] | 0, b[k] | 0); return m; },
   async pull() { this.busy = true; try { const d = await this.db.collection('nfsave').doc(this.user.uid).get(); if (d.exists) { const c = JSON.parse(d.data().d); if (c && c.v === 1) META = this.merge(META, c); } this.ok = true; } catch (e) { this.ok = false; } this.busy = false; if (this.ok) saveMeta(); },
   push() { if (!this.user || !this.db || this.busy) return; clearTimeout(this.t); this.t = setTimeout(async () => { try { await this.db.collection('nfsave').doc(this.user.uid).set({ d: JSON.stringify(META), at: Date.now() }); this.ok = true; } catch (e) { this.ok = false; } drawMenu(); }, 1500); },
   async rank(c0) { if (!this.user || !this.db || !META.best) return; try { await this.db.collection('nfrank').doc(this.user.uid).set({ n: (this.nick || '플레이어').slice(0, 12), b: META.best | 0, df: META.bd | 0, k: META.kills | 0, lv: lvOf(META.xp), c: c0 || META.sel, t: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { if (!c0 && META.sel === 'hayun') return this.rank('leader'); console.warn('rank', e.code || e); } },
