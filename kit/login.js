@@ -5,9 +5,9 @@
 (()=>{
 const me=document.currentScript,GID=me.dataset.game,num=v=>(+v||0),n=v=>num(v).toLocaleString('ko-KR');
 const GAMES={
- corebreaker:{name:'코어 브레이커',key:'coreBreaker.v4',mount:'#menu .mb',btn:'',
+ corebreaker:{name:'코어 브레이커',key:'coreBreaker.v4',mount:'#menu .mb',btn:'',hud:['#btnMenu','before','pointer-events:auto;min-width:58px;height:52px;margin-right:6px;padding:0 9px;border-radius:14px;border:1px solid #ffffff26;background:#0d0a14e6;color:#fff;font-weight:800;font-size:14px;line-height:1.2'],
   prog:s=>num(s.runs)*1e5+Math.max(num(s.bestAll),num(s.best)),sum:s=>`최고 ${n(Math.max(num(s.bestAll),num(s.best)))}m · 환생 ${n(s.runs)}회`},
- jumptower:{name:'점프 타워',key:'jumptower-v1',mount:'#pMp',after:1,btn:'ghost',
+ jumptower:{name:'점프 타워',key:'jumptower-v1',mount:'#pMp',after:1,btn:'ghost',hud:['#top','append',''],
   prog:s=>num(s.clears)*1e4+num(s.sclears)*3e3+(s.fl||[]).length*100+(s.ach||[]).length*50+(s.own||[]).length*50+num(s.gems),sum:s=>`클리어 ${n(s.clears)}회 · 도전과제 ${(s.ach||[]).length}개 · 젬 ${n(s.gems)}`}
 };
 const G=GAMES[GID];if(!G)return console.warn('[오량 로그인] 모르는 게임:',GID);
@@ -38,7 +38,8 @@ function dlg(title,text,btns,must){if(document.pointerLockElement)document.exitP
 // 메뉴 버튼
 const mb=document.createElement('button');mb.type='button';mb.id='oaLogin';mb.className=G.btn||'';mb.onclick=()=>panel();
 mb.style.gridColumn='1/-1';const at=document.querySelector(G.mount);if(at)G.after?at.after(mb):at.prepend(mb);else{mb.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#2a2142;color:#fff;font-weight:700';document.body.appendChild(mb)}
-const label=()=>{mb.textContent=user?'로그인됨 · '+(stopped?'저장 멈춤':'클라우드 저장 중'):'구글 로그인 · 기록 저장'};label();
+const hb=document.createElement('button');hb.type='button';hb.id='oaHud';hb.onclick=e=>{e.stopPropagation();hb.blur();panel()};{const h=G.hud&&document.querySelector(G.hud[0]);if(h){hb.style.cssText=G.hud[2];h[G.hud[1]](hb)}}
+const label=()=>{hb.textContent=user?stopped?'저장 멈춤':'내 계정':'로그인';hb.title=user?'클라우드 저장 중':'구글 로그인하고 기록 저장하기';mb.textContent=user?'로그인됨 · '+(stopped?'저장 멈춤':'클라우드 저장 중'):'구글 로그인 · 기록 저장'};label();
 const ago=()=>{if(!savedAt)return '아직 저장 전';const s=(Date.now()-savedAt)/1000|0;return s<60?'방금 저장됨':(s/60|0)+'분 전 저장됨'};
 function panel(){if(!user)return dlg('로그인','로그인하면 '+G.name+' 기록이 클라우드에 저장돼. 폰이랑 PC에서 이어서 할 수 있어.',[['구글로 계속하기','g',login],['나중에','',close]]);
  dlg('내 계정',[user.email||user.displayName||'',stopped?'다른 기기에서 저장한 기록이 있어서 이 기기 저장은 멈춰 있어.':sum(get(G.key))+' · '+ago()],[stopped?['최신 기록 불러오기','m',()=>location.reload()]:['지금 저장','m',async()=>{const ok=await push(true);close();toast(ok?'클라우드에 저장했어':'저장 실패. 인터넷 연결을 확인해줘')}],['로그아웃','',async()=>{await push(true);live=false;close();await auth.signOut();toast('로그아웃했어. 이 기기에는 기록이 남아 있어')}],['닫기','',close]])}
@@ -59,7 +60,8 @@ async function enter(u){user=u;stopped=false;label();let c;try{const s=await ref
  if(prog(l)<=prog(c.d)&&(mine||prog(l)===0))return apply(c);
  dlg('어떤 기록으로 할래?','고르지 않은 기록은 사라져.',[['클라우드 기록','o',()=>apply(c),sum(c.d)+' · '+new Date(c.at).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})],['이 기기 기록','o',()=>go('이 기기 기록으로 저장했어',c.at),sum(l)]],1)}
 setInterval(()=>{if(Date.now()-lastPush>45e3)push()},5e3);document.addEventListener('visibilitychange',()=>{if(document.hidden)setTimeout(push,50)});
-setTimeout(()=>{if(ready&&!user&&!get('oa-tip-'+GID)&&prog(get(G.key))>0){put('oa-tip-'+GID,'1');toast('메뉴에서 구글 로그인하면 기록이 안 날아가',5000)}},45e3);
+// 처음 들어온 사람한테 한 번만 로그인 창을 보여준다
+const hello=()=>{if(user||get('oa-tip-'+GID)||!bg.hidden)return;put('oa-tip-'+GID,'1');dlg('로그인하고 할래?',G.name+' 기록이 클라우드에 저장돼서 안 날아가. 폰이랑 PC에서 이어서 할 수도 있어.',[['구글로 계속하기','g',login],['로그인 없이 하기','',close]])};
 const js=s=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-'+s+'-compat.js';e.onload=ok;e.onerror=no;document.head.append(e)});
-(async()=>{try{await js('app');await js('auth');await js('firestore');const a=firebase.apps.find(x=>x.name==='[DEFAULT]')||firebase.initializeApp(CFG);auth=a.auth();db=a.firestore();ready=true;auth.onAuthStateChanged(u=>{if(u)enter(u);else{user=null;live=false;label()}})}catch(e){fail='로그인 기능을 못 불러왔어. 새로고침해줘'}})();
+(async()=>{try{await js('app');await js('auth');await js('firestore');const a=firebase.apps.find(x=>x.name==='[DEFAULT]')||firebase.initializeApp(CFG);auth=a.auth();db=a.firestore();ready=true;auth.onAuthStateChanged(u=>{if(u)enter(u);else{user=null;live=false;label();hello()}})}catch(e){fail='로그인 기능을 못 불러왔어. 새로고침해줘'}})();
 })();
