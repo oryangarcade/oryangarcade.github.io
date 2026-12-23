@@ -13,3 +13,14 @@
    - 썸네일 이미지 (가로 16:10, 1280x800 권장)
    - 개발자로 표시할 이름(닉네임), 원하면 내 유튜브·깃허브 같은 링크 1개
    - 자세히 보기 창에 넣을 긴 설명, 특징 3~5개 (인원, 로그인 필요 여부 등)
+
+## 로그인 + 클라우드 저장 붙이기
+
+`</body>` 바로 앞에 한 줄만 넣으면 메뉴에 구글 로그인 버튼이 생기고, 기록이 자동으로 클라우드에 저장된다.
+
+```html
+<script src="https://oryangarcade.github.io/kit/login.js" data-game="corebreaker"></script>
+```
+
+- `data-game`: 코어 브레이커는 `corebreaker`, 점프 타워는 `jumptower`
+- 새 게임은 동희한테 게임 이름이랑 localStorage 저장 키를 알려주면 `kit/login.js`에 추가한다.
