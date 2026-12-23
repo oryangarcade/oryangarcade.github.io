@@ -54,7 +54,7 @@ drawStruct = function (x, y, s) {
   if (s.type === 'gate') return drawGateS(x, y, s);
   const [px, py] = W2S(x, y), k = popIn(s, x + .5, y + .5); curS = s;
   if (k.dy > .02) { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(px + SC / 2, py + SC * .7, SC * .42 * (1 - k.dy * .4), SC * .24 * (1 - k.dy * .4), 0, 0, 7); g.fill(); }
-  g.save(); g.translate(px, py - k.dy * SC); if (s.hitT > 0) g.translate(rnd(-2, 2), rnd(-2, 2)); g.translate(SC / 2, SC / 2); g.scale(SC * k.sx, SC * k.sy); g.translate(-.5, -.5); drawStructShape(g, s.type, s.ang); g.restore(); curS = null;
+  g.save(); g.translate(px, py - k.dy * SC); if (s.hitT > 0) g.translate(rnd(-2, 2), rnd(-2, 2)); g.translate(SC / 2, SC / 2); g.scale(SC * k.sx, SC * k.sy); g.translate(-.5, -.5); drawShapeC(s.type, s.ang); g.restore(); curS = null;
   if (s.hp < s.max) bar(x + .5, y - .05, .8, s.hp / s.max, s.type === 'barr' ? '#ffb347' : '#7affc4');
   if (s.lv > 1) stars(x + .5, y + .92, s.lv);
 };

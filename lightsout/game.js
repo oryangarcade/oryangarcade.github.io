@@ -1,7 +1,7 @@
 // LIGHTS OUT — 탑다운 좀비 서바이벌
 'use strict';
 const $ = id => document.getElementById(id);
-const cv = $('cv'); let g = cv.getContext('2d');
+const cv = $('cv'); let g = cv.getContext('2d', { alpha: false });
 function swapG(c, f) { const o = g; g = c; try { f(); } finally { g = o; } }
 const TOUCH = matchMedia('(pointer:coarse)').matches; if (TOUCH) document.body.classList.add('touch');
 const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = a => a[Math.random() * a.length | 0];
@@ -68,6 +68,8 @@ const SND = (() => {
     tick() { const t = ac.currentTime; nz(t, .03, 3000, 2000, .08, 'bandpass', 3); },
     thunder() { const t = ac.currentTime; nz(t, 2.5, 400, 40, .6, 'lowpass', .7); nz(t, .3, 3000, 800, .2, 'bandpass', 1); },
   };
+  // 같은 소리가 한꺼번에 수십 개 겹치지 않게 최소 간격
+  const GAP = { hit: .045, die: .05, turret: .055, metal: .07, wood: .07, groan: .25, zap2: .06, flame: .07, spit: .06, breakw: .06, coin: .04 }, lastP = {};
   let amb = null;
   function ambOn(on) {
     if (!on) { if (amb) { const a = amb; amb = null; try { a.g.gain.setTargetAtTime(0, ac.currentTime, .6); setTimeout(() => { a.s.forEach(x => { try { x.stop(); } catch (e) {} }); clearInterval(a.iv); }, 2500); } catch (e) {} } return; }
@@ -79,7 +81,7 @@ const SND = (() => {
     const iv = setInterval(() => { if (!amb || !on) return; if (Math.random() < .45) S.groan(.5 * OPT.amb, rnd(-.8, .8)); }, 3200);
     amb = { g: gg, s: [w, lfo, d1, d2], iv };
   }
-  return { ctx() { init(); return ac; }, vol() { if (out) out.gain.value = 0.62 * OPT.sfx; if (ambOut) ambOut.gain.value = OPT.amb; }, amb(v) { if (!on && v) return; try { ambOn(v); } catch (e) {} }, play(k, v = 1, pan = 0) { if (!on) return; init(); if (!ac || !S[k]) return; try { S[k](v, pan); } catch (e) {} }, get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('nf-snd', v ? '1' : '0'); } catch (e) {} } };
+  return { ctx() { init(); return ac; }, vol() { if (out) out.gain.value = 0.62 * OPT.sfx; if (ambOut) ambOut.gain.value = OPT.amb; }, amb(v) { if (!on && v) return; try { ambOn(v); } catch (e) {} }, play(k, v = 1, pan = 0) { if (!on) return; init(); if (!ac || !S[k]) return; if (GAP[k]) { const n = ac.currentTime; if (n - (lastP[k] || -9) < GAP[k]) return; lastP[k] = n; } try { S[k](v, pan); } catch (e) {} }, get on() { return on; }, set on(v) { on = v; try { localStorage.setItem('nf-snd', v ? '1' : '0'); } catch (e) {} } };
 })();
 
 // ───────────────── 데이터 ─────────────────
@@ -603,7 +605,7 @@ function update(dt) {
     if (toSpawn.length) { spawnT -= dt; if (spawnT <= 0) { const k = Math.min(toSpawn.length, ri(1, 3)); for (let i = 0; i < k; i++) { const s = toSpawn.pop(); spawnZ(s.t, s.hpS); } spawnT = rnd(1, 2.6) * Math.max(0.4, 1 - day * 0.05); } }
     else if (!STY.fin && !Z.some(z => z.hp > 0) && !STY.hold()) { day++; startDay(false); }
   }
-  if (flowDirty) buildFlow();
+  if (flowDirty && (phase === 'day' || performance.now() - flowAt > 250)) buildFlow();
   updPlayer(dt); updOP(dt); updZombies(dt); updStructs(dt); updNades(dt); updDrop(dt); updZones(dt); updMisc(dt);
   if (isH()) hostNet(dt);
   cam(dt);
@@ -614,7 +616,7 @@ function cam(dt) {
   const [ax, ay] = TOUCH ? [0, 0] : [(mouse.x - innerWidth / 2) / SC * 0.18, (mouse.y - innerHeight / 2) / SC * 0.18];
   camX = lerp(camX, P.x + ax, Math.min(1, dt * 8)) - Math.cos(P.ang) * P.kick * dt * 3; camY = lerp(camY, P.y + ay, Math.min(1, dt * 8)) - Math.sin(P.ang) * P.kick * dt * 3;
 }
-let hudT = 0, dropAt = -1, rain = 0;
+let hudT = 0, dropAt = -1, rain = 0, flowAt = 0;
 function moveCircle(e, nx, ny) {
   // 축별로 나눠서 벽에 미끄러지기
   e.x = nx; collide(e, 0); e.y = ny; collide(e, 1);
@@ -657,7 +659,7 @@ function nearestZ(x, y, r) { let b = null, bd = r; for (const z of Z) if (z.hp >
 function los(x0, y0, x1, y1) { const d = dist(x0, y0, x1, y1), n = Math.ceil(d / 0.3); for (let i = 1; i < n; i++) { const t = i / n, x = Math.floor(lerp(x0, x1, t)), y = Math.floor(lerp(y0, y1, t)); const tt = tile[idx(x, y)]; if (tt === T.WALL || tt === T.FENCE || tt === T.PROP || obj[idx(x, y)]) return false; } return true; }
 function updZombies(dt) {
   // 서로 밀어내기 (칸 해시)
-  const H = new Map(); for (const z of Z) if (z.hp > 0) { const k = (z.x | 0) + ',' + (z.y | 0); (H.get(k) || H.set(k, []).get(k)).push(z); }
+  const H = new Map(); for (const z of Z) if (z.hp > 0) { const k = (z.y | 0) * 1000 + (z.x | 0); (H.get(k) || H.set(k, []).get(k)).push(z); }
   for (const z of Z) {
     if (z.hp <= 0) continue; const d = ZT[z.t]; if (STY.dk) { STY.darkZ(z, dt); continue; }
     z.hitT -= dt; z.atkT -= dt; z.wob += dt * z.spd * 3; z.groanT -= dt;
@@ -690,7 +692,7 @@ function updZombies(dt) {
     z.ang = Math.atan2(ty, tx);
     // 이웃과 밀어내기
     const k0 = z.x | 0, k1 = z.y | 0;
-    for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) { const L = H.get((k0 + xx) + ',' + (k1 + yy)); if (!L) continue; for (const o of L) { if (o === z) continue; const dx = z.x - o.x, dy = z.y - o.y, dd = Math.hypot(dx, dy), m = z.r + o.r; if (dd < m && dd > 1e-4) { const p = (m - dd) * 0.5; z.x += dx / dd * p; z.y += dy / dd * p; } } }
+    for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) { const L = H.get((k1 + yy) * 1000 + k0 + xx); if (!L) continue; for (const o of L) { if (o === z) continue; const dx = z.x - o.x, dy = z.y - o.y, dd = Math.hypot(dx, dy), m = z.r + o.r; if (dd < m && dd > 1e-4) { const p = (m - dd) * 0.5; z.x += dx / dd * p; z.y += dy / dd * p; } } }
     { const R1 = z.r; z.r = Math.min(R1, isB(z.t) ? .8 : .46); moveCircle(z, z.x + z.vx * dt, z.y + z.vy * dt); z.r = R1; }
     unstick(z, dt, target, tx, ty);
     z.slow -= dt;
@@ -800,7 +802,7 @@ function updStructs(dt) {
 function updMisc(dt) {
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; if (p.t >= p.life) { if (p.type === 'blood' && Math.random() < .2) { const d = decalCtx(p.x, p.y); d.g.fillStyle = 'rgba(61,18,22,.45)'; d.g.fillRect(p.x * 32 - d.cx * DC * 32, p.y * 32 - d.cy * DC * 32, 3, 3); } parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(p.type === 'debris' ? 0.2 : 0.05, dt); p.vy *= Math.pow(p.type === 'debris' ? 0.2 : 0.05, dt); if (p.vr) { p.rot += p.vr * dt; if (p.z === 0 && p.vz <= 0) p.vr *= 0.9; } if (p.vz !== undefined) { p.z += p.vz * dt; p.vz -= 12 * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.4; } } }
   for (let i = corpses.length - 1; i >= 0; i--) { corpses[i].t += dt; if (corpses[i].t > 2.2) corpses.splice(i, 1); }
-  const PC = OPT.gfx ? 500 : 180; if (parts.length > PC) parts.splice(0, parts.length - PC);
+  const PC = FX() ? 400 : 160; if (parts.length > PC) parts.splice(0, parts.length - PC);
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].t += dt; if (tracers[i].t > tracers[i].life) tracers.splice(i, 1); }
   for (let i = flashes.length - 1; i >= 0; i--) { flashes[i].t += dt; if (flashes[i].t > flashes[i].life) flashes.splice(i, 1); }
   for (let i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; pops[i].y -= dt * .8; if (pops[i].t > .7) pops.splice(i, 1); }
@@ -830,7 +832,7 @@ function blit(img, wx0, wy0, ww, wh, ppu) { // 세계 좌표 영역 중 화면�
 function outl(c, w = .045) { c.lineWidth = SC * w; c.strokeStyle = 'rgba(8,8,16,.75)'; c.stroke(); }
 function draw() {
   const sx = (Math.random() - .5) * shake * 10 * OPT.shake, sy = (Math.random() - .5) * shake * 10 * OPT.shake;
-  g.save(); g.fillStyle = '#16261a'; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(sx, sy);
+  g.save(); { const [a, b, c, d] = view(); if (shake > 0 || a < 0 || b < 0 || c > MW || d > MH) { g.fillStyle = '#16261a'; g.fillRect(0, 0, innerWidth, innerHeight); } } g.translate(sx, sy);
   blit(ground, 0, 0, MW, MH, 32);
   for (const d of decals.values()) blit(d.c, d.cx * DC, d.cy * DC, DC, DC, 32);
   const [vx0, vy0, vx1, vy1] = view();
@@ -868,7 +870,7 @@ function draw() {
   if (dark > .1 && OPT.gfx) fog();
   if (dark > 0.02) drawLight();
   glow();
-  if (rain && phase === 'night' && OPT.gfx) drawRain();
+  if (rain && phase === 'night' && FX()) drawRain();
   // 숫자 팝업
   g.textAlign = 'center'; g.font = `400 ${Math.round(SC * .38)}px 'Black Han Sans',sans-serif`;
   for (const p of pops) { const [px, py] = W2S(p.x, p.y); const k = p.t / .7; g.globalAlpha = 1 - k * k; const sc2 = k < .15 ? 1 + (.15 - k) * 4 : 1; drawT(p.txt, px, py, Math.round(SC * .38), p.c, 4, sc2); }
@@ -876,8 +878,8 @@ function draw() {
   g.restore();
   // 화면 가장자리 어둡게 + 밤 색감
   if (dark <= .02) vign(g, innerWidth, innerHeight);
-  if (phase === 'day' && dark < .3) { g.fillStyle = 'rgba(255,220,150,.05)'; g.fillRect(0, 0, innerWidth, innerHeight); }
-  if (hurtFlash > 0 || (P.hp < 30 && P.dead <= 0)) { const a = Math.max(hurtFlash, P.hp < 30 ? .25 + Math.sin(performance.now() / 200) * .1 : 0); const gr = g.createRadialGradient(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .35, innerWidth / 2, innerHeight / 2, Math.max(innerWidth, innerHeight) * .7); gr.addColorStop(0, 'rgba(180,0,20,0)'); gr.addColorStop(1, `rgba(180,0,20,${a})`); g.fillStyle = gr; g.fillRect(0, 0, innerWidth, innerHeight); }
+  if (phase === 'day' && dark > .02 && dark < .3) { g.fillStyle = 'rgba(255,220,150,.05)'; g.fillRect(0, 0, innerWidth, innerHeight); }
+  if (hurtFlash > 0 || (P.hp < 30 && P.dead <= 0)) { const a = Math.max(hurtFlash, P.hp < 30 ? .25 + Math.sin(performance.now() / 200) * .1 : 0); hurtVig(a); }
   if (P.dead > 0 && !over) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(128,128,128,.85)'; g.fillRect(0, 0, innerWidth, innerHeight); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, innerWidth, innerHeight); g.fillStyle = '#fff'; g.font = `400 ${Math.round(SC * .8)}px 'Black Han Sans',sans-serif`; g.textAlign = 'center'; g.fillText('부활까지 ' + Math.ceil(P.dead), innerWidth / 2, innerHeight / 2); }
   if (TOUCH) for (const k of ['L', 'R']) { const t = TS[k]; if (!t) continue; g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.beginPath(); g.arc(t.ox, t.oy, 50, 0, 7); g.stroke(); const dx = t.x - t.ox, dy = t.y - t.oy, l = Math.min(50, Math.hypot(dx, dy)), a = Math.atan2(dy, dx); g.fillStyle = k === 'R' ? 'rgba(255,90,100,.6)' : 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(t.ox + Math.cos(a) * l, t.oy + Math.sin(a) * l, 22, 0, 7); g.fill(); }
   overlayX(); animOver(); STY.over(); TUT.draw();
@@ -1039,7 +1041,7 @@ function drawZombie(z, alpha = 1, lieAng = null, lie = 0) {
   const hx = s * (z.t === 'runner' ? .14 : .08); const hd = g.createRadialGradient(hx + s * .05, -s * .05, 0, hx, 0, s * .19); hd.addColorStop(0, hit ? '#fff' : shade(d.skin, .12)); hd.addColorStop(1, hit ? '#fff' : shade(d.skin, -.3));
   g.beginPath(); g.arc(hx, 0, s * .175, 0, 7); g.fillStyle = hd; g.fill(); outl(g, .035);
   if (!hit) { g.fillStyle = 'rgba(25,20,18,.85)'; g.beginPath(); g.arc(hx - s * .03, 0, s * .16, Math.PI * (.55 + sd * .1), Math.PI * 1.2); g.fill(); g.beginPath(); g.arc(hx - s * .05, s * .02, s * .07, 0, 7); g.fill(); g.fillStyle = 'rgba(110,10,18,.7)'; g.beginPath(); g.ellipse(hx + s * .02, -s * .1 * (sd > .5 ? 1 : -1), s * .05, s * .03, 0, 0, 7); g.fill(); }
-  const glowE = dark > .4 && !lie; if (glowE) { g.save(); g.shadowColor = '#ff2030'; g.shadowBlur = s * .25; } g.fillStyle = glowE ? '#ff4050' : '#3a080c';
+  const glowE = dark > .4 && !lie; if (glowE) { g.save(); if (NOSH) { g.shadowColor = '#ff2030'; g.shadowBlur = s * .25; } } g.fillStyle = glowE ? '#ff4050' : '#3a080c';
   if (!lie) zExtra(z, s, hit); g.fillStyle = glowE ? '#ff4050' : '#3a080c';
   g.beginPath(); g.arc(hx + s * .11, -s * .065, s * .036, 0, 7); g.arc(hx + s * .11, s * .065, s * .03, 0, 7); g.fill(); if (glowE) g.restore();
   g.fillStyle = '#1a0406'; g.beginPath(); g.ellipse(hx + s * .155, 0, s * .02, s * .05 + Math.abs(sw) * s * .2, 0, 0, 7); g.fill();
@@ -1315,7 +1317,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && run
 addEventListener('blur', () => { mouse.down = false; for (const k in K) K[k] = false; });
 let ambPh = '';
 window.__me = null;
-function loop() { const t = performance.now(); let dt = (t - last) / 1000; last = t; qTick(dt * 1000); if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05; requestAnimationFrame(loop); try { animTick(dt); if (running || over) { window.__me = P; update(dt); draw(); } else drawTitleBg(dt); } catch (e) { console.error(e); } }
+function loop() { const t = performance.now(); if (TOUCH && t - last < 9.4) { requestAnimationFrame(loop); return; } let dt = (t - last) / 1000; last = t; qTick(dt * 1000); if (!(dt > 0)) dt = 0; if (dt > 0.05) dt = 0.05; requestAnimationFrame(loop); try { animTick(dt); if (running || over) { window.__me = P; update(dt); draw(); } else drawTitleBg(dt); } catch (e) { console.error(e); } }
 let tbT = 0, titleZ = [], titleFlash = 0;
 function drawTitleBg(dt) {
   tbT += dt;
