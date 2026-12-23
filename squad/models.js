@@ -2,15 +2,16 @@
 // 모델: Soldier·Xbot·Michelle (Mixamo), RobotExpressive (Quaternius, CC0)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
-import { AG, OUTC, HP } from './config.js?v=19';
-import { gunModel } from './chars.js?v=19';
+import { AG, OUTC, HP } from './config.js?v=23';
+import { gunModel } from './chars.js?v=23';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const DIR = new URL('./models/', import.meta.url).href;
-const SRC = { soldier: 'Soldier.glb', xbot: 'Xbot.glb', michelle: 'Michelle.glb', robot: 'RobotExpressive.glb' };
-const loader = new GLTFLoader();
+const SRC = { soldier: 'Soldier.min.glb', xbot: 'Xbot.min.glb', michelle: 'Michelle.glb', robot: 'RobotExpressive.min.glb' };
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = {};
 let mixClips = null, xbClips = null;
 

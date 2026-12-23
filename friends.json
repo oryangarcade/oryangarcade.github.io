@@ -1,6 +1,7 @@
 [
   {
     "name": "점프 타워",
+    "pc": true,
     "url": "https://gosudalcong.github.io/jumptower/",
     "tag": "액션 · 플랫포머 · 멀티",
     "by": "gosudalcong",

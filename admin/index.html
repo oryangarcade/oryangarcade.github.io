@@ -117,7 +117,7 @@ async function visit(){const el=$('t-visit');el.innerHTML='<div class="sub">불�
  try{const days=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()+9*3600e3-i*864e5);days.push(String(d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()))}
  const snaps=await Promise.all(days.map(k=>db.collection('stats').doc(k).get()));const R=snaps.map((s,i)=>Object.assign({k:days[i]},s.exists?s.data():{}));
  const n=x=>+x||0,T=R[R.length-1],Y=R[R.length-2],sum=f=>R.reduce((a,r)=>a+n(r[f]),0);const mx=Math.max(1,...R.map(r=>n(r.v)));
- const PG=[['vp','🏠 메인','#ff3ad0'],['vph','✏️ 끄적폰','#ffd36a'],['vs','⚔️ 서바이벌','#3affe0'],['vm','🗡️ 마검','#b48cff'],['vy','🔦 야자','#ff6b6b'],['vb','🎵 비트','#58b6ff'],['vst','⭐ STELLA','#ffe9a8'],['vlo','💡 LIGHTS OUT','#e01e26']];
+ const PG=[['vp','🏠 메인','#ff3ad0'],['vph','✏️ 끄적폰','#ffd36a'],['vs','⚔️ 서바이벌','#3affe0'],['vm','🗡️ 마검','#b48cff'],['vy','🔦 야자','#ff6b6b'],['vb','🎵 비트','#58b6ff'],['vst','⭐ STELLA','#ffe9a8'],['vlo','💡 LIGHTS OUT','#e01e26'],['vsq','🎯 스쿼드','#ff9a4a']];
  const card=(t,v,sub)=>'<div class="panel" style="flex:1;min-width:130px;margin:0"><div class="sub">'+t+'</div><div style="font-size:30px;font-weight:900">'+v+'</div><div class="sub">'+(sub||'')+'</div></div>';
  const diff=(a,b)=>{const d=n(a)-n(b);return d===0?'어제랑 같음':(d>0?'▲ ':'▼ ')+Math.abs(d)+' (어제 대비)'};
  let h='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+card('오늘 방문자',n(T.u),diff(T.u,Y.u))+card('오늘 페이지 방문',n(T.v),diff(T.v,Y.v))+card('14일 방문자',sum('u'),'하루 평균 '+Math.round(sum('u')/14))+'</div>';

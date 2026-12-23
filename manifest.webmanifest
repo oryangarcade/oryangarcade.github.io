@@ -29,20 +29,20 @@
  ],
  "shortcuts": [
   {
+   "name": "낙서 서바이벌",
+   "url": "/survivor/"
+  },
+  {
    "name": "LIGHTS OUT",
    "url": "/lightsout/"
   },
   {
+   "name": "오량 스쿼드",
+   "url": "/squad/"
+  },
+  {
    "name": "STELLA",
    "url": "/stella/"
-  },
-  {
-   "name": "오량 비트",
-   "url": "/beat/"
-  },
-  {
-   "name": "오량고 야자 탈출",
-   "url": "/yaja/"
   },
   {
    "name": "마검 키우기",
@@ -51,6 +51,14 @@
   {
    "name": "오량끄적폰",
    "url": "/phone/"
+  },
+  {
+   "name": "오량 비트",
+   "url": "/beat/"
+  },
+  {
+   "name": "오량고 야자 탈출",
+   "url": "/yaja/"
   }
  ]
 }

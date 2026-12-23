@@ -11,6 +11,7 @@
   css.textContent = [
     '#xmSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}',
     '.bm{position:relative}',
+    '.sign .sub{display:table;margin-left:auto;margin-right:auto;padding:5px 12px;border-radius:999px;font-size:clamp(12px,3.4vw,14px);background:rgba(6,10,28,.72);opacity:1;color:#e9e6ff}.sign .ins .chip{background:rgba(6,10,28,.82)}.sign .act{background:rgba(58,14,62,.88)}',
     '.xmHat{position:absolute;left:9px;top:-15px;width:30px;height:26px;transform:rotate(18deg);pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}',
     '.xmLights{display:flex;justify-content:center;gap:clamp(10px,3vw,26px);margin:18px auto -14px;max-width:760px;position:relative;height:28px}',
     '.xmLights::before{content:"";position:absolute;left:4%;right:4%;top:2px;height:14px;border-bottom:2px solid rgba(40,90,50,.9);border-radius:0 0 50% 50%}',

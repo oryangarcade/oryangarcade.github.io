@@ -34,7 +34,7 @@
   }
   async function friends(db, u) {
     var L = [];
-    try { var qs = await db.collection('invites').where('by', '==', u.uid).get(); qs.forEach(function (d) { var v = d.data(); L.push({ key: 'f:' + d.id, kind: 'fr', n: v.n || '친구', at: v.at | 0 }); }); } catch (e) {}
+    try { var qs = await db.collection('invites').where('by', '==', u.uid).get(); qs.forEach(function (d) { var v = d.data(); L.push({ key: 'f:' + d.id, kind: 'fr', n: v.n || '친구', at: +v.at || 0 }); }); } catch (e) {}
     L.sort(function (a, b) { return a.at - b.at; }); return L;
   }
   /* 아직 안 받은 보상 목록: [{key, kind:'me'|'fr', n, at}] */
@@ -42,7 +42,7 @@
     claimed = claimed || []; if (!db || !u) return [];
     await register(db, u, nick);
     var out = [];
-    try { var m = await db.collection('invites').doc(u.uid).get(); if (m.exists) out.push({ key: 'm', kind: 'me', n: '', at: m.data().at | 0 }); } catch (e) {}
+    try { var m = await db.collection('invites').doc(u.uid).get(); if (m.exists) out.push({ key: 'm', kind: 'me', n: '', at: +m.data().at || 0 }); } catch (e) {}
     var F = await friends(db, u); out = out.concat(F.slice(0, MAXF));
     return out.filter(function (x) { return claimed.indexOf(x.key) < 0; });
   }

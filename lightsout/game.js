@@ -364,7 +364,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.clo
 
 // ───────────────── 카메라 ─────────────────
 let SC = 40, camX = 0, camY = 0;
-function resize() { const dpr = Math.min(OPT.gfx ? 1.5 : 1, QS()); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); SC = clamp(Math.min(innerWidth / 18, innerHeight / 11), 28, 80); light.width = Math.ceil(innerWidth / 3.5); light.height = Math.ceil(innerHeight / 3.5); }
+function resize() { const dpr = Math.min(OPT.gfx ? 1.5 : 1, typeof QS === 'function' ? QS() : devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); SC = clamp(Math.min(innerWidth / 18, innerHeight / 11), 28, 80); light.width = Math.ceil(innerWidth / 3.5); light.height = Math.ceil(innerHeight / 3.5); }
 const light = document.createElement('canvas'), lg = light.getContext('2d');
 addEventListener('resize', resize);
 const W2S = (x, y) => [(x - camX) * SC + innerWidth / 2, (y - camY) * SC + innerHeight / 2];
