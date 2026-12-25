@@ -119,11 +119,11 @@ const CS=2,WH=3; // 한 칸 2m, 천장 3m
 const DIFFS={e:{nm:'쉬움',nk:3,chase:2.25,hunt:1.6,wander:1,sight:.8,hear:.75,bat:.3,freeze:1.6,ev:[35,45],info:'귀신이 느리고 잘 못 알아채. 공포게임 처음이면 이거'},
  n:{nm:'보통',nk:3,chase:2.65,hunt:1.9,wander:1.1,sight:1,hear:1,bat:.42,freeze:1.1,ev:[25,35],info:'적당히 무서운 기본 난이도'},
  h:{nm:'어려움',nk:4,chase:3.05,hunt:2.25,wander:1.3,sight:1.15,hear:1.25,bat:.55,freeze:.7,ev:[15,25],info:'열쇠 4개 · 귀신이 빠르고 예민해 · 배터리도 빨리 닳아'}};
-let SENS=+(localStorage.getItem('oy-sens')||1),VOL=+(localStorage.getItem('oy-vol')||.9);
+const lsN=(k,d,a,b)=>{try{const v=localStorage.getItem(k);if(v===null||v==='')return d;const n=+v;return n>=a&&n<=b?n:d}catch(e){return d}};let SENS=lsN('oy-sens',1,.05,10),VOL=lsN('oy-vol',.9,0,1);
 let DF=(()=>{try{return localStorage.getItem('oy-d')||'n'}catch(e){return 'n'}})();if(!DIFFS[DF])DF='n';const D=()=>DIFFS[DF];
 function setD(d){DF=d;try{localStorage.setItem('oy-d',d)}catch(e){}document.querySelectorAll('#dsel button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));$('dinfo').textContent=D().info;const t=$('nkT');if(t)t.textContent=D().nk}
 document.querySelectorAll('#dsel button').forEach(b=>b.onclick=()=>setD(b.dataset.d));setD(DF);
-let Q=+(localStorage.getItem('oy-q')??(touch?0:1));
+let Q=lsN('oy-q',touch?0:1,0,9);
 function setQ(q){Q=q;try{localStorage.setItem('oy-q',q)}catch(e){}document.querySelectorAll('.q button[data-q]').forEach(b=>b.classList.toggle('on',+b.dataset.q===Q));applyQ()}
 document.querySelectorAll('.q button[data-q]').forEach(b=>b.onclick=()=>setQ(+b.dataset.q));
 

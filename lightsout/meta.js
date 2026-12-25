@@ -1,8 +1,10 @@
 // LIGHTS OUT — 성장·저장·로그인·메뉴·HUD
 'use strict';
 const META0 = () => ({ v: 1, xp: 0, bdg: 0, ch: { leader: 1, track: 1, eng: 1 }, sel: 'leader', best: 0, bd: 1, kills: 0, runs: 0, wins: 0, seen: {}, ach: {}, at: 0 });
+// 깨진 저장이 와도 켜지게: 모양이 다른 값은 기본값으로
+const metaFix = m => { const f = META0(), r = Object.assign({}, f, m); for (const k in f) { const a = f[k], b = r[k]; if (typeof a === 'number' ? !Number.isFinite(b) : typeof a !== typeof b || !b) r[k] = a; } if (r.xg && !Array.isArray(r.xg)) r.xg = []; if (r.end && typeof r.end !== 'object') r.end = {}; if (!r.ch[r.sel]) r.sel = 'leader'; return r; };
 let META = META0();
-try { const m = JSON.parse(localStorage.getItem('nf-meta') || 'null'); if (m && m.v === 1) META = Object.assign(META0(), m); else META.best = +localStorage.getItem('nf-best') || 0; } catch (e) {}
+try { const m = JSON.parse(localStorage.getItem('nf-meta') || 'null'); if (m && m.v === 1) META = metaFix(m); else META.best = +localStorage.getItem('nf-best') || 0; } catch (e) {}
 const lvOf = xp => Math.floor(Math.sqrt(Math.max(0, xp) / 40)) + 1, xpAt = l => 40 * (l - 1) * (l - 1);
 function saveMeta() { META.at = Date.now(); try { localStorage.setItem('nf-meta', JSON.stringify(META)); } catch (e) {} CLD.push(); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; $('toasts').appendChild(d); setTimeout(() => d.classList.add('off'), 2800); setTimeout(() => d.remove(), 3300); }
@@ -34,14 +36,14 @@ function onDawn(first) { if (first || isG()) return; if (day - 1 > META.best) { 
 // ───────────────── 로그인·클라우드 ─────────────────
 function xgClaim() { if (!window.OAXG) return; META.xg = META.xg || []; const m = OAXG.take(META.xg); if (!m) return; const v = OAXG.REW.lo * m; META.bdg += v; saveMeta(); toast(`${ico('badge', 18)} 크리스마스 선물 <b>배지 +${v}</b>`); }
 const CLD = {
-  db: null, user: null, nick: '', ok: true, t: 0, busy: false,
+  db: null, user: null, nick: '', ok: true, t: 0, busy: false, got: false, rt: 0,
   async init() {
     try {
       const b = 'https://www.gstatic.com/firebasejs/10.12.2/', L = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = b + u; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
       if (!window.firebase) await L('firebase-app-compat.js'); if (!firebase.auth) await L('firebase-auth-compat.js'); if (!firebase.firestore) await L('firebase-firestore-compat.js');
       if (!firebase.apps.some(a => a.name === '[DEFAULT]')) firebase.initializeApp(NFN.CFG); this.db = firebase.firestore();
       firebase.auth().onAuthStateChanged(async u => {
-        this.user = u && !u.isAnonymous ? u : null; this.nick = '';
+        this.user = u && !u.isAnonymous ? u : null; this.nick = ''; this.got = false; clearTimeout(this.rt);
         if (this.user) { try { const d = await this.db.collection('users').doc(u.uid).get(); this.nick = ((d.exists && d.data().nick) || u.displayName || '플레이어').slice(0, 12); } catch (e) { this.nick = (u.displayName || '플레이어').slice(0, 12); } if (!$('nick').value) { $('nick').value = this.nick.slice(0, 8); try { localStorage.setItem('nf-nick', this.nick.slice(0, 8)); } catch (e) {} } await this.pull(); }
         xgClaim(); drawMenu();
       });
@@ -49,9 +51,22 @@ const CLD = {
   },
   // 두 기기 기록 합치기: 더 많이 한 쪽을 기준으로, 해금·최고 기록은 둘 다 살림
   merge(a, b) { const hi = (a.xp | 0) >= (b.xp | 0) ? a : b, lo = hi === a ? b : a, m = Object.assign(META0(), lo, hi); m.ch = { ...lo.ch, ...hi.ch }; m.ach = { ...lo.ach, ...hi.ach }; m.seen = { ...lo.seen }; for (const k in hi.seen) m.seen[k] = Math.max(hi.seen[k], lo.seen?.[k] | 0); m.rec = (a.rec | 0) | (b.rec | 0); m.xg = [...new Set([...(a.xg || []), ...(b.xg || [])])]; if (window.OAXG && m.xg.length > (hi.xg || []).length) m.bdg += OAXG.REW.lo * m.xg.filter(k => !(hi.xg || []).includes(k)).reduce((s, k) => s + OAXG.mult(k), 0); m.end = { ...(a.end || {}), ...(b.end || {}) }; for (const k of ['best', 'kills', 'runs', 'wins', 'hard', 'bat']) m[k] = Math.max(a[k] | 0, b[k] | 0); return m; },
-  async pull() { this.busy = true; try { const d = await this.db.collection('nfsave').doc(this.user.uid).get(); if (d.exists) { const c = JSON.parse(d.data().d); if (c && c.v === 1) META = this.merge(META, c); } this.ok = true; } catch (e) { this.ok = false; } this.busy = false; if (this.ok) saveMeta(); },
-  push() { if (!this.user || !this.db || this.busy) return; clearTimeout(this.t); this.t = setTimeout(async () => { try { await this.db.collection('nfsave').doc(this.user.uid).set({ d: JSON.stringify(META), at: Date.now() }); this.ok = true; } catch (e) { this.ok = false; } drawMenu(); }, 1500); },
-  async rank(c0) { if (!this.user || !this.db || !META.best) return; try { await this.db.collection('nfrank').doc(this.user.uid).set({ n: (this.nick || '플레이어').slice(0, 12), b: META.best | 0, df: META.bd | 0, k: META.kills | 0, lv: lvOf(META.xp), c: c0 || META.sel, t: firebase.firestore.FieldValue.serverTimestamp() }); } catch (e) { if (!c0 && META.sel === 'hayun') return this.rank('leader'); console.warn('rank', e.code || e); } },
+  // 불러오기에 성공하기 전엔 올리지 않는다 (빈 기록이 클라우드를 덮지 않게). 실패하면 될 때까지 다시
+  async pull(n = 0) { const u = this.user; if (!u) return; this.busy = true; if (META.uid && META.uid !== u.uid) { try { localStorage.setItem('nf-meta_' + META.uid, JSON.stringify(META)); } catch (e) {} META = META0(); } try { const d = await this.db.collection('nfsave').doc(this.user.uid).get(); if (d.exists) { const c = JSON.parse(d.data().d); if (c && c.v === 1) META = this.merge(META, metaFix(c)); } if (this.user !== u) return; META.uid = u.uid; this.ok = this.got = true; } catch (e) { if (this.user !== u) return; this.ok = false; this.rt = setTimeout(() => this.pull(n + 1), Math.min(30000, 2000 * 2 ** n)); } this.busy = false; if (this.ok) saveMeta(); drawMenu(); },
+  push() { if (!this.user || !this.db || this.busy || !this.got) return; clearTimeout(this.t); this.t = setTimeout(async () => { try { await this.db.collection('nfsave').doc(this.user.uid).set({ d: JSON.stringify(META), at: Date.now() }); this.ok = true; } catch (e) { this.ok = false; } drawMenu(); }, 1500); },
+  // 서버는 한 번에 밤 +15 · 처치 +3000 까지만 받아 준다 → 많이 늘었으면 나눠서 올린다
+  async rank(c0) {
+    if (!this.user || !this.db || !this.got || !META.best) return;
+    const T = { b: META.best | 0, k: Math.max(META.kills | 0, (META.best | 0) * 2) }, ref = this.db.collection('nfrank').doc(this.user.uid);
+    try {
+      const d = await ref.get(); let o = d.exists ? d.data() : null;
+      for (let i = 0; i < 12; i++) {
+        const b = Math.min(T.b, 100, o ? (o.b | 0) + 15 : 30), k = Math.max(Math.min(T.k, o ? (o.k | 0) + 3000 : 5e6), b * 2);
+        await ref.set({ n: (this.nick || '플레이어').slice(0, 12), b, df: META.bd | 0, k, lv: Math.min(999, lvOf(META.xp)), c: c0 || META.sel, t: firebase.firestore.FieldValue.serverTimestamp() });
+        if (b >= Math.min(T.b, 100) && k >= T.k) break; o = { b, k };
+      }
+    } catch (e) { if (!c0 && META.sel === 'hayun') return this.rank('leader'); console.warn('rank', e.code || e); }
+  },
   login() {
     if (!this.db) { toast('클라우드 연결 중이야. 잠깐 뒤에 다시 눌러줘'); return; }
     if (this.user) { if (confirm(this.nick + ' 계정에서 로그아웃할까? (기록은 이 기기와 클라우드에 남아)')) firebase.auth().signOut(); return; }
@@ -98,7 +113,7 @@ document.querySelectorAll('[data-ic]').forEach(b => { b.innerHTML = ico(b.datase
 const HX = {}; const setH = (id, v) => { if (HX[id] !== v) { HX[id] = v; $(id).innerHTML = v; } };
 function hudX() {
   const C = CH[P.ch]; if (!C) return; if (HX.ch !== P.ch) { HX.ch = P.ch; drawBust($('hudC'), P.ch); }
-  setH('skI', ico(P.ch, 30)); $('skW').style.setProperty('--p', P.sk > 0 ? P.sk / C.cd * 100 + '%' : '0%'); $('skW').classList.toggle('rdy', !(P.sk > 0)); setH('skT', P.sk > 0 ? String(Math.ceil(P.sk)) : 'F');
+  setH('skI', ico(P.ch, 30)); $('skW').style.setProperty('--p', P.sk > 0 ? P.sk / C.cd * 100 + '%' : '0%'); $('skW').classList.toggle('rdy', !(P.sk > 0)); setH('skT', P.sk > 0 ? String(Math.ceil(P.sk)) : TOUCH ? '스킬' : 'F');
   setH('tlI', ico(P.tool, 26)); setH('tlN', '×' + tCnt(P.tool)); setH('tlT', TOOL[P.tool].n); $('tlW').classList.toggle('off', tCnt(P.tool) <= 0);
   const own = WORDER.filter(k => P.own[k]); setH('wpS', own.length > 1 ? own.map(k => `<button data-w="${k}" class="${k === P.w ? 'on' : ''}">${WEAP[k].n}</button>`).join('') : '');
   const B = Z.filter(z => z.hp > 0 && isB(z.t)); $('bossB').hidden = !B.length; if (B.length) { setH('bossN', B.map(z => ZINFO[z.t].n).join(' · ')); $('bossF').style.width = B.reduce((a, z) => a + z.hp, 0) / B.reduce((a, z) => a + z.max, 0) * 100 + '%'; }

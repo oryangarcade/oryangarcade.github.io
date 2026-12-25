@@ -48,7 +48,7 @@ const NFN = (() => {
       on('p', 'value', s => { this.players = s.val() || {}; this.on.players(this.players); });
       on('h', 'value', s => { if (!s.val()) { const c = this.code; this.leave(true); if (c) this.on.closed(); } });
       let lastG = -1;
-      on('g', 'value', s => { const g = s.val() | 0; if (g === lastG) return; const first = lastG < 0; lastG = g; if (first && g === 0) return; ref.child('seed').once('value').then(q => this.on.start(q.val() | 0)); });
+      on('g', 'value', s => { const g = s.val() | 0; if (g === lastG || !ref || (!g && lastG > 0)) return; const first = lastG < 0; lastG = g; if (first && g === 0) return; ref.child('seed').once('value').then(q => { if (ref) this.on.start(q.val() | 0); }); });
       if (this.host) {
         on('ev', 'child_added', s => { const v = s.val(); s.ref.remove(); this.on.ev(v); });
         on('in', 'value', s => this.on.inputs(s.val() || {}));

@@ -1,6 +1,6 @@
 // 오량 스쿼드 맵: 충돌 · 레이캐스트 · 길찾기 · 3D 장면
 import * as THREE from 'three';
-import { RAD, STEP, TEAMC } from './config.js?v=23';
+import { RAD, STEP, TEAMC } from './config.js?v=25';
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rnd = (a, b) => a + Math.random() * (b - a);
@@ -280,7 +280,7 @@ export function mapTheme() { return THEME[MAP_ID] || THEME.plaza; }
 let WORLD = null, TEX = null;
 const glowTexW = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 export function buildWorld(scene, Q) {
-  if (WORLD) { scene.remove(WORLD); WORLD.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  if (WORLD) { scene.remove(WORLD); WORLD.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture) t.dispose(); } }); }
   WORLD = new THREE.Group(); scene.add(WORLD); const add = o => { WORLD.add(o); return o; };
   const TH = mapTheme(); const T = TEX || (TEX = makeTextures());
   const PR = { wall: [0.88, 0], outer: [0.92, 0], stone: [0.85, 0], crate: [0.8, 0], wood: [0.75, 0], cont: [0.55, 0.45], trim: [0.5, 0.35], vent: [0.5, 0.5] };

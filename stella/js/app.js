@@ -921,7 +921,7 @@ function xgClaim() {
 const SYNC_K = KEY + '-sync-' ;
 const syncGet = () => { try { return +localStorage.getItem(SYNC_K + (CL.user ? CL.user.uid : '')) || 0; } catch (e) { return 0; } };
 const syncSet = v => { try { localStorage.setItem(SYNC_K + (CL.user ? CL.user.uid : ''), String(v || 0)); } catch (e) {} };
-async function clPull() {
+async function clPull(n = 0) {
   if (CL.pulled === (CL.user && CL.user.uid)) return; CL.pulled = CL.user && CL.user.uid; CL.pulling = true;
   try {
     const d = await CL.db.collection('stsave').doc(CL.user.uid).get(), raw = d.exists && d.data()[SAVE_F], cat = (d.exists && d.data().at) || 0;
@@ -936,7 +936,18 @@ async function clPull() {
     else if (cc || C.opened) take = confirm('☁️ 클라우드에 저장된 기록이 있어.\n\n· 이 기기: 팩 ' + S.opened + '개 · 도감 ' + lc + '장 · ⭐' + S.coins.toLocaleString() + '\n· 클라우드: 팩 ' + (C.opened | 0) + '개 · 도감 ' + cc + '장 · ⭐' + ((C.coins | 0).toLocaleString()) + '\n\n[확인] 클라우드 기록 불러오기\n[취소] 이 기기 기록으로 클라우드 덮어쓰기');
     if (take) { CL.reload = true; syncSet(cat); S = Object.assign(S, C); save(); toast('☁️ 클라우드 기록을 불러왔어'); setTimeout(() => location.reload(), 900); }
     else (CL.pulling = false, clPush(true));
-  } catch (e) { CL.ok = false; clBtn(); } CL.pulling = false;
+  } catch (e) { // 못 불러왔으면 올리지도 않는다 (빈 기록이 클라우드를 덮지 않게). 될 때까지 다시
+    CL.ok = false; clBtn(); CL.pulled = null; const u = CL.user; setTimeout(() => { if (u && CL.user === u) clPull(n + 1); }, Math.min(30000, 2000 * 2 ** n));
+  } CL.pulling = false;
+}
+// 서버는 팩 수가 시간에 비해 너무 빨리 늘면 거절한다 → 받아 주는 만큼만 올리고 나머지는 다음에
+async function rankPush() {
+  const ref = CL.db.collection('strank').doc(CL.user.uid), q = await ref.get(), o = q.exists ? q.data() : null, D = owned();
+  let p = S.opened | 0, d = D;
+  if (!o) { p = Math.min(p, 400); d = Math.min(d, p * 5); }
+  else if (o.t) { p = Math.min(p, (o.p | 0) + 20 + Math.max(0, Math.floor((Date.now() - o.t.toMillis()) / 4000) - 3)); d = Math.min(d, p * 5, (o.d | 0) + (p - (o.p | 0)) * 5 + 10); }
+  d = Math.max(0, d);
+  await ref.set({ n: (CL.nick || '플레이어').slice(0, 12), d, f: Math.min(d, Object.keys(S.foil || {}).length), p, at: Date.now(), t: firebase.firestore.FieldValue.serverTimestamp() });
 }
 async function clPush(now) {
   if (!CL.user || !CL.db || CL.pulling || CL.pulled !== CL.user.uid) return;
@@ -944,8 +955,8 @@ async function clPush(now) {
   const go = async () => {
     try {
       const at = Date.now(); await CL.db.collection('stsave').doc(CL.user.uid).set({ [SAVE_F]: JSON.stringify(S), at, o: S.opened | 0 }, { merge: true }); syncSet(at);
-      if (!DEV && !S.mac) await CL.db.collection('strank').doc(CL.user.uid).set({ n: CL.nick || '플레이어', d: owned(), f: Object.keys(S.foil || {}).length, p: S.opened | 0, at: Date.now(), t: firebase.firestore.FieldValue.serverTimestamp() });
       CL.ok = true;
+      if (!DEV && !S.mac) rankPush().catch(e => console.warn('rank', e.code || e));
     } catch (e) { CL.ok = false; }
     clBtn();
   };

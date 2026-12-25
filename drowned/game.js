@@ -1,7 +1,10 @@
 // ===== 저장 =====
 const KEY = 'oryang_deepsignal_v1';
 const fresh = () => ({ money: 0, up: {}, gun: 'harpoon', guns: ['harpoon'], xp: 0, lv: 1, sk: {}, dex: {}, relay: 0, best: 0, dives: 0, quests: [], danger: 0, maxDanger: 0, tut: 0, mute: false, start: 0, bestHaul: 0, mid: [0, 0, 0], bonus: 0, fx1: 0, log: 0, port: { suit: 0, suits: [0], hull: 0, hulls: [0], up: {}, tank: [], slots: 4 } });
-let save = fresh(); try { save = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+let save = fresh(); try { // 깨진 저장이 와도 켜지게: 모양이 다른 값은 기본값으로
+  const kind = v => v === null ? 'null' : Array.isArray(v) ? 'arr' : typeof v === 'number' && !Number.isFinite(v) ? 'nan' : typeof v, o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}, f = fresh(), fix = (d, s) => { for (const k in d) if (kind(s[k]) !== kind(d[k])) s[k] = d[k]; };
+  save = Object.assign(fresh(), o); fix(f, save); fix(f.port, save.port); for (const k of ['set', 'st', 'ach', 'end']) if (k in save && kind(save[k]) !== 'object') delete save[k]; if (save.xg && !Array.isArray(save.xg)) delete save.xg; if (!Object.hasOwn(GUNS, save.gun)) save.gun = 'harpoon';
+} catch (e) { }
 // 같은 브라우저에서 창을 두 개 열면 두 번째 창은 따로 저장해서 원래 진행도를 덮어쓰지 않는다
 let slotKey = KEY, tabCh = null; try { tabCh = new BroadcastChannel('drowned-tabs'); tabCh.onmessage = e => { if (e.data === 'hi' && slotKey === KEY) tabCh.postMessage('here'); else if (e.data === 'here') slotKey = KEY + '_2'; }; tabCh.postMessage('hi'); } catch (e) { }
 const store = () => { try { localStorage.setItem(slotKey, JSON.stringify(save)); } catch (e) { } ACC.push(); };

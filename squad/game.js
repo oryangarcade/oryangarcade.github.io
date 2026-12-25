@@ -7,12 +7,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { NET, net } from './net.js?v=23';
-import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=23';
-import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=23';
-import { ViewModel, gunModel } from './chars.js?v=23';
-import { Char, loadAgentModel } from './models.js?v=23';
-import { I, WI } from './icons.js?v=23';
+import { NET, net } from './net.js?v=25';
+import { HP, RESPAWN, MATCH_T, WIN_K, EYE, EYE_C, RAD, GRAV, JUMP, RUN, WALK, CROUCH, W, PRIMARY, WDESC, AG, AK, BOT_NAMES, LVL, MAPS, MAPK } from './config.js?v=25';
+import { clamp, rnd, AX, AZ, BOX, SMOKES, SPAWN, groundAt, ceilAt, pushOut, rayBox, rayWorld, raySphere, los, astar, freeSpot, buildWorld, boxMesh, addDynBox, removeDynBox, HITN, HITB, loadMap, mapTheme, MAP_ID } from './world.js?v=25';
+import { ViewModel, gunModel } from './chars.js?v=25';
+import { Char, loadAgentModel } from './models.js?v=25';
+import { I, WI } from './icons.js?v=25';
 
 const $ = id => document.getElementById(id);
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return 'ontouchstart' in window; } })();
@@ -28,9 +28,9 @@ const wIcon = w => (W[w] && W[w].ic) || SKILLICON[w] || I.skull;
 const SKILLNAME = { sonic: '음파탄', fence: '전기 울타리', storm: '낙뢰', wave: '해일', rage: '화염 폭주', boomer: '화염 부메랑', mine: '자기 지뢰', punch: '충전 펀치', frost: '얼음', knife: '칼', fireDrop: '화염 폭주' };
 
 /* ───────── 설정 ───────── */
-const OLD = (() => { try { return JSON.parse(localStorage.getItem('fps-s') || '{}'); } catch (e) { return {}; } })();
+const OLD = (() => { try { return JSON.parse(localStorage.getItem('fps-s') || '{}') || {}; } catch (e) { return {}; } })();
 const S = Object.assign({ nick: OLD.nick || '', tro: OLD.tro || 0, sens: 0.5, adsMul: 1, tsens: 1, fov: 72, gq: TOUCH ? 'mid' : 'high', adsHold: !TOUCH, xc: '#00ffb0', vol: 0.8, snd: OLD.snd ?? true, auto: TOUCH, w: 'rifle', ag: 'wind', tr: true, fs: !TOUCH, rule: 'tdm' },
-  (() => { try { return JSON.parse(localStorage.getItem('fps-s2') || '{}'); } catch (e) { return {}; } })());
+  (() => { try { return JSON.parse(localStorage.getItem('fps-s2') || '{}') || {}; } catch (e) { return {}; } })());
 const saveS = () => { try { localStorage.setItem('fps-s2', JSON.stringify(S)); } catch (e) {} };
 if (!S.nick) S.nick = '플레이어' + Math.floor(Math.random() * 900 + 100);
 if (!PRIMARY.includes(S.w)) S.w = 'rifle'; if (!AG[S.ag]) S.ag = 'wind';
@@ -179,6 +179,8 @@ function tracer(a, b, col, mine) {
 }
 const pGeo = new THREE.BoxGeometry(1, 1, 1);
 function parts(p, col, n, spd = 3, size = 0.06, life = 0.4, grav = 12) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true })); m.scale.setScalar(size * rnd(0.6, 1.3)); m.position.copy(p); scene.add(m); FX.push({ o: m, t: life, T: life, k: 'p', g: grav, v: V3(rnd(-spd, spd), rnd(0, spd * 1.2), rnd(-spd, spd)) }); } }
+// 화면에서 뺀 물체의 그래픽 메모리 돌려주기 (안 하면 판마다 쌓여서 폰이 느려진다). 나눠 쓰는 것도 다음에 쓸 때 다시 올라가서 괜찮다
+export const freeObj = o => { if (o) o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.skeleton) q.skeleton.dispose(); for (const m of [].concat(q.material || [])) for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture) t.dispose(); } }); };
 const holeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(8,8,8,1)'); gr.addColorStop(0.22, 'rgba(20,18,16,.95)'); gr.addColorStop(0.35, 'rgba(60,55,50,.6)'); gr.addColorStop(0.7, 'rgba(90,85,80,.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(20,20,20,.5)'; g.lineWidth = 1; for (let i = 0; i < 7; i++) { const a = Math.random() * 6.3; g.beginPath(); g.moveTo(32 + Math.cos(a) * 6, 32 + Math.sin(a) * 6); g.lineTo(32 + Math.cos(a + 0.2) * (14 + Math.random() * 10), 32 + Math.sin(a + 0.2) * (14 + Math.random() * 10)); g.stroke(); } return new THREE.CanvasTexture(c); })();
 const puffTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const decalGeo = new THREE.PlaneGeometry(0.16, 0.16), decalMat = new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -233,7 +235,7 @@ function newEnt(slot, info) {
 function buildModel(e) {
   const k = (AG[e.agent] || AG.wind).model;
   if (!BASES[k]) { loadAgentModel(e.agent).then(b => { BASES[k] = b; if (G && G.ents.includes(e)) buildModel(e); }); return; }
-  if (e.C) scene.remove(e.C.root);
+  if (e.C) { scene.remove(e.C.root); freeObj(e.C.root); }
   e.C = new Char(e.agent, BASES[k], { outline: Q !== 'low' }); scene.add(e.C.root); e.C.setGun(e.cur); e._tag = '';
   if (ME) e.C.setOutline(enemyOf(e, ME), false);
   e.C.root.visible = e !== ME || !e.alive;
@@ -753,7 +755,7 @@ function stepZones(dt) {
     if (done) { if (z.m) scene.remove(z.m); if (z.bb) removeDynBox(z.bb); ZONES.splice(i, 1); }
   }
 }
-function clearZones() { for (const z of ZONES) { if (z.m) scene.remove(z.m); if (z.b) removeDynBox(z.b); if (z.bb) removeDynBox(z.bb); if (z.gl) z.gl.t = 0.01; } ZONES.length = 0; SMOKES.length = 0; endGuide(); for (const m of PINGS) scene.remove(m.s); PINGS.length = 0; }
+function clearZones() { for (const z of ZONES) { if (z.m) { scene.remove(z.m); freeObj(z.m); } if (z.b) removeDynBox(z.b); if (z.bb) removeDynBox(z.bb); if (z.gl) z.gl.t = 0.01; } ZONES.length = 0; SMOKES.length = 0; endGuide(); for (const m of PINGS) scene.remove(m.s); PINGS.length = 0; }
 
 /* ── 핑 ── */
 const PINGS = [];
@@ -1529,8 +1531,8 @@ async function startMatch(cfg) {
 }
 function cleanupMatch() {
   if (!G) return;
-  for (const m of siteMeshes) scene.remove(m); siteMeshes = []; if (spikeMesh) scene.remove(spikeMesh); $('buy').hidden = true;
-  for (const e of G.ents) if (e && e.C) { scene.remove(e.C.root); if (e.C._fl) scene.remove(e.C._fl); }
+  for (const m of siteMeshes) { scene.remove(m); freeObj(m); } siteMeshes = []; if (spikeMesh) scene.remove(spikeMesh); $('buy').hidden = true;
+  for (const e of G.ents) if (e && e.C) { scene.remove(e.C.root); freeObj(e.C.root); if (e.C._fl) scene.remove(e.C._fl); }
   clearZones(); if (G.net && net._m && net._m.id === G.mid) net.leaveMatch();
   G = null; ME = null; ads = false;
 }
