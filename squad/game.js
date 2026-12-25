@@ -1517,6 +1517,7 @@ async function startMatch(cfg) {
   for (const e of G.ents) if (e && e.C) e.C.setOutline(enemyOf(e, ME), false);
   $('hud').hidden = false; document.body.classList.add('playing');
   $('mob').hidden = !TOUCH; $('dead').hidden = true; $('feed').replaceChildren(); $('lo').hidden = true;
+  $('mBuy').hidden = G.rule !== 'bomb'; // 상점은 폭탄전에만 있다 (데스매치에선 가방 단추랑 똑같은 게 두 개로 보였음)
   $('goal').textContent = `${MAPS[mapId].n} · ${G.rule === 'bomb' ? `폭탄전 ${BOMB.WIN}선승` : `먼저 ${WIN_K}킬`} · ${cfg.mode === 'friendly' ? '친선전' : '빠른 대전'}`; $('buy').hidden = true; $('actBar').hidden = true; $('bombHint').hidden = true;
   if (G.rule === 'bomb') for (const e of G.ents) if (e) { e.prim = 'pistol'; e.sec = 'pistol'; if (local(e)) spawnAt(e); }
   center(MAPS[mapId].n, '#fff');

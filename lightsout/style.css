@@ -342,3 +342,6 @@ body.touch #touchBtns button{width:60px;height:42px;font-size:13px}body.touch .c
 
 /* 폰 세로: 위쪽 체력 칸과 재료 칸이 겹치지 않게 재료를 한 줄 아래로 */
 @media (max-width:700px) and (orientation:portrait){#tl{transform-origin:left top}#tr{top:calc(94px + env(safe-area-inset-top));right:10px;transform-origin:right top}#tc{top:calc(136px + env(safe-area-inset-top))}}
+/* 밝은 바닥 위에서도 읽히게, 가로 폰에서 안내 글이 건설 창을 안 가리게 */
+#phaseS{text-shadow:0 1px 2px #000,0 0 6px #000}
+@media (orientation:landscape){body.touch #hint{bottom:calc(122px + env(safe-area-inset-bottom))}}

@@ -479,3 +479,6 @@ body.touch #top{top:58px}body.touch #mini{top:104px}body.touch #feed{top:104px;r
 @media (orientation:portrait) and (max-width:400px){body.touch #joy{left:2px;bottom:20px;transform:scale(.84);transform-origin:bottom left}#mLo{right:270px;bottom:305px}body.touch #mini{transform:scale(.8);transform-origin:top left}}
 @media (max-height:520px) and (orientation:landscape) and (max-width:780px){body.touch #ammo{left:166px;bottom:46px}}
 @media (max-height:350px) and (orientation:landscape){#mQ,#mE,#mX{bottom:226px}#mPing,#mLo{bottom:231px}#mBuy{bottom:181px}#mSwap{right:100px;bottom:166px}#mRel{right:36px;bottom:160px}}
+/* 낮은 가로 화면: 킬 기록이 가방·핑 단추 밑으로 들어가지 않게 */
+@media (max-height:350px) and (orientation:landscape){body.touch #feed{right:auto;left:138px;transform:scale(.8);transform-origin:left top;align-items:flex-start}}
+.mb[hidden]{display:none!important}

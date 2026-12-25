@@ -262,8 +262,11 @@ function temp(card, w) {
 }
 /* 사용자가 올린 그림이 있으면 그걸, 없으면 임시 아트를 element 배경으로 */
 const real = new Map(); // id -> Promise<url|null>
+// 어떤 카드에 그림이 있는지는 cards/list.json 에 적어 둔다 (안 적으면 카드마다 없는 파일을 찾으러 가서 404가 쌓임)
+let have = null;
+const list = () => have || (have = fetch('cards/list.json').then(r => r.ok ? r.json() : []).then(a => new Set(Array.isArray(a) ? a : [])).catch(() => new Set()));
 function probe(id) {
-  if (!real.has(id)) real.set(id, new Promise(ok => { const im = new Image(), u = 'cards/' + id + '.webp'; im.onload = () => ok(u); im.onerror = () => ok(null); im.src = u; }));
+  if (!real.has(id)) real.set(id, list().then(L => !L.has(id) ? null : new Promise(ok => { const im = new Image(), u = 'cards/' + id + '.webp'; im.onload = () => ok(u); im.onerror = () => ok(null); im.src = u; })));
   return real.get(id);
 }
 function paint(el, card, w) {
