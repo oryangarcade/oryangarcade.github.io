@@ -1,0 +1,68 @@
+// 길거리 상호작용: 자판기, 벤치, 고양이, 소화전, 택시와 버스, 자동차 경보, 시민과 놀기
+import * as THREE from 'three';
+import { P as G, road, block } from './city.js';
+import { PLACE } from './seoul.js';
+import { VEH } from './car.js';
+const hyp = Math.hypot, rnd = Math.random, pick = a => a[rnd() * a.length | 0], won = n => n.toLocaleString('ko-KR') + '원';
+const DRINK = [['따뜻한 캔커피', 'spd'], ['얼음 콜라', 'focus'], ['비타민 음료', 'hp'], ['식혜', 'hp'], ['단팥죽 캔', 'hp']];
+const TRASH = ['영수증밖에 없어', '다 식은 붕어빵 꼬리', '한 짝뿐인 장갑', '빈 캔', '구겨진 전단지', '고장 난 우산'];
+const LUCK = ['오늘은 높은 곳에서 좋은 일이 생겨요.', '식은 음식을 조심하세요.', '잃어버린 물건이 돌아옵니다.', '행운의 색은 초록이에요.', '누군가 당신을 응원하고 있어요.', '서두르지 말고 한 번 더 돌아보세요.', '오늘 만난 고양이가 복을 줍니다.'];
+const SHUN = ['저, 저는 아무것도 못 봤어요!', '다가오지 마세요!', '제발요, 그냥 가 주세요...', '아까 그거... 왜 그랬어요?', '소리 지를 거예요!'];
+const SCARE = ['으아악!', '살려 줘!', '오지 마!'];
+export class Street {
+  constructor(o) { Object.assign(this, o); this.act = null; this.seat = null; this.ha = null; this.hT = 0; this.jets = []; this.al = []; this.used = new Set(); this.t = 0; this.SV.st ||= {};
+    this.wg = new THREE.CylinderGeometry(.42, .10, 1, 14, 24, true).translate(0, .5, 0); this.wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, k: { value: 1 } }, vertexShader: 'varying vec2 v;varying vec3 n,w;uniform float t;void main(){v=uv;vec3 p=position;p.xz*=1.+.18*sin(p.y*24.-t*22.+atan(p.x,p.z)*2.);p.x+=.012*sin(p.y*9.-t*7.);n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(p,1.);w=m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec2 v;varying vec3 n,w;uniform float t,k;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float q(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float s=q(vec2(v.x*14.,v.y*9.-t*9.))*.6+q(vec2(v.x*30.,v.y*22.-t*15.))*.4;float a=smoothstep(.22,.75,s)*(1.-smoothstep(.72,1.,v.y))*(.45+.55*abs(dot(normalize(n),normalize(w))));gl_FragColor=vec4(mix(vec3(.16,.21,.28),vec3(.62,.72,.86),s*s),a*.85*k);}' }); }
+  add(k, n = 1) { const s = this.SV.st; s[k] = (s[k] || 0) + n; this.save(); return s[k]; }
+  hand(a, t) { this.ha = a; this.hT = t; }
+  // 가까운 것 하나를 고른다. 바라보는 쪽을 조금 더 쳐 준다
+  scan() {
+    const p = this.P.p, w = this.world, L = [], fx = Math.sin(this.look.yaw), fz = Math.cos(this.look.yaw), add = (x, y, z, r, t, fn) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); if (d < r && Math.abs(y - p.y) < 2.6) L.push([d - .5 * (dx * fx + dz * fz) / (d || 1), { x, y, z, t, fn }]); };
+    for (const s of w.spots) { const k = s.x.toFixed(1) + ',' + s.z.toFixed(1); if (Math.abs(s.x - p.x) > 5 || Math.abs(s.z - p.z) > 5) continue; const y = s.y || 0;
+      if (s.t === 'vend') add(s.x, y, s.z, 2.1, '음료 뽑기 1,000원', () => this.vend(s)); else if (s.t === 'bench') add(s.x, y, s.z, 1.7, '앉아서 쉬기', () => this.sitOn(s));
+      else if (s.t === 'trash') { if (!this.used.has(k)) add(s.x, y, s.z, 1.4, '뒤져 보기', () => this.trash(s, k)); } else if (s.t === 'cat') add(s.x, y, s.z, 1.9, this.dk.on ? '노려보기' : '쓰다듬기', () => this.cat(s)); else if (s.t === 'hydrant') add(s.x, y, s.z, 1.7, this.jets.some(j => j.s === s) ? '잠그기' : '소화전 열기', () => this.hyd(s));
+      else if (s.t === 'booth') add(s.x, y, s.z, 1.9, '전화 운세 듣기 500원', () => this.booth()); else if (s.t === 'busstop') add(s.x, y, s.z, 3.0, '버스 타기 1,500원', () => this.go('버스', 1500)); else if (s.t === 'stall' && !w.gone.has('stall' + k)) add(s.x, y, s.z, 3.1, '어묵 먹기 1,500원', () => this.stall(s)); }
+    if (this.phone) for (const q of this.phone.acts()) add(q.x, q.y, q.z, q.r, q.t, q.fn);
+    if (this.react) for (const q of this.react.acts()) add(q.x, q.y, q.z, 3.2, q.t, q.fn);
+    const mi = this.D.cur && (this.D.cur.ram || this.D.cur.ld); for (const m of w.mov) if (m.t === 'park' && (this.dk.on || mi || VEH[m.k].k === 'taxi')) { const d = hyp(Math.max(0, Math.abs(m.x - p.x) - m.a), Math.max(0, Math.abs(m.z - p.z) - m.b)); if (d < 1.1 && p.y < 1) { const taxi = VEH[m.k].k === 'taxi'; L.push([d + (this.D.cur && (this.D.cur.ram || this.D.cur.ld) ? -4 : .6), { x: m.x, y: 0, z: m.z, t: taxi && !mi ? '택시 타기 3,000원' : mi ? '차 빌리기' : '차 타기', fn: () => taxi && !mi ? this.go('택시', 3000) : this.drv.take(m) }]); } } const oc = this.drv.near(p); if (oc) L.push([.4, { x: oc.x, y: oc.y, z: oc.z, t: '차 타기', fn: () => this.drv.enter() }]);
+    const a = this.folk.nearest(p, 2.9); if (a && !a.pin && !a.run && this.tk.a !== a) L.push([hyp(a.x - p.x, a.z - p.z) - (a.me && a.me.pal ? 2.5 : .3), { x: a.x, y: a.y, z: a.z, a, t: this.dk.on ? '겁주기' : a.af > 0 ? '괜찮냐고 묻기' : '말 걸기', fn: () => this.person(a) }]);
+    L.sort((a, b) => a[0] - b[0]); return L.length ? L[0][1] : null;
+  }
+  say(a, t) { this.folk.bub = this.folk.bub.filter(b => b.a !== a); this.folk.bub.unshift({ a, text: t, t: 3 }); }
+  person(a) {
+    const p = this.P.p, F = this.folk, face = () => { a.ry = Math.atan2(p.x - a.x, p.z - a.z); a.look = 4; this.hero.yaw = Math.atan2(a.x - p.x, a.z - p.z); };
+    if (this.dk.on) { this.say(a, pick(SCARE)); a.run = 5; a.ra = Math.atan2(a.x - p.x, a.z - p.z); a.stay = 0; this.snd.play('stomp'); this.add('scare'); return; }
+    if (a.af > 0 || F.mood > 0 && rnd() < .75) { F.bub = F.bub.filter(b => b.a !== a); F.bub.unshift({ a, text: pick(SHUN), t: 2.8, bad: true }); a.af = Math.max(a.af || 0, 8); a.run = 4; a.ra = Math.atan2(a.x - p.x, a.z - p.z); a.stay = 0; a.wave = 0; this.snd.play('radio'); return; }
+    if (a.stay && a.keep) { F.talk(a, p); this.snd.play('radio'); return; } this.tk.start(a);
+  }
+  fan(n) { const b = this.SV.st.fan || 0, v = this.add('fan', n); if (Math.floor(b / 20) !== Math.floor(v / 20)) { this.banner(`팬 ${Math.floor(v / 20) * 20}명!`, '동네에서 네 얘기를 해'); this.life.earn(5000, '팬들이 모아 준 선물'); this.snd.play('win'); } else this.pop(`팬 ${v}명 (+${n})`); }
+  vend(s) {
+    if (!this.life.pay(1000)) return; const C = this.C, [n, k] = pick(DRINK), one = rnd() < .14; this.snd.play('clank', .5); setTimeout(() => this.snd.play('land', 8), 380); const f = [Math.sin(s.ry || 0), Math.cos(s.ry || 0)]; if (this.phys.ok) for (let i = 0; i <= (one ? 1 : 0); i++) this.phys.add('scrap', s.x + f[0] * .7, .5, s.z + f[1] * .7, { x: f[0] * 2, y: 1.4, z: f[1] * 2 }, { x: 4, y: 0, z: 3 });
+    if (k === 'spd') { this.life.buff.spd = Math.max(this.life.buff.spd, 60); this.life.apply(); } else if (k === 'focus') C.focus = Math.min(100, C.focus + 40); else C.hp = Math.min(C.max, C.hp + 30); this.hand('talk', 1); this.add('drink'); this.pop(`${n}! ${k === 'spd' ? '1분 동안 더 빨라져' : k === 'focus' ? '집중 +40' : '체력 +30'}`); if (one) setTimeout(() => { this.pop('하나 더 나왔어! 1,000원 돌려받음'); this.SV.won += 1000; this.save(); this.snd.play('win'); }, 900);
+  }
+  sitOn(s) { const P = this.P, r = s.ry || 0; P.reset(s.x + Math.sin(r) * .10, (s.y || 0) + .02, s.z + Math.cos(r) * .10, r); P.st = 'ground'; P.gnd = true; this.hero.yaw = r; this.hero.sit = true; this.seat = { s, t: 0, r, p: { ...P.p } }; this.snd.play('land', 5); this.pop('쉬는 중. 움직이면 일어나'); }
+  trash(s, k) {
+    this.used.add(k); this.snd.play('clank', .4); this.burst(s.x, 1, s.z, 8, 4, [.3, .3, .28], .5, .5); this.hand('talk', .8); const r = rnd(); this.add('trash');
+    if (r < .40) this.life.earn([100, 500, 500, 1000][rnd() * 4 | 0], '동전을 찾았어'); else if (r < .47) this.life.earn(5000, '누가 잃어버린 봉투!'); else if (r < .60) { this.snd.play('meow'); this.pop('고양이가 자고 있었어. 미안!'); } else this.pop(pick(TRASH));
+  }
+  cat(s) { this.snd.play('meow'); if (this.dk.on) return this.pop('고양이는 안 무서워해'); this.hand('knee', 1.6); for (let i = 0; i < 7; i++) this.fx.put(s.x + (rnd() - .5) * .4, .5 + rnd() * .2, s.z + (rnd() - .5) * .4, .05, .11, [2.2, .5, .8], 1 + rnd() * .5, 0, .5 + rnd() * .4, 0); const n = this.add('cat'); this.C.hp = Math.min(this.C.max, this.C.hp + 15); this.pop(n % 10 ? `골골골... (${n}번째)` : '길고양이들이 너를 알아봐'); if (n % 10 === 0) this.life.earn(3000, '고양이가 물어 온 선물'); }
+  hyd(s) { const j = this.jets.findIndex(q => q.s === s); if (j >= 0) { this.scene.remove(this.jets[j].m); this.jets.splice(j, 1); return this.snd.play('clank', .4); } { const m = new THREE.Mesh(this.wg, this.wm); m.position.set(s.x, .72, s.z); m.renderOrder = 8; this.scene.add(m); this.jets.push({ s, t: 14, a: 0, m }); } this.snd.play('clank', 1); this.pop('물기둥에 올라타면 높이 날아가'); this.add('hyd'); }
+  booth() { if (!this.life.pay(500)) return; this.snd.play('radio'); this.hand('talk', 2); const L = pick(LUCK); setTimeout(() => this.talk('운세 전화', L), 500); if (rnd() < .5) { this.C.focus = Math.min(100, this.C.focus + 30); setTimeout(() => this.pop('왠지 기운이 나. 집중 +30'), 2600); } this.add('luck'); }
+  stall(s) { if (!this.life.pay(1500)) return; this.C.hp = Math.min(this.C.max, this.C.hp + 40); this.hand('talk', 1.2); this.snd.play('orb'); for (let i = 0; i < 6; i++) this.fx.put(s.x + (rnd() - .5) * .6, 1.3, s.z + (rnd() - .5) * .6, .15, .5, [.10, .10, .10], 1.2, 0, .8, 0); this.pop('뜨끈한 어묵 국물. 체력 +40'); this.add('eo'); }
+  // 차 경보: 등이 깜빡이고 빵빵 울린다
+  alarm(m) { this.snd.play('hit', .5); this.quake(.15); if (this.al.some(a => a.x === m.x && a.z === m.z)) return; this.al.push({ x: m.x, z: m.z, t: 6, n: 0 }); let k = 0; for (const a of this.folk.A) if (a.on && !a.pin && hyp(a.x - m.x, a.z - m.z) < 16) { a.look = 4; if (k++ < 1) this.say(a, pick(['깜짝이야!', '누구 차예요?', '아, 시끄러워!', '제 차 아닌데요?'])); } this.add('alarm'); }
+  // 택시와 버스: 이름난 곳 근처 인도로 보내 준다
+  go(n, w) {
+    if (this.D.cur) return this.pop('미션 중에는 탈 수 없어'); const p = this.P.p, L = PLACE.map(([t, x, z]) => [t, x, z, hyp(x - p.x, z - p.z)]).filter(q => q[3] > 130).sort((a, b) => a[3] - b[3]); this.life.open(`<h2>${n} 타기</h2><p>어디로 갈까? 요금 ${won(w)}, 가진 돈 ${won(this.SV.won)}</p>${L.map((q, i) => `<div class="it"><span>${q[0]}<small>${Math.round(q[3])}m</small></span><button data-g="${i}" class="m">가기</button></div>`).join('')}<div style="margin-top:16px"><button data-x>안 탈래</button></div>`);
+    const e = this.life.el; e.querySelector('[data-x]').onclick = () => this.life.close(); e.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { const q = L[+b.dataset.g], s = this.curb(q[1], q[2]); if (!s) return this.pop('거긴 길이 막혔대'); if (!this.life.pay(w)) return; this.life.close(); this.fade(() => { this.P.reset(s[0], .1, s[1], Math.atan2(q[1] - s[0], q[2] - s[1])); this.look.yaw = Math.atan2(q[1] - s[0], q[2] - s[1]); this.banner(q[0], `${n}에서 내렸어`); }); this.snd.play('whoosh'); this.add('ride'); }; });
+  }
+  curb(x, z) { let b = null, s = 1e9; const cx = Math.round(x / G), cz = Math.round(z / G); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const ax of [0, 1]) for (const k of [.3, .5, .7]) for (const sd of [-10.2, 10.2]) { const l = (ax ? cz : cx) + i, c = (ax ? cx : cz) + j; if (!road(ax, l, c)) continue; const X = ax ? (c + k) * G : l * G + sd, Z = ax ? l * G + sd : (c + k) * G, d = hyp(X - x, Z - z); if (d < s && this.folk.free(X, Z, 0)) { s = d; b = [X, Z]; } } return s < 190 ? b : null; }
+  stand() { if (!this.seat) return; const { s, r } = this.seat; this.seat = null; this.hero.sit = false; this.P.reset(s.x + Math.sin(r) * .75, (s.y || 0) + .05, s.z + Math.cos(r) * .75, r); this.P.st = 'ground'; this.P.gnd = true; }
+  update(dt, t, on, I) {
+    const P = this.P, p = P.p; this.hT -= dt; if (this.hT <= 0) this.ha = null; if (this.seat) { const q = this.seat; q.t += dt; P.v.x = P.v.y = P.v.z = 0; if (hyp(P.p.x - q.p.x, P.p.z - q.p.z) > .6 || this.D.cur && this.D.cur.sc) { this.seat = null; this.hero.sit = false; } else if (['ground', 'air'].includes(P.st)) { Object.assign(P.p, q.p); P.st = 'ground'; P.gnd = true; } this.C.hp = Math.min(this.C.max, this.C.hp + 5 * dt); if (this.seat && q.t > .5 && (Math.abs(I.mx) + Math.abs(I.mz) > .3 || P.st !== 'ground' || this.C.near)) { if (P.st === 'ground') this.stand(); else { this.seat = null; this.hero.sit = false; } } }
+    this.act = on && !this.seat && P.st === 'ground' && !this.C.near && !P.fight ? this.scan() : null;
+    this.wm.uniforms.t.value = t % 100; for (const j of this.jets) { j.t -= dt; j.m.scale.set(1, Math.max(.01, 11 * Math.min(1, (14 - j.t) * 2) * Math.min(1, Math.max(0, j.t))), 1); if (j.t <= 0) this.scene.remove(j.m); const s = j.s, k = Math.min(1, (14 - j.t) * 2) * Math.min(1, j.t), H = 11 * k; if ((j.a -= dt) <= 0) { j.a = .25; if (hyp(s.x - p.x, s.z - p.z) < 60) this.snd.play('spray'); } for (let i = 0; i < 5; i++) { const a = rnd() * 6.28, r = rnd() * .10, u = i / 16 + rnd() / 16; this.fx.put(s.x + Math.cos(a) * r, .8 + u * H, s.z + Math.sin(a) * r, .13 + u * .12, .22 + u * .4, [.30, .38, .48], .16 + rnd() * .14, Math.cos(a) * u * 1.4, 9 * k, Math.sin(a) * u * 1.4); } for (let i = 0; i < 3; i++) { const a = rnd() * 6.28; this.fx.put(s.x + Math.cos(a) * .4, H, s.z + Math.sin(a) * .4, .25, .9, [.13, .16, .21], .9, Math.cos(a) * 3, -3, Math.sin(a) * 3); }
+      if (hyp(s.x - p.x, s.z - p.z) < 1.25 && p.y < H && P.v.y < 12 && P.st !== 'swing' && P.st !== 'ride' && !this.seat && j.t < 13.2) { P.p.y = Math.max(p.y, .6); P.st = 'air'; P.gnd = false; P.air = 0; P.since = 0; P.v.y = 27; this.snd.play('launch'); this.add('jet'); } }
+    this.jets = this.jets.filter(j => j.t > 0);
+    if (this.al.length) { const w = this.world, C = w.park.instanceColor; for (const a of this.al) { a.t -= dt; const n = Math.floor((6 - a.t) * 2.6), m = w.pk.find(q => q.x === a.x && q.z === a.z); if (n !== a.n) { a.n = n; if (m) { const c = C.getX(m.i), b = c > 2 ? c - 4 : c; C.setX(m.i, b + (n % 2 && a.t > 0 ? 0 : 4)); C.needsUpdate = true; } if (n % 2 && a.t > 0 && hyp(a.x - p.x, a.z - p.z) < 70) this.snd.play('beep'); } if (a.t <= 0 && m) { const c = C.getX(m.i); if (c < 2) { C.setX(m.i, c + 4); C.needsUpdate = true; } } } this.al = this.al.filter(a => a.t > 0); }
+  }
+}

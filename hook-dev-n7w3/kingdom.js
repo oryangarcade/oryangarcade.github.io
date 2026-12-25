@@ -1,0 +1,80 @@
+// 왕이 된 뒤의 경복궁: 열리는 광화문, 늘 지키는 군대, 명령, 왕좌, 쳐들어오는 토벌대
+import * as THREE from 'three';
+import { DYN } from './city.js';
+import { PAL } from './seoul.js';
+import { TH } from './palace.js';
+import { merge, box, cyl } from './kit.js';
+import { ROYAL as SHADE, GUARD, CHAMP } from './champ.js';
+import { Army } from './army.js';
+const PI = Math.PI, hyp = Math.hypot, rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, A0 = PAL.x, GZ = 662;
+export const ORDER = [
+  { k: 'rise', n: '일어서라', n2: '무릎 꿇어라', act: 'arms' }, { k: 'path', n: '길을 열어라', n2: '자리로 돌아가라', act: 'point' }, { k: 'roar', n: '함성을 질러라', act: 'fist' },
+  { k: 'ring', n: '나를 둘러싸라', n2: '흩어져라', act: 'snap' }, { k: 'follow', n: '따라와라', n2: '물러가라', act: 'reach' }, { k: 'charge', n: '모두 쳐라', act: 'point' }, { k: 'raid', n: '토벌대를 불러라', act: 'arms' }];
+const MORE = [['X', '천검'], ['H', '그림자 용 부르기'], ['J', '간부']];
+const arch = (w, h, n = 12) => { const p = [[-w, 0], [-w, h - w]]; for (let i = 1; i < n; i++) { const a = PI - i / n * PI; p.push([Math.cos(a) * w, h - w + Math.sin(a) * w]); } p.push([w, h - w], [w, 0]); return p; };
+export class Kingdom {
+  constructor(o) {
+    Object.assign(this, o); this.g = { o: 0, w: 0 }; this.st = { rise: 0, path: 0, ring: 0, follow: 0 }; this.squad = 0; this.gt = 0; this.seat = 0; this.raidT = 40; this.raid = null; this.open = false; this.build(); this.solid(); this.army = new Army({ scene: this.scene, pal: this.dk.pal, P: this.P, C: this.C, hero: this.hero, folk: this.folk, world: this.dk.world, snd: this.snd, puff: this.puff, burst: this.burst, cmd: { ring: 0, path: 0, kneel: 0 } });
+  }
+  get on() { return !!(this.dk.on && this.SV.king); }
+  get near() { const p = this.P.p; return Math.abs(p.x - A0) < 150 && p.z > 620 && p.z < 850; }
+  build() { // 광화문 가운데 문: 둥근 굴과 두 짝짜리 큰 문
+    const g = this.gate = new THREE.Group(), W = 2.7, H = 6, D = 12.3; g.position.set(A0, 0, GZ); this.scene.add(g); const m = this.gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .25, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if(max(vColor.r,max(vColor.g,vColor.b))>1.)outgoingLight=vColor.rgb;else outgoingLight+=diffuseColor.rgb*vec3(.20,.17,.14);\n#include <opaque_fragment>'); };
+    const sh = new THREE.Shape([[-W - .1, -.1], [-W - .1, H + .1], [W + .1, H + .1], [W + .1, -.1]].map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path(arch(W - .12, H - .12).map(p => new THREE.Vector2(...p)))); const tn = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 1 }).translate(0, 0, -D / 2), p = [[tn, '#8f887b'], [box(W * 2, .04, D, 0, .02, 0), '#6d675c']]; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) p.push([box(.16, .5, .16, s * (W - .22), 3.0, -4 + i * 4), '#3a2a18'], [box(.13, .22, .13, s * (W - .32), 3.15, -4 + i * 4), [2.4, 1.3, .45]]); this.tm = m.clone(); this.tm.onBeforeCompile = m.onBeforeCompile; g.add(new THREE.Mesh(merge(p), this.tm));
+    // 문짝: 검은 판, 금 못, 도깨비 문고리. 왕이 되기 전엔 붉은 나무문
+    const leaf = (s, K) => { const w = W - .14, L = arch(w, H - .16).filter(q => q[0] * s >= -1e-3), P2 = [[0, 0], ...(s > 0 ? L.filter(q => q[0] >= 0).reverse() : L.filter(q => q[0] <= 0)), [0, H - .16]], a = [], c = K ? '#0d0b0e' : '#6e2015', gd = K ? '#e8ac42' : '#b98a3a', shp = new THREE.Shape(P2.map(q => new THREE.Vector2(q[0] - s * w, q[1]))); a.push([new THREE.ExtrudeGeometry(shp, { depth: .22, bevelEnabled: false }).translate(0, 0, -.11), c]); for (const e of [-1, 1]) { for (let y = .5; y < 5; y += .55) for (let i = 0; i < 4; i++) { const x = .38 + i * .58; if (y > H - 2.4 && hyp(x, y - (H - W)) > w - .25) continue; a.push([new THREE.SphereGeometry(.075, 8, 6).translate(s * (x - w), y, e * .12), gd]); } for (const y of [.22, 1.6, 3.0]) a.push([box(w - .1, .16, .05, -s * w / 2, y, e * .12), gd]); a.push([new THREE.TorusGeometry(.24, .045, 8, 20).translate(s * (.42 - w), 2.2, e * .17), gd], [new THREE.SphereGeometry(.15, 12, 8).translate(s * (.42 - w), 2.45, e * .15), gd]); if (K) a.push([box(.05, 4.6, .03, s * (.10 - w), 2.5, e * .13), [2.2, 1.2, .3]], [new THREE.OctahedronGeometry(.13).translate(s * (.42 - w), 2.45, e * .26), [2.6, .25, .12]]); } const o = new THREE.Mesh(merge(a), m), r = new THREE.Group(); r.position.set(s * w, 0, -1.2); r.add(o); g.add(r); return r; };
+    this.lv = [0, 1].map(K => [-1, 1].map(s => leaf(s, K))); this.gate.visible = false;
+    this.bg = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 30).rotateX(-PI / 2).translate(0, .06, -17), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.bu = { k: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform float k;void main(){float w=mix(.08,.5,k);float a=smoothstep(w,w*.4,abs(v.x-.5))*pow(v.y,1.5);gl_FragColor=vec4(vec3(1.4,.75,.22)*a*k*.55,1.);}' })); g.add(this.bg);
+  }
+  solid() {
+    const S = this.S = [], k = (x0, y0, z0, x1, y1, z1, on = 1) => { const o = { x0: x0 + A0, y0, z0, x1: x1 + A0, y1, z1, kind: 5, on }; DYN.push(o); return o; }; this.dc = k(-2.6, 0, 660.5, 2.6, 6, 661.1);
+    const T = TH, SZ = T.z - 4.2, n = 15; this.bk = null; for (let i = 0; i < n; i++) S.push(k(-7 - i * .42, 0, SZ - i * .66 - .34, 7 + i * .42, T.y * (1 - i / n), SZ - i * .66 + .34, 0)); S.push(k(-7.5, 0, T.z - 4.2, 7.5, T.y, T.z + 4.8, 0)); for (let i = 0; i < 4; i++) { const w = (8.2 - i * 1.5) * .625, d = (6.4 - i * 1.15) * .625; S.push(k(-w, T.y, T.z + .375 - d, w, T.y + (i + 1) * .3, T.z + .375 + d, 0)); } S.push(this.bk = k(-.9, T.y + 1.2, T.z + .2, .9, T.y + 5, T.z + 1.9, 0));
+  }
+  /* ---------- 명령 ---------- */
+  panel(v) { this.open = v && this.on; const e = this.el; e.hidden = !this.open; if (this.open) e.innerHTML = '<b>명령</b>' + ORDER.map((q, i) => `<button data-c="${i}"><i>${i + 1}</i>${q.n2 && this.st[q.k] ? q.n2 : q.n}</button>`).join('') + '<b style="margin-top:8px">왕의 힘</b>' + MORE.map((q, i) => `<button data-m="${i}"><i>${q[0]}</i>${q[1]}</button>`).join(''); }
+  order(i) {
+    const q = ORDER[i]; if (!q || !this.on) return; const s = this.st, on = q.n2 ? s[q.k] = s[q.k] ? 0 : 1 : 1, pal = this.dk.pal; this.say = q.n2 && !on ? q.n2 : q.n; this.pop(`"${this.say}"`); this.ga = q.act; this.gt = 1.5; this.panel(false); this.snd.play('order'); this.seen = 1;
+    if (q.k === 'rise') { pal.cmd.rise = on; this.army.cmd.kneel = on ? 0 : 1; setTimeout(() => this.snd.play('stomp'), 700); }
+    if (q.k === 'path') { pal.cmd.path = this.army.cmd.path = on; if (on) { this.army.cmd.ring = 0; s.ring = 0; pal.cmd.ring = 0; } }
+    if (q.k === 'ring') { if (!this.near && !this.army.on) { s.ring = 0; this.pop('군대부터 불러. "따라와라"'); return; } this.army.cmd.ring = on; if (on) { s.path = 0; this.army.cmd.path = pal.cmd.path = 0; } pal.cmd.ring = on; pal.cmd.rise = s.rise = 1; }
+    if (q.k === 'roar') { pal.sal = 0; this.army.sal = 0; this.army.cmd.kneel = 0; pal.cmd.rise = s.rise = 1; for (const t of [1050, 1850, 2650]) setTimeout(() => { this.snd.play('cheer'); this.snd.play('stomp'); this.quake(.45); }, t); for (const a of this.C.A) if (a.sq) { a.st = 'levi'; a.t = 0; a.ch = 2.6; } }
+    if (q.k === 'follow') { this.follow(on, 1); }
+    if (q.k === 'charge') { if (!this.C.E.some(e => !e.dead)) { this.pop('아직 상대가 없어'); return; } if (!this.army.on) { s.follow = 1; this.follow(1); } this.rush = 10; this.snd.play('cheer'); if (this.near) this.volley(); }
+    if (q.k === 'raid') { if (!this.raid) this.raidT = .1; }
+  }
+  // 군대 전부를 데리고 다닌다
+  follow(on, loud) { const n = this.near, A = this.army; this.st.follow = on ? 1 : 0; this.SV.arm = on ? 1 : 0; if (on) { this.st.rise = 1; A.cmd.kneel = 0; this.dk.pal.cmd.rise = 1; A.call(n && !!this.dk.pal.as); this.dk.pal.out = 1; if (loud) { this.buzz && this.buzz.on('army'); setTimeout(() => this.snd.play('cheer'), 500); this.quake(.4); } } else { A.leave(n); this.dk.pal.out = 0; } }
+  // 마당의 군대가 창을 한꺼번에 던진다
+  volley() { const E = this.C.E.filter(e => !e.dead); this.vq = []; for (let i = 0; i < 26; i++) { const e = E[i % E.length]; this.vq.push({ t: .5 + rnd() * .9, x: e.p.x + (rnd() - .5) * 4, z: e.p.z + (rnd() - .5) * 4, y: e.arena ? e.arena.y : e.p.y, sx: A0 + (rnd() < .5 ? -1 : 1) * (6 + rnd() * 20), sz: 698 + rnd() * 18 }); } }
+  spears(dt) {
+    if (!this.vq) return; if (!this.sp) { this.sp = new THREE.InstancedMesh(merge([[cyl(.022, .022, 2.2, 6, 0, 0, 0).rotateX(PI / 2), [.9, .55, .15]], [new THREE.ConeGeometry(.07, .42, 6).rotateX(PI / 2).translate(0, 0, 1.25), [2.6, 1.5, .4]]]), new THREE.MeshBasicMaterial({ vertexColors: true }), 26); this.sp.frustumCulled = false; this.scene.add(this.sp); this.so = new THREE.Object3D(); }
+    let live = 0; this.vq.forEach((q, i) => { q.t -= dt; const o = this.so; const u = 1 - q.t / .55; if (q.t > .55) { o.scale.setScalar(0); live = 1; } else if (q.t > 0) { live = 1; const at = u => [q.sx + (q.x - q.sx) * u, 2.4 + (q.y - 2.4) * u + Math.sin(u * PI) * 7, q.sz + (q.z - q.sz) * u]; o.scale.setScalar(1); o.position.set(...at(u)); o.lookAt(...at(u + .02)); if (rnd() < .5) this.fx.put(o.position.x, o.position.y, o.position.z, .16, .03, [1.4, .8, .2], .25, 0, 0, 0, 1, .8); } else { if (!q.h) { q.h = 1; this.puff(q.x, q.y + .1, q.z, 0, 1, 0, 2.6, '#ffc14a'); this.snd.play('clank', .6); this.quake(.25); for (const e of [...this.C.E]) if (!e.dead && hyp(e.p.x - q.x, e.p.z - q.z) < 2.2 && Math.abs(e.p.y - q.y) < 3) this.C.hurtE(e, 5, e.p.x - q.x || .1, e.p.z - q.z, 8, 6, true); } if (q.t > -2.5) live = 1; o.scale.setScalar(q.t < -2 ? Math.max(0, 1 + (q.t + 2) * 2) : 1); } o.updateMatrix(); this.sp.setMatrixAt(i, o.matrix); }); this.sp.instanceMatrix.needsUpdate = true; this.sp.visible = !!live; if (!live) this.vq = null;
+  }
+  spawn() { const K = ['a', 'c', 'b', 'd', 'a', 'c'], i = this.squad++, cf = SHADE[K[i % 6]], P = this.P.p, C = this.C, a = i / 6 * 6.283, x = P.x + Math.cos(a) * 3, z = P.z + Math.sin(a) * 3; C.A.push({ id: ++C.n, sq: 1, hero: cf, type: cf.t, k: { wind: .5, sp: 11, r: .5 }, p: { x, y: P.y, z }, v: { x: 0, y: 0, z: 0 }, yaw: this.hero.yaw, st: 'move', t: 0, hp: 9, max: 9, arena: { y: P.y }, dead: false, ph: 0, flash: 0, seed: i, side: 1, cd: rnd(), ally: 1, shield: false }); this.puff(x, P.y + .1, z, 0, 1, 0, 2.6, '#ffb020'); this.burst(x, P.y + .8, z, 22, 5, [.9, .5, .12], .4, .7); this.snd.play('orb'); }
+  /* ---------- 왕좌 ---------- */
+  get act() { const p = this.P.p; if (this.on && !this.seat && !this.C.near && Math.abs(p.x - A0) < 1.8 && Math.abs(p.z - (TH.z - .8)) < 2.4 && p.y > TH.y + .4 && p.y < TH.y + 3) return { x: A0, y: TH.y + 1.6, z: TH.z - .6, t: '왕좌에 앉기', king: 1 }; return null; }
+  sit(v) { this.seat = v ? 1 : 0; const P = this.P; if (v) { this.sT = 0; this.hero.yaw = PI; this.look.yaw = 0; this.look.pitch = -.03; this.cr = 6; this.snd.play('bell'); } else { P.reset(A0, TH.y + 1.22, TH.z - 1.2, PI); this.hero.sit = false; } }
+  shot(cam, dt) { if (!this.seat) return false; const L = this.look, r = this.cr += (4.3 - this.cr) * (1 - Math.exp(-dt * 1.6)), y = clamp(Math.atan2(Math.sin(L.yaw), Math.cos(L.yaw)), -1.15, 1.15), p = clamp(L.pitch, -.45, .22); L.yaw = y; cam.position.set(A0 - Math.sin(y) * r * Math.cos(p), TH.y + 2.15 - Math.sin(p) * r, TH.z + .3 - Math.cos(y) * r * Math.cos(p)); cam.lookAt(A0, TH.y + 2.35, TH.z + .3); cam.fov = 50; cam.updateProjectionMatrix(); return true; }
+  /* ---------- 토벌대 ---------- */
+  startRaid() { const p = this.P.p, A = this.near && p.z > 690 && p.z < 730 && Math.abs(p.x - A0) < 34 && p.y < 5 ? { x: A0, z: 704, y: 0, x0: A0 - 14, x1: A0 + 14, z0: 692, z1: 716 } : this.dk.place(); if (!A) { this.raidT = 2; return; } this.raid = { w: 0, A }; this.chk = { ...p }; if (this.near) this.dk.pal.cmd.path = 1; this.banner('토벌대', '왕을 잡으러 왔대', '습격'); this.snd.play('warn'); this.talk([['경비대', '왕관을 내려놔라! 포위됐다!'], ['한결', '많이도 왔네.']]); this.wave(); }
+  wave() { const R = this.raid, W = [['goon', 'goon', 'gun', 'goon', 'shield', 'goon', 'fast', 'goon'], ['shield', 'goon', 'heavy', 'gun', 'goon', 'fast', 'goon', 'gun'], ['heavy', 'heavy', 'fast', 'gun', 'shield', 'goon', 'goon', 'fast', 'gun']][R.w], A = R.A, n = W.length; W.forEach((t, i) => { const a = i / n * 6.283, r = Math.min(A.x1 - A.x0, A.z1 - A.z0) * .4, e = this.C.spawn(t, clamp(A.x + Math.cos(a) * r, A.x0 + 1, A.x1 - 1), A.y, clamp(A.z + Math.sin(a) * r, A.z0 + 1, A.z1 - 1), A); e.skin = GUARD[t]; }); }
+  /* ---------- 매 프레임 ---------- */
+  update(dt, T, play, cam) {
+    const P = this.P, p = P.p, on = this.on, pal = this.dk.pal, C = this.C, C0 = pal.cmd; for (const o of this.S) o.on = on && this.near && !(o === this.bk && this.seat) ? 1 : 0; pal.kx = p.x; pal.kz = p.z; if (this.el0 !== on) { this.el0 = on; this.btn.hidden = !on; if (!on) { this.panel(false); this.want = 0; this.squad = 0; this.army.on = false; pal.out = 0; Object.assign(this.army.cmd, { ring: 0, path: 0, kneel: 0 }); C.A = C.A.filter(a => !a.sq); this.st = { rise: 0, path: 0, ring: 0, follow: 0 }; Object.assign(C0, { rise: 0, path: 0, ring: 0 }); this.raid = null; this.seat = 0; } }
+    { // 문
+      const d = hyp(p.x - A0, (p.z - GZ) * .8), v = hyp(cam.x - A0, cam.z - GZ) < 420, w = d < (on ? 30 : 17) && p.y < 12 ? 1 : d > 44 || p.y > 24 ? 0 : this.g.w; this.gate.visible = v; if (w !== this.g.w) { this.g.w = w; if (v && play) { this.snd.play('door', w); if (w) { this.quake(on ? .7 : .3); this.g.d = .55; if (on) { this.snd.play('bell'); if (!this.near || p.z < 690) pal.bow = 0; } } } }
+      const g = this.g; g.v = (g.v || 0) + ((g.w - g.o) * 26 - (g.v || 0) * 7.5) * dt; g.o = clamp(g.o + g.v * dt, 0, 1.06); if (g.d > 0 && (g.d -= dt) <= 0) { this.snd.play('slam'); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) this.fx.put(A0 + s * 2.4, .3 + rnd() * 2, GZ + 1 + rnd() * 2, .8, 2.2, [.10, .09, .08], 1.2, -s * rnd() * 2, .8, (rnd() - .5) * 3, 0, .5); }
+      this.lv.forEach((L, K) => L.forEach((r, i) => { r.visible = K === (on ? 1 : 0); r.rotation.y = (i ? 1 : -1) * -g.o * 1.62; })); this.dc.on = g.o < .5 ? 1 : 0; this.tm.color.set(on ? '#241d22' : '#ffffff'); this.bu.k.value = on ? g.o : g.o * .5;
+    }
+    { if (on && this.SV.arm && !this.army.on && !this.st.follow && play && !this.D.cur && T > 2) this.follow(1); this.army.update(dt, T, play, this.cam || cam, on, this.rush > 0, !!(this.D.cur || this.P.indoor || this.rg && this.rg.ride || this.drv && this.drv.on)); }
+    if (!on) return; this.gt = Math.max(0, this.gt - dt); this.rush = Math.max(0, (this.rush || 0) - dt); this.spears(dt); if (!play) return;
+    if (this.want > this.squad && (this.spT = (this.spT || 0) - dt) < 0 && !this.D.cur) { this.spT = .28; this.spawn(); }
+    if (this.D.cur) { if (this.squad) { C.A = C.A.filter(a => !a.sq); this.squad = 0; } return; } if (this.rg && this.rg.ride) return; if (this.squad || this.rg && this.rg.nOf) { this.D.allies(dt); for (const a of C.A) if (a.ch > 0 && (a.ch -= dt) <= 0) { a.st = 'move'; a.t = 0; } }
+    C.hp = Math.min(C.max, C.hp + dt * (C.near ? 4 : 14)); C.focus = Math.min(100, C.focus + dt * 9);
+    if (this.seat) { this.sT += dt; p.x = A0; p.y = TH.y + 1.285; p.z = TH.z + .5; P.v.x = P.v.y = P.v.z = 0; P.st = 'ground'; P.gnd = true; this.hero.sit = true; this.hero.yaw = PI; }
+    // 토벌대
+    const R = this.raid; if (R) { if (!C.E.some(e => !e.dead) && !C.dead) { R.t = (R.t || 0) + dt; if (R.t > 1.2) { R.t = 0; if (++R.w > 2) { this.raid = null; this.raidT = 110; this.dk.pal.cmd.path = this.st.path; this.banner('토벌대 전멸', '왕을 이길 사람은 없다', '승리'); this.snd.play('win'); this.snd.play('cheer'); this.xp(220); this.earn(8000); this.dk.pal.sal = 0; } else { this.wave(); this.snd.play('warn'); this.pop(R.w === 1 ? '더 온다' : '마지막 무리야'); } } } }
+    else if (this.near && !(this.rg && this.rg.tz) && !this.seat && (this.raidT -= dt) < 0 && !this.dk.arena && !C.near && P.st === 'ground') this.startRaid();
+  }
+  retry() { this.rg && this.rg.reset(); this.raid = null; this.raidT = 60; this.C.clear(); this.C.revive(); return this.chk || { ...this.P.p }; }
+}

@@ -1,17 +1,22 @@
 // 도시 생성과 충돌. 화면과 무관해서 node에서도 돌아간다.
 // 도로 중심선은 x = k*P, z = k*P. 블록 (bx,bz)는 그 사이의 칸.
+import { SHOPS, unitOf } from './shopdef.js';
+import { hull, MARK, mound } from './hulls.js';
+export { mound };
+import { sz, hgt, hn, hilly, road, isBridge, SOL, PAL, NAM, TRAIL, RIV, ROOM, LAKE } from './seoul.js';
+export { hgt, road };
 export const P = 92, HALF = 12; // 블록 간격, 도로 중심에서 건물 벽까지
 export const BRIDGE = { x0: -12, x1: 12, y0: 72, y1: 76, z0: 30, z1: 38 };
 
 export const LAND = { bx: 1, bz: 5, y: 178 };
 
 // 블록 종류. 도심 말고도 공원, 광장, 한옥, 공사장, 강, 저층 동네가 섞인다
-export const TYPE = { city: 0, park: 1, plaza: 2, hanok: 3, site: 4, river: 5, low: 6 }, RAIL = -2, RIVER = -2;
+export const TYPE = { city: 0, park: 1, plaza: 2, hanok: 3, site: 4, river: 5, low: 6, yard: 4, mount: 7, palace: 8, gate: 2, ddp: 2, gold: 2, dome: 1, sky: 2, lake: 1 }, RAIL = -2, RIVER = RIV[1];
 const KEEP = new Set(['0,0', '-1,0', '-1,1', '0,2', '-1,3', '1,2', '1,1', '1,3', '-1,4', '2,3', '1,4', '-1,5', '0,4', '1,5', '-1,2']); // 스토리가 옥상을 쓰는 블록
-const FIX = { '0,1': 'plaza', '0,3': 'park', '-2,2': 'hanok', '2,1': 'site', '2,2': 'low', '-2,1': 'low', '-2,3': 'low', '-2,4': 'low', '3,2': 'low', '3,3': 'low', '2,5': 'park', '0,-1': 'low', '1,-1': 'park', '-1,-1': 'low', '0,6': 'plaza', '2,4': 'low' };
+const FIX = { '0,1': 'plaza', '0,3': 'park', '-2,2': 'hanok', '2,1': 'site', '2,2': 'low', '-2,1': 'low', '-2,3': 'low', '-2,4': 'low', '3,2': 'low', '3,3': 'low', '2,5': 'park', '0,-1': 'low', '1,-1': 'park', '-1,-1': 'low', '0,6': 'plaza', '2,4': 'low', '3,1': 'yard', '-3,1': 'low' };
 export function zone(bx, bz) {
-  if (bz === RIVER) return 'river'; const k = bx + ',' + bz; if (FIX[k]) return FIX[k]; if (KEEP.has(k)) return 'city';
-  const q = rng(bx, bz, 41)(), n = rng(Math.floor(bx / 2), Math.floor(bz / 2), 42)(); return q < .07 ? 'park' : q < .10 ? 'plaza' : q < .125 ? 'hanok' : q < .16 ? 'site' : n < .33 ? 'low' : 'city';
+  const sq = sz(bx, bz); if (sq) return sq; const k = bx + ',' + bz; if (FIX[k]) return FIX[k]; if (KEEP.has(k)) return 'city';
+  const q = rng(bx, bz, 41)(), n = rng(Math.floor(bx / 2), Math.floor(bz / 2), 42)(); if (bz === -8 || bz === -13) return q < .62 ? 'park' : 'low'; if (bz <= -14) return q < .04 ? 'park' : q < .07 ? 'plaza' : n < .14 ? 'low' : 'city'; return q < .07 ? 'park' : q < .10 ? 'plaza' : q < .125 ? 'hanok' : q < .16 ? 'site' : n < .33 ? 'low' : 'city';
 }
 
 export function rng(a, b, c = 0) {
@@ -27,14 +32,14 @@ function noise(x, z) {
 const cache = new Map();
 export function block(bx, bz) {
   const key = bx + ',' + bz; let b = cache.get(key); if (b) return b;
-  if (cache.size > 900) cache.clear();
-  b = gen(bx, bz); cache.set(key, b); return b;
+  if (cache.size > 2600) cache.clear();
+  b = gen(bx, bz); if (b.type === 2 || b.type === 1) b.trees = b.trees.filter(q => mound(q.x, q.z) < .2); b.units = []; for (const i of b.items) { const h = hull(i); if (h) b.boxes.push(h); } for (const m of MARK) if (Math.floor((m.x0 + m.x1) / 2 / P) === bx && Math.floor((m.z0 + m.z1) / 2 / P) === bz) b.boxes.push(m); if (b.type === 0 || b.type === 6) for (const o of b.boxes) if (o.kind === 0 && o.y0 === 0 && !(o.x0 === 0) && !(bx === LAND.bx && bz === LAND.bz)) { const u = unitOf(o, bx, bz, P, rng); if (u) { o.sub = u.sub; b.units.push(u); b.spots.push(...u.spots); } } cache.set(key, b); return b;
 }
 
 function gen(bx, bz) {
   const r = rng(bx, bz), boxes = [], tanks = [], masts = [], items = [], trees = [], spots = [], zn = zone(bx, bz), out = { boxes, tanks, masts, items, trees, spots, bx, bz, type: TYPE[zn] };
   const X0 = bx * P + HALF, Z0 = bz * P + HALF, S = P - HALF * 2;
-  const tall = 42 + 95 * Math.pow(noise(bx * .37 + 40, bz * .37 + 40), 1.25);
+  const tall = bz <= -14 && bz >= -19 ? 78 + 100 * noise(bx * .41 + 40, bz * .41 + 40) : 42 + 95 * Math.pow(noise(bx * .37 + 40, bz * .37 + 40), 1.25);
   const add = (x0, y0, z0, x1, y1, z1, kind, style, crown = 0) => { const o = { x0, y0, z0, x1, y1, z1, kind, style, crown, seed: r() }; boxes.push(o); return o; };
   const roof = (o, busy) => {
     const w = o.x1 - o.x0, d = o.z1 - o.z0; if (w < 12 || d < 12) return;
@@ -58,16 +63,42 @@ function gen(bx, bz) {
     if (bx === 0) add(BRIDGE.x0, BRIDGE.y0, BRIDGE.z0, BRIDGE.x1, BRIDGE.y1, BRIDGE.z1, 3, 0);
     return out;
   }
-  if (bx === LAND.bx && bz === LAND.bz) { // 랜드마크: 까마귀 첨탑
+  if (bx === LAND.bx && bz === LAND.bz) { // 랜드마크: 새벽 첨탑
     const m = (d, y0, y1, st, cr) => add(X0 + d, y0, Z0 + d, X0 + S - d, y1, Z0 + S - d, 0, st, cr); m(0, 0, 34, 2, 1); m(8, 34, 112, 1, 1); m(15, 112, LAND.y, 3, 1);
     for (const a of [0, 1]) for (const b of [0, 1]) { const x = a ? X0 + S - 18.5 : X0 + 15, z = b ? Z0 + S - 18.5 : Z0 + 15; add(x, LAND.y, z, x + 3.5, LAND.y + 17, z + 3.5, 0, 1, 1); masts.push({ x: x + 1.75, y: LAND.y + 17, z: z + 1.75, h: 9 }); }
     return out;
   }
-  const CX = X0 + S / 2, CZ = Z0 + S / 2, it = (t, x, y, z, ry = 0, s = 1, v = 0) => items.push({ t, x, y, z, ry, s, v }), solid = (x0, y0, z0, x1, y1, z1) => add(x0, y0, z0, x1, y1, z1, 5, 0), PI = Math.PI;
+  const CX = X0 + S / 2, CZ = Z0 + S / 2, it = (t, x, y, z, ry = 0, s = 1, v = 0) => items.push({ t, x, y, z, ry, s, v }), solid = (x0, y0, z0, x1, y1, z1, gl) => { const o = add(x0, y0, z0, x1, y1, z1, 5, 0); if (gl) o.gl = 1; return o; }, PI = Math.PI;
+  for (const q of SOL) { const x0 = Math.max(q[0], bx * P), x1 = Math.min(q[3], bx * P + P), z0 = Math.max(q[2], bz * P), z1 = Math.min(q[5], bz * P + P); if (x1 > x0 && z1 > z0) solid(x0, q[1], z0, x1, q[4], z1, q[6]); }
+  for (const k in ROOM) { const q = ROOM[k]; for (let i = 0, n = k === 'lobby' ? 14 : k === 'hall' ? 0 : 9; i < n; i++) { const a = i / n * 6.283 + i * .3, R = k === 'aqua' ? 1 : .55 + (i % 3) * .14, x = q.x + Math.sin(a) * q.w * (k === 'aqua' ? .8 : R), z = q.z + (k === 'aqua' ? -3 + (i % 3) * 2.2 : Math.cos(a) * q.d * R); if (x >= bx * P && x < bx * P + P && z >= bz * P && z < bz * P + P) for (let j = 0; j < 2; j++) spots.push({ x: x + j * .9, y: q.y, z: z + j * .3, ry: k === 'aqua' ? PI : a + (j ? 1.2 : 0), pose: (i + j) % 3 ? 5 : 1, keep: 1 }); } }
+  if (zn === 'lake') { // 얕은 호수 공원
+    for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + r() * .1, d = 31 + r() * 9, x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d; if (Math.abs(x - CX) > S / 2 - 1.5 || Math.abs(z - CZ) > S / 2 - 1.5 || Math.abs(Math.cos(a)) > .97) continue; trees.push({ x, z, s: .9 + r() * .6, ry: r() * 6 }); }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .31, x = CX + Math.cos(a) * 28.6, z = CZ + Math.sin(a) * 28.6, ry = Math.atan2(CX - x, CZ - z); it(i % 2 ? 'bench' : 'plamp', x, 0, z, ry); if (i % 2) spots.push({ x, z, ry, pose: 3 }); else spots.push({ x: x + 1, z: z + .5, ry, pose: 5 }); } return out;
+  }
+  if (zn === 'mount') { // 산: 나무와 산책로 등불
+    const X = bx * P, Z = bz * P, nam = bz > -9 && bz < 0; for (let i = 0; i < 64; i++) { const x = X + 3 + r() * (P - 6), z = Z + 3 + r() * (P - 6), h = hgt(x, z); if (h < .4 || hn(x, z)[1] < .72 || nam && Math.hypot(x - NAM.x, z - NAM.z) < 24) continue; trees.push({ x, y: h - .3, z, s: 1 + r() * .9, ry: r() * 6 }); }
+    out.lamps = TRAIL.filter(q => q[0] >= X && q[0] < X + P && q[2] >= Z && q[2] < Z + P); if (nam) for (let i = 0; i < 8; i++) { const a = i * .785 + .3, x = NAM.x + Math.cos(a) * 17, z = NAM.z + Math.sin(a) * 17; if (x >= X && x < X + P && z >= Z && z < Z + P) { it('plamp', x, hgt(x, z), z); spots.push({ x: x * .9 + NAM.x * .1, y: hgt(x, z), z: z * .9 + NAM.z * .1, ry: r() * 6, pose: r() < .5 ? 1 : 5 }); } } return out;
+  }
+  if (zn === 'palace') { // 경복궁: 문, 담, 회랑, 근정전, 못 위 누각
+    const A = PAL.x, B = PAL.z, X = bx * P, Z = bz * P, pt = (t, x, z, ry = 0, s = 1) => { if (x >= X && x < X + P && z >= Z && z < Z + P) it(t, x, 0, z, ry, s); }, sl = (x0, y0, z0, x1, y1, z1) => { const a = Math.max(x0, X), b = Math.min(x1, X + P), c = Math.max(z0, Z), d = Math.min(z1, Z + P); if (b > a && d > c) solid(a, y0, c, b, y1, d); };
+    pt('gwang', A, 662); for (let i = 0; i < 11; i++) for (const s of [-1, 1]) { const x = A + s * (20.5 + i * 9.4); if (Math.abs(x - A) < 126) pt('wall', x, 662); } for (let i = 0; i < 25; i++) pt('wall', A - 113 + i * 9.4, 820); for (let i = 0; i < 17; i++) for (const s of [-1, 1]) pt('wall', A + s * 125, 667 + i * 9.4, PI / 2);
+    pt('gate', A, 690, 0, 1.7); sl(A - 10, 8, 687, A + 10, 12.5, 693); for (const s of [-1, 1]) { pt('corr', A + s * 26, 690); sl(A + s * 26 - 12, 3.4, 687.4, A + s * 26 + 12, 6, 692.6); for (let i = 0; i < 4; i++) { pt('corr', A + s * 40.5, 701 + i * 24, PI / 2); sl(A + s * 40.5 - 2.6, 3.4, 689 + i * 24, A + s * 40.5 + 2.6, 6, 713 + i * 24); } pt('corr', A + s * 26, 786); pt('corr', A + s * 2.5, 786); } sl(A - 40, 3.4, 783.4, A + 40, 6, 788.6);
+    pt('hall', A, 752); pt('pavil', A + 90, 778); for (const [x, z, q] of [[A - 70, 700, 0], [A - 92, 720, 1], [A - 66, 742, 0], [A - 96, 760, 1], [A - 66, 786, 0], [A + 74, 706, 0], [A + 100, 712, 1]]) { pt('hanok', x, z, q ? PI / 2 : 0); sl(x - (q ? 4.2 : 6.6), 0, z - (q ? 6.6 : 4.2), x + (q ? 4.2 : 6.6), 4.3, z + (q ? 6.6 : 4.2)); }
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) pt('plamp', A + s * 8, 672 + i * 12); for (let i = 0; i < 34; i++) { const x = X + 6 + r() * 80, z = Z + 6 + r() * 80, dx = Math.abs(x - A); if (z < 668 || z > 814 || dx > 118 || dx < 46 && z > 684 || dx < 14 || Math.abs(x - A - 90) < 25 && Math.abs(z - 778) < 22) continue; if ([[A - 70, 700], [A - 92, 720], [A - 66, 742], [A - 96, 760], [A - 66, 786], [A + 74, 706], [A + 100, 712]].some(q => Math.hypot(x - q[0], z - q[1]) < 11)) continue; trees.push({ x, z, s: .9 + r() * .6, ry: r() * 6 }); }
+    for (let i = 0; i < 8; i++) { const x = A + (r() - .5) * 60, z = 698 + r() * 30; if (x >= X && x < X + P && z < Z + P && z >= Z) spots.push({ x, z, ry: r() * 6, pose: r() < .5 ? 1 : 5 }); } return out;
+  }
   if (bx === RAIL) { // 고가철도
     const X = bx * P; solid(X - 4.4, 13, bz * P, X + 4.4, 14.4, bz * P + P); for (let i = 0; i < 4; i++) it('deck', X, 0, bz * P + 11.5 + i * 23);
   }
-  if (zn === 'river') { it('boat', X0 + 18 + r() * 30, 0, CZ + (r() - .5) * 34, r() < .5 ? PI / 2 : -PI / 2); for (const z of [Z0 + .4, Z0 + S - .4]) for (let i = 0; i < 4; i++) it('rail', X0 + 8.5 + i * 17, 0, z); for (let i = 0; i < 5; i++) { const z = r() < .5 ? Z0 - 1.6 : Z0 + S + 1.6; spots.push({ x: X0 + 6 + r() * (S - 12), z, ry: z < CZ ? 0 : PI, pose: r() < .4 ? 1 : 0 }); } return out; }
+  if (zn === 'river') {
+    const X = bx * P, Z = bz * P; for (let i = 0, n = r() < .5 ? 1 : 2; i < n; i++) { const x = X0 + 10 + r() * 48, z = Z + 20 + r() * 52; it('boat', x, 0, z, r() < .5 ? PI / 2 : -PI / 2); solid(x - 4.4, 0, z - 1.7, x + 4.4, 1.5, z + 1.7); }
+    for (const s of [0, 1]) { const k = bx + s, x = k * P; if (!isBridge(k)) continue; const st = ((Math.floor(k / 3) % 3) + 3) % 3, L = x - .01, a = s ? x - 11.5 : x, b = s ? x : x + 11.5, cl = (x0, y0, z0, x1, y1, z1) => { const p = Math.max(x0, a), q = Math.min(x1, b); if (q > p) solid(p, y0, z0, q, y1, z1); }; if (!s) it(['spanA', 'spanT', 'spanC'][k === RAIL ? 1 : st], x, 0, Z + P / 2);
+      const T = k === RAIL ? 1 : st; for (const e of [-1, 1]) { const ex = x + e * 11; if (T === 0) for (const [y, w] of [[15.5, 20], [12.5, 38], [8, 56]]) cl(ex - .5, y - 1.2, Z + 46 - w / 2, ex + .5, y, Z + 46 + w / 2); else if (T === 1) cl(ex - .5, 7.6, Z, ex + .5, 8.8, Z + P); else { cl(ex - 1.1, 0, Z + 44.6, ex + 1.1, 46, Z + 47.4); } } if (T === 2) cl(x - 11, 40, Z + 44.8, x + 11, 43, Z + 47.2); if (T === 1 && k !== RAIL) for (let i = 0; i < 5; i++) cl(x - 11, 8, Z + 9 + i * 18.4 - .4, x + 11, 8.8, Z + 9 + i * 18.4 + .4);
+    } return out; }
+  if (zn === 'gate' || zn === 'ddp' || zn === 'gold' || zn === 'dome' || zn === 'sky') { // 큰 것 하나가 선 광장
+    if (zn === 'gate') it('gwang', CX, 0, CZ); const rr = zn === 'gate' ? 24 : 33; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, x = CX + Math.cos(a) * (rr + 1) * (Math.abs(Math.cos(a)) > .7 ? 1 : 1), z = CZ + Math.sin(a) * rr; if (Math.abs(Math.sin(a)) > .93 || zn !== 'gate' && Math.abs(x - CX) < 31 && Math.abs(z - CZ) < 31) continue; if (Math.abs(x - CX) < 34 && Math.abs(z - CZ) < 34) trees.push({ x, z, s: .8 + r() * .4, ry: r() * 6 }); }
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { it('plamp', CX + a * 31, 0, CZ + b * 31); spots.push({ x: CX + a * 27, z: CZ + b * 31, ry: r() * 6, pose: 5 }); } for (let i = 0; i < 6; i++) spots.push({ x: CX - 26 + r() * 52, z: CZ + (r() < .5 ? -1 : 1) * 30, ry: r() * 6, pose: r() < .4 ? 1 : 5 }); return out;
+  }
   if (zn === 'park') {
     for (let i = 0; i < 46; i++) { const x = X0 + 3 + r() * (S - 6), z = Z0 + 3 + r() * (S - 6), dx = x - CX, dz = z - CZ, d = Math.hypot(dx, dz); if (d < 17 || Math.abs(Math.abs(dx) - Math.abs(dz)) < 4.2) continue; trees.push({ x, z, s: .9 + r() * .75, ry: r() * 6 }); }
     it('gazebo', CX - 21, 0, CZ + 1, 0); solid(CX - 24.4, 3.2, CZ - 2.4, CX - 17.6, 4.8, CZ + 4.4); it('slide', CX + 21, 0, CZ + 4, PI / 2); it('swing', CX + 21, 0, CZ - 5, 0);
@@ -85,6 +116,11 @@ function gen(bx, bz) {
     const H = [[-20, -20, 0], [0, -22, 0], [20, -20, 0], [-22, 2, 1], [22, 2, 1], [-19, 22, 0], [19, 22, 0]]; for (const [x, z, q] of H) { it('hanok', CX + x, 0, CZ + z, q ? PI / 2 : 0); const w = q ? 4.2 : 6.6, d = q ? 6.6 : 4.2; solid(CX + x - w, 0, CZ + z - d, CX + x + w, 4.3, CZ + z + d); }
     it('gate', CX, 0, CZ + 30); solid(CX - 6, 4.6, CZ + 28, CX + 6, 7.5, CZ + 32); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) it('wall', CX + s * (11.5 + i * 9.4), 0, CZ + 31, 0); for (let i = 0; i < 7; i++) { it('wall', CX + s * 33.4, 0, CZ - 29 + i * 9.4, PI / 2); if (s > 0) it('wall', CX - 28.5 + i * 9.4, 0, CZ - 33.4, 0); } }
     for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = 10 + r() * 3; trees.push({ x: CX + Math.cos(a) * d * (r() < .5 ? 1 : 2.6), z: CZ + Math.sin(a) * d, s: .7 + r() * .4, ry: r() * 6 }); } for (let i = 0; i < 9; i++) spots.push({ x: CX + (r() - .5) * 22, z: CZ + (r() - .5) * 18, ry: r() * 6.28, pose: r() < .5 ? 1 : 5 }); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) it('plamp', CX + a * 17, 0, CZ + b * 17); return out;
+  }
+  if (zn === 'yard') { // 폐크레인 야적장: 컨테이너 벽으로 둘러싼 빈터
+    const box = (x, y, z, q, v) => { it('container', x, y, z, q ? PI / 2 : 0, 1, v); const a = q ? 1.25 : 3.05, b = q ? 3.05 : 1.25; solid(x - a, y, z - b, x + a, y + 2.6, z + b); };
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const o = -26 + i * 6.5; if (!(s < 0 && (i === 4 || i === 5))) { box(CX + s * 29.6, 0, CZ + o, 1, r() * 5 | 0); if (r() < .6) box(CX + s * 29.6, 2.6, CZ + o, 1, r() * 5 | 0); } if (!(s > 0 && i > 1 && i < 8)) { box(CX + o, 0, CZ + s * 29.6, 0, r() * 5 | 0); if (r() < .55) box(CX + o, 2.6, CZ + s * 29.6, 0, r() * 5 | 0); } }
+    items.push({ t: 'fallen', x: CX + 24, y: .4, z: CZ + 29.5, ry: 0, v: 38 }); solid(CX - 14, 0, CZ + 28, CX + 25, 3.4, CZ + 31); for (const a of [-1, 1]) for (const b of [-1, 1]) it('flood', CX + a * 26, 0, CZ + b * 26, b > 0 ? PI : 0); return out;
   }
   if (zn === 'site') { // 공사장: 뼈대 건물과 타워크레인
     const fx = X0 + 24, fz = Z0 + 24, n = 7 + (r() * 4 | 0); for (let f = 1; f <= n; f++) add(fx - 16, f * 4.2 - .4, fz - 16, fx + 16, f * 4.2, fz + 16, 4, 0); for (const a of [-14.5, 0, 14.5]) for (const b of [-14.5, 0, 14.5]) add(fx + a - .5, 0, fz + b - .5, fx + a + .5, n * 4.2 + (r() < .5 ? 2.2 : 0), fz + b + .5, 4, 0);
@@ -114,23 +150,31 @@ function gen(bx, bz) {
   return out;
 }
 
+// 움직이는 부딪힘 상자(엘리베이터 문 등)
+export const DYN = [], PROP = [], THIN = [], CAMR = { on: 0 }; // PROP: 정류장 같은 길가 물건, THIN: 가로등과 나무줄기(땅에서만 막힌다)
 const near = [];
 export function boxesIn(x0, z0, x1, z1) {
   near.length = 0;
   for (let i = Math.floor((x0 - 13) / P), a = Math.floor((x1 + 13) / P); i <= a; i++)
-    for (let j = Math.floor(z0 / P), b = Math.floor(z1 / P); j <= b; j++)
-      for (const o of block(i, j).boxes) if (o.x1 > x0 && o.x0 < x1 && o.z1 > z0 && o.z0 < z1) near.push(o);
+    for (let j = Math.floor((z0 - 13) / P), b = Math.floor((z1 + 13) / P); j <= b; j++)
+      for (const o of block(i, j).boxes) if (o.x1 > x0 && o.x0 < x1 && o.z1 > z0 && o.z0 < z1) { if (o.sub) { for (const q of o.sub) if (q.x1 > x0 && q.x0 < x1 && q.z1 > z0 && q.z0 < z1) near.push(q); } else near.push(o); }
+  for (const g of PROP) if (g.x1 > x0 && g.x0 < x1 && g.z1 > z0 && g.z0 < z1) for (const o of g.sub) if (o.x1 > x0 && o.x0 < x1 && o.z1 > z0 && o.z0 < z1) near.push(o);
+  for (const o of DYN) if (o.on && o.x1 > x0 && o.x0 < x1 && o.z1 > z0 && o.z0 < z1) near.push(o);
   return near;
 }
 
 // 광선: 맞으면 {t,x,y,z,nx,ny,nz,box}
-export function ray(ox, oy, oz, dx, dy, dz, max) {
+function hillRay(ox, oy, oz, dx, dy, dz, max) { // 산비탈에 닿는 곳
+  if (!hilly(Math.min(ox, ox + dx * max), Math.min(oz, oz + dz * max), Math.max(ox, ox + dx * max), Math.max(oz, oz + dz * max))) return null; let t0 = 0; for (let t = .5; t <= max + 3; t += t < 12 ? 1.5 : 4) { const h = hgt(ox + dx * t, oz + dz * t); if (h > .05 && oy + dy * t < h) { let a = t0, b = t; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (oy + dy * m < hgt(ox + dx * m, oz + dz * m)) b = m; else a = m; } if (b > max) return null; const x = ox + dx * b, z = oz + dz * b, y = hgt(x, z), n = hn(x, z); return { t: b, x, y, z, nx: 0, ny: 1, nz: 0, sl: n, box: { x0: x - 1, x1: x + 1, z0: z - 1, z1: z + 1, y0: 0, y1: y, land: 1 } }; } t0 = t; } return null;
+}
+export function ray(ox, oy, oz, dx, dy, dz, max) { const H = hillRay(ox, oy, oz, dx, dy, dz, max); return rayB(ox, oy, oz, dx, dy, dz, H ? H.t : max) || H; }
+function rayB(ox, oy, oz, dx, dy, dz, max) {
   const ex = ox + dx * max, ez = oz + dz * max;
   const L = boxesIn(Math.min(ox, ex), Math.min(oz, ez), Math.max(ox, ex), Math.max(oz, ez));
   let best = max, B = null, ax = 0;
   const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
   for (const o of L) {
-    let a = (o.x0 - ox) * ix, b = (o.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ex = 0;
+    if (o.gl && CAMR.on) continue; let a = (o.x0 - ox) * ix, b = (o.x1 - ox) * ix, lo = Math.min(a, b), hi = Math.max(a, b), ex = 0;
     a = (o.y0 - oy) * iy; b = (o.y1 - oy) * iy; let m = Math.min(a, b); if (m > lo) { lo = m; ex = 1; } hi = Math.min(hi, Math.max(a, b));
     a = (o.z0 - oz) * iz; b = (o.z1 - oz) * iz; m = Math.min(a, b); if (m > lo) { lo = m; ex = 2; } hi = Math.min(hi, Math.max(a, b));
     if (hi >= lo && lo > 0 && lo < best) { best = lo; B = o; ax = ex; }
@@ -161,4 +205,11 @@ export function roofAt(bx, bz) {
   if (!L.length) { const x = bx * P + P / 2, z = bz * P + P / 2; return { x: x + 8, y: 0, z: z + 8, x0: x - 26, x1: x + 26, z0: z - 26, z1: z + 26 }; } // 공원이나 광장이면 땅에서
   let b = null, s = -1e9; for (const o of L) { const a = Math.min(o.x1 - o.x0, 40) * Math.min(o.z1 - o.z0, 40) - Math.max(0, o.y1 - 80) * 14; if (a > s) { s = a; b = o; } }
   return { x: (b.x0 + b.x1) / 2, y: b.y1, z: (b.z0 + b.z1) / 2, x0: b.x0 + 1.4, x1: b.x1 - 1.4, z0: b.z0 + 1.4, z1: b.z1 - 1.4 };
+}
+
+// 옥상에서 설비에 안 걸리는 빈자리
+export function spotAt(bx, bz) {
+  const r = roofAt(bx, bz), B = block(bx, bz).boxes, W = r.x1 - r.x0, L = r.z1 - r.z0, dx = r.x0 + W * .24, dz = r.z0 + L * .3; if (!r.y) return r;
+  for (let k = 0; k < 60; k++) { const a = k * 2.4, d = Math.sqrt(k) * 1.9, x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d; if (x < r.x0 + 3 || x > r.x1 - 3 || z < r.z0 + 3 || z > r.z1 - 3) continue; if (Math.abs(x - dx) < 7.5 && Math.abs(z - dz) < 7.5) continue; if (B.some(o => o.y1 > r.y + .5 && o.y0 < r.y + 9 && x > o.x0 - 3 && x < o.x1 + 3 && z > o.z0 - 3 && z < o.z1 + 3)) continue; return { ...r, x, z }; }
+  return r;
 }
