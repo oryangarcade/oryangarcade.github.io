@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { merge, box, cyl, sph } from './kit.js';
 import { ROOM, NAM } from './seoul.js';
 import { PW } from './world.js';
+import { denRoom } from './den.js';
+import { insRooms } from './ins.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, R0 = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(4711);
 export function roomMat(L, amb, col, fy, o = {}) {
   const N = L.length; return new THREE.ShaderMaterial({ vertexColors: true, side: THREE.DoubleSide, uniforms: { uL: { value: L.map(q => new THREE.Vector4(...q)) }, uA: { value: new THREE.Vector3(...amb) }, uC: { value: new THREE.Vector3(...col) }, uT: { value: 0 }, uHo: PW.uHo, uHy: PW.uHy },
@@ -134,13 +136,13 @@ function porch() {
   gate(506, 0, -860.3, 0, '한강 아래 수족관', '#0d4a7a');
   return S.done(roomMat([[506, 3, -857, .8], [NAM.x, 107, NAM.z + 15.5, .8]], [.13, .13, .16], [1, .75, .48], -99, {}), 0, 0, 0);
 }
-const MK = { lobby, deck, pod, hall, aqua };
+const den = o => denRoom(o, { Set0, roomMat, text, pic, cv }), MK = { lobby, deck, pod, hall, aqua, den, ...insRooms({ Set0, roomMat, text, pic, cv, glassM }) };
 export class Rooms {
-  constructor(scene) { this.scene = scene; this.m = {}; this.cur = null; scene.add(this.ex = porch()); this.li = new THREE.PointLight('#ffd9a8', 0, 60, 1.2); scene.add(this.li); }
+  constructor(scene) { this.scene = scene; this.m = {}; this.cur = null; scene.add(this.ex = porch()); scene.add(MK.$arch()); this.li = new THREE.PointLight('#ffd9a8', 0, 60, 1.2); scene.add(this.li); }
   at(p) { for (const k in ROOM) { const r = ROOM[k]; if (Math.abs(p.x - r.x) < r.w && Math.abs(p.z - r.z) < r.d && p.y > r.y - 1 && p.y < r.y + r.h) return k; } return null; }
   make(k) { return this.m[k] ||= (() => { const g = MK[k](ROOM[k]); g.traverse(o => { if (!o.userData.mv && o.isMesh) o.updateMatrix(); }); this.scene.add(g); return g; })(); }
   update(t, p, cam) {
-    const k = this.cur = this.at(p); for (const n in ROOM) { const r = ROOM[n], d = Math.hypot(cam.x - r.x, cam.z - r.z), on = n === k || n === 'lobby' && d < 260 && cam.y < 160 || n !== 'lobby' && d < 80 && Math.abs(cam.y - r.y - 2) < 60; if (on) this.make(n).visible = true; else if (this.m[n]) this.m[n].visible = false; if (on && this.m[n].userData.up) this.m[n].userData.up(t); }
-    if (k) { const r = ROOM[k]; this.li.position.set(p.x + 1.5, r.y + Math.min(r.h - .6, 5), p.z + 1); this.li.color.set(k === 'aqua' ? '#6fc4ff' : '#ffd2a0'); } this.li.intensity += ((k ? 14 : 0) - this.li.intensity) * .1; return k;
+    const k = this.cur = this.at(p); for (const n in ROOM) { if (!MK[n]) continue; const r = ROOM[n], d = Math.hypot(cam.x - r.x, cam.z - r.z), on = n === k || r.ins && Math.max(Math.abs(cam.x - r.x) - r.w, Math.abs(cam.z - r.z) - r.d) < (n === 'jtop' ? 30 : 46) && Math.abs(cam.y - r.y - 2) < 50 || !r.ins && ( n === 'lobby' && d < 260 && cam.y < 160 || n !== 'lobby' && d < (n === 'den' ? 160 : 80) && Math.abs(cam.y - r.y - 2) < 60); if (on) this.make(n).visible = true; else if (this.m[n]) this.m[n].visible = false; if (on && this.m[n].userData.up) this.m[n].userData.up(t); }
+    if (k) { const r = ROOM[k]; this.li.position.set(p.x + 1.5, r.y + Math.min(r.h - .6, 5), p.z + 1); this.li.color.set(k === 'aqua' ? '#6fc4ff' : k === 'den' ? '#ff9a5c' : '#ffd2a0'); } this.li.intensity += ((k ? 14 : 0) - this.li.intensity) * .1; return k;
   }
 }

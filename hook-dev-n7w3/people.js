@@ -137,7 +137,11 @@ export class People {
     this.bub = this.bub.filter(b => b.bad || !N.some(q => q[1] === b.a)); let s = 0;
     for (const [d, a] of N) { a.wave = 0; a.af = 18 + rnd() * 14; a.gsp = 1; if (a.pin) continue; a.look = 0; a.cow = d < 10 && rnd() < .38 ? 1.6 + rnd() * 2.2 : 0; a.shk = d > 5 && !a.cow && rnd() < .6 ? .35 + rnd() * .8 : a.cow ? 0 : rnd() * .15; a.run = 6 + rnd() * 4 + a.cow + a.shk; a.ra = Math.atan2(a.x - x, a.z - z) + (rnd() - .5) * .7; a.stay = 0; if (s < 2 && d < 24 && rnd() < .8) { s++; this.bubble(a, s < 2 && cut ? 'slash' : rnd() < .5 ? 'hurt' : 'flee'); } } this.onPanic?.(N.length);
   }
+  // 비워 둔 실내: 의뢰가 벌어지는 동안 구경꾼이 없다
+  clear(r) { if (this.empty === r) return; this.empty = r; if (r) for (const a of this.A) if (a.on && !a.pin && this.inE(a)) { a.on = false; this.bub = this.bub.filter(b => b.a !== a); } }
+  inE(s) { const r = this.empty; return r && Math.abs(s.x - r.x) < r.w && Math.abs(s.z - r.z) < r.d && Math.abs((s.y || 0) - r.y) < 1.5; }
   room(r, px, pz) { // 실내에 들어서면 거기 있을 사람들을 먼저 세운다
+    if (this.empty === r) return;
     const L = []; for (const bx of new Set([Math.floor((r.x - r.w) / G), Math.floor((r.x + r.w) / G)])) for (const bz of new Set([Math.floor((r.z - r.d) / G), Math.floor((r.z + r.d) / G)])) block(bx, bz).spots.forEach((s, i) => { if (Math.abs((s.y || 0) - r.y) < .5 && Math.abs(s.x - r.x) < r.w && Math.abs(s.z - r.z) < r.d) L.push([s, bx + ',' + bz + ',' + i]); });
     const B = this.A.filter(a => !a.pin && !(a.on && Math.abs(a.x - r.x) < r.w && Math.abs(a.z - r.z) < r.d && Math.abs(a.y - r.y) < 1)).sort((a, b) => (b.on ? hyp(b.x - px, b.z - pz) : 1e6) - (a.on ? hyp(a.x - px, a.z - pz) : 1e6)); for (const [s, key] of L) { if (this.used(key)) continue; const a = B.shift(); if (!a) return; Object.assign(a, { on: true, dead: 0, x: s.x, y: s.y || 0, z: s.z, ry: s.ry, hr: s.ry, base: s.pose, pose: s.pose, v: 0, w: 0, key, stay: s.keep }); }
   }
@@ -145,7 +149,7 @@ export class People {
     const bx = Math.floor(px / G), bz = Math.floor(pz / G), min = first ? 0 : 38;
     for (let k = 0; k < 5; k++) {
       const x = bx + (rnd() * 3 | 0) - 1, z = bz + (rnd() * 3 | 0) - 1, B = block(x, z);
-      if (B.spots.length && rnd() < .62) { const i = rnd() * B.spots.length | 0, s = B.spots[i], key = x + ',' + z + ',' + i, d = hyp(s.x - px, s.z - pz); if (d > this.R || d < min || this.used(key)) continue; Object.assign(a, { on: true, x: s.x, y: s.y || 0, z: s.z, ry: s.ry, hr: s.ry, base: s.pose, pose: s.pose, v: 0, w: 0, key, stay: s.keep }); return; }
+      if (B.spots.length && rnd() < .62) { const i = rnd() * B.spots.length | 0, s = B.spots[i], key = x + ',' + z + ',' + i, d = hyp(s.x - px, s.z - pz); if (d > this.R || d < min || this.used(key) || this.inE(s)) continue; Object.assign(a, { on: true, x: s.x, y: s.y || 0, z: s.z, ry: s.ry, hr: s.ry, base: s.pose, pose: s.pose, v: 0, w: 0, key, stay: s.keep }); return; }
       const ax = rnd() < .5, L = (ax ? bz : bx) + (rnd() * 2 | 0), sd = (rnd() < .5 ? -1 : 1) * (9.5 + rnd() * 1.5), al = (ax ? px : pz) + (rnd() - .5) * this.R * 1.7, X = ax ? al : L * G + sd, Z = ax ? L * G + sd : al, d = hyp(X - px, Z - pz); if (d > this.R || d < min || !road(ax ? 1 : 0, L, Math.floor(al / G))) continue;
       const dir = rnd() < .5 ? 1 : -1; Object.assign(a, { on: true, x: X, y: 0, z: Z, ax, dir, ry: ax ? dir * Math.PI / 2 : dir > 0 ? 0 : Math.PI, base: rnd() < .22 ? 1 : 0, v: 1.05 + rnd() * .7, key: '', stay: 0 }); a.hr = a.ry; a.pose = a.base; return;
     }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { boxesIn, spotAt } from './city.js';
 import { HOSP } from './mission.js';
+import { addFront } from './insdat.js';
 import { COP } from './crime.js';
 import { SC2 } from './scenes2.js';
 export const TH = [20, 45, 70, 90];
@@ -17,7 +18,7 @@ export class Fall {
   start(k) {
     const p = this.P.p, D = this.D; let steps; this.C.clear();
     if (k === 0) { const A = this.place(); if (!A) return false; steps = [{ fight: A, waves: [['goon', 'goon']], label: '맞고 있는 알바생 구하기' }, { scene: 'bad1' }]; }
-    else if (k === 1) { const d = this.door(); this.C.hp = Math.min(this.C.hp, this.C.max * .4); SC2.bad2.cast[0].abs = [d.x + .3, 0, d.z + 1.1]; steps = [{ go: [{ x: d.x, y: 0, z: d.z + 3.6, w: 5 }], label: '상처를 치료하러 하늘병원으로' }, { scene: 'bad2' }]; }
+    else if (k === 1) { const d = this.door(); addFront(d.x, d.z + 3, 4.2, 4.5); this.C.hp = Math.min(this.C.hp, this.C.max * .4); SC2.bad2.cast[0].abs = [d.x + .3, 0, d.z + 1.1]; steps = [{ go: [{ x: d.x, y: 0, z: d.z + 3.6, w: 5 }], label: '상처를 치료하러 하늘병원으로' }, { scene: 'bad2' }]; }
     else if (k === 2) { this.card('문자 · 순자 사장님', '식기 전에 와라.', 7); steps = [{ go: [{ x: MK.x, y: 0, z: MK.z, w: 6 }], label: '야시장으로 가기' }, { scene: 'bad3' }]; }
     else { const m = D.main, w = m > 11 && m < 22 ? '제비' : m < 2 ? '순자 사장님' : '유진'; for (const s of SC2.bad4.L) if (s.yj) s.say[0] = w; steps = [{ scene: 'bad4' }]; }
     this.run = { k, last: 0, n: steps.length - 1 }; D.start({ name: NM[k], sub: '', night: 1, xp: 0, steps }, 6); if (k === 0) { const A = D.cur.arena; this.hap.free(); const v = this.hap.lend(p.x + Math.sin(this.hero.yaw) * 5, 0, p.z + Math.cos(this.hero.yaw) * 5, { pose: 3, base: 3 }); this.hap.hold = 1e9; this.hap.say(v, '살려 주세요!'); this.vic = v; } this.snd.play('warn'); return true;
@@ -35,6 +36,9 @@ export class Fall {
     if (this.D.cur && this.D.cur.sc && this.D.cur.sc.id === 'bad2' && this.D.cur.sc.t < .1) this.hero.yaw = Math.PI;
     this.cd -= dt; const D = this.D, r = this.run, dk = this.dk; if (r) { if (D.cur) { if (D.cur.i >= r.n) { r.last = 1; } return; } this.run = null; if (r.last && !dk.on) { this.free(); this.ask(r.k); } else { this.free(); this.cd = 25; } return; }
     if (this.dr && this.dr.visible && Math.hypot(this.dr.position.x - this.P.p.x, this.dr.position.z - this.P.p.z) > 140) this.dr.visible = false;
-    const k = this.n; if (!play || dk.on || dk.pre || dk.seq >= 0 || D.cur || k > 3 || dk.v < TH[k] || this.cd > 0 || this.C.near || this.P.st !== 'ground' || this.P.p.y > 5 && k !== 3 || this.C.dead) return; if (this.hap.e || this.heat.lv) { this.heat.lv && this.heat.clear(); if (this.hap.e) this.hap.fail(''); } if (!this.start(k)) this.cd = 1.5;
+    const k = this.n; if (!play || dk.on || dk.pre || dk.seq >= 0 || D.cur || k > 3 || dk.v < TH[k] || this.C.dead) { this.wt = 0; return; }
+    this.wt = (this.wt || 0) + dt; const cops = this.C.near && !this.C.E.some(e => !e.dead && !e.cop && !e.un && e.type !== 'drone' && Math.hypot(e.p.x - this.P.p.x, e.p.z - this.P.p.z) < 24); // 경찰이 붙어 있어도 이야기는 이어진다
+    if (this.wt > 7 && !(this.hn > 0)) { this.hn = 22; if (this.P.p.y > 5 && k !== 3) this.pop('뭔가 이상해. 땅으로 내려가 보자'); else if (this.C.near && !cops) this.pop('주변의 적부터 정리하자'); } this.hn = (this.hn || 0) - dt;
+    if (this.cd > 0 || this.C.near && !cops || this.P.st !== 'ground' || this.P.p.y > 5 && k !== 3) return; if (this.hap.e || this.heat.lv) { this.heat.lv && this.heat.clear(); if (this.hap.e) this.hap.fail(''); } if (!this.start(k)) this.cd = 1.5; else this.wt = 0;
   }
 }

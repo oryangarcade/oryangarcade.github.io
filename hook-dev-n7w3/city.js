@@ -3,7 +3,9 @@
 import { SHOPS, unitOf } from './shopdef.js';
 import { hull, MARK, mound } from './hulls.js';
 export { mound };
-import { sz, hgt, hn, hilly, road, isBridge, SOL, PAL, NAM, TRAIL, RIV, ROOM, LAKE } from './seoul.js';
+import { CELL, BIG } from './lmk.js';
+import { standIn, front } from './insdat.js';
+import { pit, gnd, WL, LEDGE, BANK, sz, hgt, hn, hilly, road, isBridge, SOL, PAL, NAM, TRAIL, RIV, ROOM, LAKE } from './seoul.js';
 export { hgt, road };
 export const P = 92, HALF = 12; // 블록 간격, 도로 중심에서 건물 벽까지
 export const BRIDGE = { x0: -12, x1: 12, y0: 72, y1: 76, z0: 30, z1: 38 };
@@ -11,7 +13,7 @@ export const BRIDGE = { x0: -12, x1: 12, y0: 72, y1: 76, z0: 30, z1: 38 };
 export const LAND = { bx: 1, bz: 5, y: 178 };
 
 // 블록 종류. 도심 말고도 공원, 광장, 한옥, 공사장, 강, 저층 동네가 섞인다
-export const TYPE = { city: 0, park: 1, plaza: 2, hanok: 3, site: 4, river: 5, low: 6, yard: 4, mount: 7, palace: 8, gate: 2, ddp: 2, gold: 2, dome: 1, sky: 2, lake: 1 }, RAIL = -2, RIVER = RIV[1];
+export const TYPE = { city: 0, park: 1, plaza: 2, hanok: 3, site: 4, river: 5, low: 6, yard: 4, mount: 7, palace: 8, gate: 2, ddp: 2, gold: 2, dome: 1, sky: 2, lake: 1, ...Object.fromEntries([...Object.values(CELL), ...Object.keys(BIG)].map(k => [k, 2])), chang: 3, den: 10 }, RAIL = -2, RIVER = RIV[1];
 const KEEP = new Set(['0,0', '-1,0', '-1,1', '0,2', '-1,3', '1,2', '1,1', '1,3', '-1,4', '2,3', '1,4', '-1,5', '0,4', '1,5', '-1,2']); // 스토리가 옥상을 쓰는 블록
 const FIX = { '0,1': 'plaza', '0,3': 'park', '-2,2': 'hanok', '2,1': 'site', '2,2': 'low', '-2,1': 'low', '-2,3': 'low', '-2,4': 'low', '3,2': 'low', '3,3': 'low', '2,5': 'park', '0,-1': 'low', '1,-1': 'park', '-1,-1': 'low', '0,6': 'plaza', '2,4': 'low', '3,1': 'yard', '-3,1': 'low' };
 export function zone(bx, bz) {
@@ -29,11 +31,12 @@ function noise(x, z) {
   return (h(xi, zi) * (1 - u) + h(xi + 1, zi) * u) * (1 - v) + (h(xi, zi + 1) * (1 - u) + h(xi + 1, zi + 1) * u) * v;
 }
 
+const SM = new Map(); const solAt = (bx, bz) => { if (!SM.size) { SM.set('x', []); for (const q of SOL) for (let i = Math.floor(q[0] / P); i <= Math.floor((q[3] - 1e-6) / P); i++) for (let j = Math.floor(q[2] / P); j <= Math.floor((q[5] - 1e-6) / P); j++) { const k = i + ',' + j; if (!SM.has(k)) SM.set(k, []); SM.get(k).push(q); } } return SM.get(bx + ',' + bz) || []; };
 const cache = new Map();
 export function block(bx, bz) {
   const key = bx + ',' + bz; let b = cache.get(key); if (b) return b;
   if (cache.size > 2600) cache.clear();
-  b = gen(bx, bz); if (b.type === 2 || b.type === 1) b.trees = b.trees.filter(q => mound(q.x, q.z) < .2); b.units = []; for (const i of b.items) { const h = hull(i); if (h) b.boxes.push(h); } for (const m of MARK) if (Math.floor((m.x0 + m.x1) / 2 / P) === bx && Math.floor((m.z0 + m.z1) / 2 / P) === bz) b.boxes.push(m); if (b.type === 0 || b.type === 6) for (const o of b.boxes) if (o.kind === 0 && o.y0 === 0 && !(o.x0 === 0) && !(bx === LAND.bx && bz === LAND.bz)) { const u = unitOf(o, bx, bz, P, rng); if (u) { o.sub = u.sub; b.units.push(u); b.spots.push(...u.spots); } } cache.set(key, b); return b;
+  b = gen(bx, bz); if (b.trees) b.trees = b.trees.filter(q => !front(q.x, q.z)); if (b.items) b.items = b.items.filter(q => q.t === 'gwang' || !front(q.x, q.z)); if (b.type === 2 || b.type === 1) b.trees = b.trees.filter(q => mound(q.x, q.z) < .2); b.units = []; for (const i of b.items) { const h = hull(i); if (h) b.boxes.push(h); } for (const m of MARK) if (Math.floor((m.x0 + m.x1) / 2 / P) === bx && Math.floor((m.z0 + m.z1) / 2 / P) === bz) b.boxes.push(m); if (b.type === 0 || b.type === 6) for (const o of b.boxes) if (o.kind === 0 && o.y0 === 0 && !(o.x0 === 0) && !(bx === LAND.bx && bz === LAND.bz)) { const u = unitOf(o, bx, bz, P, rng); if (u) { o.sub = u.sub; b.units.push(u); b.spots.push(...u.spots); } } cache.set(key, b); return b;
 }
 
 function gen(bx, bz) {
@@ -69,8 +72,8 @@ function gen(bx, bz) {
     return out;
   }
   const CX = X0 + S / 2, CZ = Z0 + S / 2, it = (t, x, y, z, ry = 0, s = 1, v = 0) => items.push({ t, x, y, z, ry, s, v }), solid = (x0, y0, z0, x1, y1, z1, gl) => { const o = add(x0, y0, z0, x1, y1, z1, 5, 0); if (gl) o.gl = 1; return o; }, PI = Math.PI;
-  for (const q of SOL) { const x0 = Math.max(q[0], bx * P), x1 = Math.min(q[3], bx * P + P), z0 = Math.max(q[2], bz * P), z1 = Math.min(q[5], bz * P + P); if (x1 > x0 && z1 > z0) solid(x0, q[1], z0, x1, q[4], z1, q[6]); }
-  for (const k in ROOM) { const q = ROOM[k]; for (let i = 0, n = k === 'lobby' ? 14 : k === 'hall' ? 0 : 9; i < n; i++) { const a = i / n * 6.283 + i * .3, R = k === 'aqua' ? 1 : .55 + (i % 3) * .14, x = q.x + Math.sin(a) * q.w * (k === 'aqua' ? .8 : R), z = q.z + (k === 'aqua' ? -3 + (i % 3) * 2.2 : Math.cos(a) * q.d * R); if (x >= bx * P && x < bx * P + P && z >= bz * P && z < bz * P + P) for (let j = 0; j < 2; j++) spots.push({ x: x + j * .9, y: q.y, z: z + j * .3, ry: k === 'aqua' ? PI : a + (j ? 1.2 : 0), pose: (i + j) % 3 ? 5 : 1, keep: 1 }); } }
+  for (const q of solAt(bx, bz)) { const x0 = Math.max(q[0], bx * P), x1 = Math.min(q[3], bx * P + P), z0 = Math.max(q[2], bz * P), z1 = Math.min(q[5], bz * P + P); if (x1 > x0 && z1 > z0) solid(x0, q[1], z0, x1, q[4], z1, q[6]); }
+  for (const k in ROOM) { const q = ROOM[k]; if (k === 'den') continue; if (q.ins) { if (Math.floor(q.x / P) === bx && Math.floor(q.z / P) === bz) for (const s of standIn(k)) spots.push(s); continue; } for (let i = 0, n = k === 'lobby' ? 14 : k === 'hall' ? 0 : 9; i < n; i++) { const a = i / n * 6.283 + i * .3, R = k === 'aqua' ? 1 : .55 + (i % 3) * .14, x = q.x + Math.sin(a) * q.w * (k === 'aqua' ? .8 : R), z = q.z + (k === 'aqua' ? -3 + (i % 3) * 2.2 : Math.cos(a) * q.d * R); if (x >= bx * P && x < bx * P + P && z >= bz * P && z < bz * P + P) for (let j = 0; j < 2; j++) spots.push({ x: x + j * .9, y: q.y, z: z + j * .3, ry: k === 'aqua' ? PI : a + (j ? 1.2 : 0), pose: (i + j) % 3 ? 5 : 1, keep: 1 }); } }
   if (zn === 'lake') { // 얕은 호수 공원
     for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + r() * .1, d = 31 + r() * 9, x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d; if (Math.abs(x - CX) > S / 2 - 1.5 || Math.abs(z - CZ) > S / 2 - 1.5 || Math.abs(Math.cos(a)) > .97) continue; trees.push({ x, z, s: .9 + r() * .6, ry: r() * 6 }); }
     for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .31, x = CX + Math.cos(a) * 28.6, z = CZ + Math.sin(a) * 28.6, ry = Math.atan2(CX - x, CZ - z); it(i % 2 ? 'bench' : 'plamp', x, 0, z, ry); if (i % 2) spots.push({ x, z, ry, pose: 3 }); else spots.push({ x: x + 1, z: z + .5, ry, pose: 5 }); } return out;
@@ -90,9 +93,14 @@ function gen(bx, bz) {
   if (bx === RAIL) { // 고가철도
     const X = bx * P; solid(X - 4.4, 13, bz * P, X + 4.4, 14.4, bz * P + P); for (let i = 0; i < 4; i++) it('deck', X, 0, bz * P + 11.5 + i * 23);
   }
+  if (TYPE[zn] !== undefined && (Object.values(CELL).includes(zn) || BIG[zn])) { // 랜드마크 칸: 가장자리에 가로등과 나무, 사람
+    if (zn === 'den') return out; const q = BIG[zn], E = q ? (q[1] - q[0] + 1) * P / 2 - 13 : 32, X = q ? (q[0] + q[1] + 1) / 2 * P : CX, Z = q ? (q[2] + q[3] + 1) / 2 * P : CZ, hit = (x, z) => out.boxes.some(o => o.y0 < 2.4 && x > o.x0 - .9 && x < o.x1 + .9 && z > o.z0 - .9 && z < o.z1 + .9), here = (x, z) => x >= bx * P && x < bx * P + P && z >= bz * P && z < bz * P + P, n = q ? 40 : 20;
+    for (let i = 0; i < n; i++) { const u = (i + .5) / n * 4, s = u | 0, f = (u - s) * 2 - 1, x = X + (s === 0 ? f : s === 1 ? 1 : s === 2 ? -f : -1) * E, z = Z + (s === 0 ? -1 : s === 1 ? f : s === 2 ? 1 : -f) * E; if (!here(x, z) || hit(x, z)) continue; if (i % 5 === 0) { if (Math.abs(x - X) > 9) it('plamp', x, 0, z); } else if (i % 5 < 3 && zn !== 'gwh') trees.push({ x, z, s: .75 + r() * .35, ry: r() * 6 }); }
+    for (let i = 0; i < 26 && spots.length < 15; i++) { const x = X0 + 2 + r() * (S - 4), z = Z0 + 2 + r() * (S - 4); if (!hit(x, z)) spots.push({ x, z, ry: r() * 6, pose: r() < .45 ? 1 : 5 }); } out.birds = undefined; return out; }
   if (zn === 'river') {
-    const X = bx * P, Z = bz * P; for (let i = 0, n = r() < .5 ? 1 : 2; i < n; i++) { const x = X0 + 10 + r() * 48, z = Z + 20 + r() * 52; it('boat', x, 0, z, r() < .5 ? PI / 2 : -PI / 2); solid(x - 4.4, 0, z - 1.7, x + 4.4, 1.5, z + 1.7); }
-    for (const s of [0, 1]) { const k = bx + s, x = k * P; if (!isBridge(k)) continue; const st = ((Math.floor(k / 3) % 3) + 3) % 3, L = x - .01, a = s ? x - 11.5 : x, b = s ? x : x + 11.5, cl = (x0, y0, z0, x1, y1, z1) => { const p = Math.max(x0, a), q = Math.min(x1, b); if (q > p) solid(p, y0, z0, q, y1, z1); }; if (!s) it(['spanA', 'spanT', 'spanC'][k === RAIL ? 1 : st], x, 0, Z + P / 2);
+    const X = bx * P, Z = bz * P; if (!(bx === 1 && bz === -12)) for (let i = 0, n = r() < .5 ? 1 : 2; i < n; i++) { const x = X0 + 10 + r() * 48, z = Z + 20 + r() * 52; it('boat', x, WL - .15, z, r() < .5 ? PI / 2 : -PI / 2); solid(x - 7.5, WL, z - 2, x + 7.5, WL + 2.8, z + 2); }
+    for (const [ax, c, s, a, b] of BANK) { const o0 = Math.max(a, ax ? X : Z), o1 = Math.min(b, (ax ? X : Z) + P), f = ax ? Z : X; if (o1 <= o0 || c < f || c >= f + P) continue; const e = (p, q, y0, y1) => { const m = Math.min(c + s * p, c + s * q), n = Math.max(c + s * p, c + s * q); ax ? solid(o0, y0, m, o1, y1, n) : solid(m, y0, o0, n, y1, o1); }; e(-1, 0, WL - 1, 0); e(0, LEDGE, WL - 1, WL + .75); }
+    for (const s of [0, 1]) { const k = bx + s, x = k * P; if (!isBridge(k)) continue; solid(s ? x - 12.2 : x, -1.7, Z, s ? x : x + 12.2, 0, Z + P); for (const pz of [23, 69]) if (pit(x, Z + pz)) for (const e of [-1, 1]) if (e < 0 === !!s) { solid(x + e * 7.2 - 1.5, WL - 1, Z + pz - 1.5, x + e * 7.2 + 1.5, -1.7, Z + pz + 1.5); } const st = ((Math.floor(k / 3) % 3) + 3) % 3, L = x - .01, a = s ? x - 11.5 : x, b = s ? x : x + 11.5, cl = (x0, y0, z0, x1, y1, z1) => { const p = Math.max(x0, a), q = Math.min(x1, b); if (q > p) solid(p, y0, z0, q, y1, z1); }; if (!s) it(['spanA', 'spanT', 'spanC'][k === RAIL ? 1 : st], x, 0, Z + P / 2);
       const T = k === RAIL ? 1 : st; for (const e of [-1, 1]) { const ex = x + e * 11; if (T === 0) for (const [y, w] of [[15.5, 20], [12.5, 38], [8, 56]]) cl(ex - .5, y - 1.2, Z + 46 - w / 2, ex + .5, y, Z + 46 + w / 2); else if (T === 1) cl(ex - .5, 7.6, Z, ex + .5, 8.8, Z + P); else { cl(ex - 1.1, 0, Z + 44.6, ex + 1.1, 46, Z + 47.4); } } if (T === 2) cl(x - 11, 40, Z + 44.8, x + 11, 43, Z + 47.2); if (T === 1 && k !== RAIL) for (let i = 0; i < 5; i++) cl(x - 11, 8, Z + 9 + i * 18.4 - .4, x + 11, 8.8, Z + 9 + i * 18.4 + .4);
     } return out; }
   if (zn === 'gate' || zn === 'ddp' || zn === 'gold' || zn === 'dome' || zn === 'sky') { // 큰 것 하나가 선 광장
@@ -179,7 +187,7 @@ function rayB(ox, oy, oz, dx, dy, dz, max) {
     a = (o.z0 - oz) * iz; b = (o.z1 - oz) * iz; m = Math.min(a, b); if (m > lo) { lo = m; ex = 2; } hi = Math.min(hi, Math.max(a, b));
     if (hi >= lo && lo > 0 && lo < best) { best = lo; B = o; ax = ex; }
   }
-  if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best) return { t, x: ox + dx * t, y: 0, z: oz + dz * t, nx: 0, ny: 1, nz: 0, box: null }; }
+  if (dy < 0) { let t = -oy / dy, y = 0; if (oy < 0 || pit(ox + dx * t, oz + dz * t)) { t = (WL - oy) / dy; y = WL; if (!pit(ox + dx * t, oz + dz * t)) t = -1; } if (t > 0 && t < best) return { t, x: ox + dx * t, y, z: oz + dz * t, nx: 0, ny: 1, nz: 0, box: null }; }
   if (!B) return null;
   return { t: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: ax === 0 ? -Math.sign(dx) : 0, ny: ax === 1 ? -Math.sign(dy) : 0, nz: ax === 2 ? -Math.sign(dz) : 0, box: B };
 }

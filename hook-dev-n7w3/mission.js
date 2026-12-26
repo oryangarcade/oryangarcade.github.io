@@ -21,7 +21,7 @@ export const MAIN = [
     { say: [['유진', '불 들어왔다! 봤어? 네가 켠 거야.'], ['유진', '2호는 옆 옥상... 잠깐, 누가 있어. 뿔 달린 가면. 도깨비단이야.']], fight: RELAY[1], waves: [['goon', 'goon'], ['goon', 'goon', 'goon'], ['goon', 'gun', 'goon']], waveSay: { 1: [['도깨비단', '그거 켜지 마! 켜면 안 된다고!']] }, label: '중계기 앞 도깨비단 제압' },
     { say: [['유진', '왜 저렇게까지 막지... 아무튼 지금이야.']], go: [RELAY[1]], hold: 1.1, relay: 1, label: '2호 중계기 켜기' },
     { say: [['유진', '어? 저거 우리 회사 드론인데. 왜 너를 쏴?'], ['유진', '내 쪽에서 안 꺼져. 미안, 그냥 부숴!']], drones: [-1, 3], n: 5, label: '드론 떨구기' },
-    { say: [['유진', '마지막 하나. 이것만 켜면 다 돌아와.']], go: [RELAY[2]], hold: 1.1, relay: 1, label: '3호 중계기 켜기' },
+    { say: [['유진', '마지막 하나. 이것만 켜면 다 돌아와.'], ['유진', '저기 첨탑 보여? 새해 첫 종에 켜지면 온 도시가 밝아진대. 전기가 다 저기로 모이거든.']], go: [RELAY[2]], hold: 1.1, relay: 1, label: '3호 중계기 켜기' },
     { scene: 'thanks' }] },
   { name: '옥상 창고', at: [-1, 2], xp: 240, sub: '뜯긴 부품을 되찾는다', out: [['유진', '부품 하나가 모자라. 창고에서 혼자 빠져나간 애가 있어. 엄청 빨라.']], steps: [
     { say: [['유진', '뜯어 간 부품을 옥상 하나에 쌓아 놨어. 싸움은 네가 해 줘. 난 응원할게.']], go: [[1, 2]], label: '옥상 창고로' },
@@ -45,14 +45,17 @@ export const MAIN = [
 MAIN.push(...NIGHTS); MAIN.slice(0, 6).forEach(m => { m.night = 1; });
 // 흑화한 뒤의 두 결말. 영웅을 모두 쓰러뜨리면 어느 쪽으로 갈지 고른다
 const TX = LAND.bx * G + G / 2, TZ = LAND.bz * G + G / 2, SW = s => ({ x: TX + s * 11, y: LAND.y, z: TZ });
+const YD = { x: 782, y: 0, z: -612, w: 17, d: 26 }, IN = { x: 782, y: 0, z: -689, w: 12.5, d: 19 };
 export const ENDS = {
   alone: { key: 'alone', name: '스위치 하나', sub: '첨탑을 혼자 끄러 간다', xp: 400, steps: [
     { scene: 'alone1' }, { go: [SW(-1)], hold: 1, label: '첫 번째 스위치 내리기' }, { say: [['한결', '반대편도 내려야 해.']], go: [SW(1)], hold: 1, label: '두 번째 스위치 내리기' },
     { say: [['한결', '첫 번째가... 다시 올라갔어.']], go: [SW(-1)], hold: 1, label: '첫 번째 스위치 다시 내리기' }, { say: [['한결', '더 빨리.']], go: [SW(1)], hold: .7, label: '두 번째 스위치 다시 내리기' }, { say: [['서이현', '몇 번을 뛰어도 같아요. 그 사람도 그랬거든요.']], go: [SW(-1)], hold: .7, label: '한 번만 더' }, { scene: 'alone2' }] },
   throne: { key: 'throne', name: '도깨비 사냥', sub: '도깨비단을 모두 무릎 꿇린다', xp: 600, steps: [
-    { say: [['도깨비단', '갈고리다! 근데... 눈이 왜 저래?'], ['한결', '너희 두목 나오라고 해.']], fight: [3, 1], waves: [['goon', 'goon', 'goon', 'gun'], ['shield', 'fast', 'fast', 'gun', 'goon'], ['heavy', 'heavy', 'goon', 'goon', 'gun']], waveSay: { 1: [['도깨비단', '저거 사람 맞아? 불빛이 다 빨려 들어가!']], 2: [['도깨비단', '형님들 깨워! 전부 다!']] }, label: '소굴 쓸어버리기' },
-    { say: [['곰치', '여기까지다. 이 문은 못 지나간다.']], fight: [3, 1], waves: [['iron']], label: '곰치 쓰러뜨리기' },
-    { say: [['두억시니', '우린 불만 껐다. 사람은 안 건드렸어. 넌 뭐가 된 거냐.']], fight: [3, 1], waves: [['boss']], label: '두억시니 쓰러뜨리기' },
+    { shut: 1, say: [['도깨비단', '갈고리다! 근데... 눈이 왜 저래?'], ['한결', '너희 두목 나오라고 해.']], fight: YD, waves: [['goon', 'goon', 'goon', 'gun'], ['shield', 'fast', 'fast', 'gun', 'goon']], waveSay: { 1: [['도깨비단', '저거 사람 맞아? 불빛이 다 빨려 들어가!']] }, label: '소굴 앞마당 쓸어버리기' },
+    { shut: 1, say: [['곰치', '여기까지다. 이 문은 못 지나간다.']], fight: { ...YD, z: -648, d: 11 }, waves: [['iron']], label: '문 앞의 곰치 쓰러뜨리기' },
+    { go: [{ x: 782, y: 0, z: -676, r: 5 }], label: '도깨비 입 안으로 들어가기' },
+    { say: [['도깨비단', '형님들 깨워! 전부 다!']], fight: IN, waves: [['heavy', 'heavy', 'goon', 'goon', 'gun']], label: '소굴 안 쓸어버리기' },
+    { say: [['두억시니', '우린 불만 껐다. 사람은 안 건드렸어. 넌 뭐가 된 거냐.']], fight: IN, waves: [['boss']], label: '용광로 앞에서 두억시니 쓰러뜨리기' },
     { scene: 'rise' }, { scene: 'throne' }] }
 };
 const SIDE = { fight: ['옥상 난투', '도깨비단이 옥상을 차지했어.'], chase: ['난폭 운전', '도심에서 차 한 대가 폭주 중이야.'], drones: ['감시 드론', '불법 드론이 떼로 떴어.'], rush: ['시민의 부탁', '할머니 약을 두고 왔대. 시간 안에 가져다줘.'] };

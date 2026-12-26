@@ -50,7 +50,7 @@ export class Dark {
     if (this.SV.dark) { this.fig(); this.set(true); }
   }
   // 영웅이 다 쓰러지면 두 갈래 길이 열린다
-  gates() { const y = roofAt(3, 1); this.D.ends = this.on && !this.SV.king && this.wv >= WAVES.length ? [{ x: LAND.bx * G + G / 2, y: LAND.y, z: LAND.bz * G + G / 2, name: '첨탑: 혼자 끝낸다', m: ENDS.alone, c: '#e8ecf4' }, { x: y.x, y: y.y, z: y.z, name: '도깨비단 소굴', m: ENDS.throne, c: '#a040ff' }] : []; }
+  gates() { const y = { x: 782, y: 0, z: -556 }; this.D.ends = this.on && !this.SV.king && this.wv >= WAVES.length ? [{ x: LAND.bx * G + G / 2, y: LAND.y, z: LAND.bz * G + G / 2, name: '첨탑: 혼자 끝낸다', m: ENDS.alone, c: '#e8ecf4' }, { x: y.x, y: y.y, z: y.z, name: '도깨비 소굴', m: ENDS.throne, c: '#a040ff' }] : []; }
   ended(m) { this.SV.ve = { ...(this.SV.ve || {}), [m.key]: 1 }; this.save(); }
   // 엔딩 장면에 세울 그림자단과 왕좌
   stage(id) {
@@ -73,7 +73,7 @@ export class Dark {
   // 겉모습과 화면 색을 바꾼다
   set(v) { this.hero.dim = 0; this.on = v; this.SV.dark = v ? 1 : 0; this.D.evil = v; this.folk.evil = v; this.D.sides = []; const m = v ? this.SV.king ? 2 : 1 : 0; this.hero.paintDark(m); this.fx.accent(m); this.look(m); this.aura.gold(m === 2); this.sm.uniforms.au.value = m === 2 ? 1 : 0; this.C.pow2 = m === 2 ? 5.5 : v ? 1.35 : 1; this.C.armor = m === 2 ? .15 : 1; if (m === 2) this.wv = this.SV.vw = WAVES.length; if (this.applySet) this.applySet(); this.gates(); document.documentElement.style.setProperty('--foc', m === 2 ? '#d98f22' : m ? '#8d5cf0' : '#58b8ff'); }
   crime(n, kind) {
-    this.heat?.report(kind === 'car' ? 'wreck' : 'slice'); this.calm = 0; this.act = 1; if (this.on) { this.SV.kill = (this.SV.kill || 0) + 1; return; } if (this.D.main < 1) return; const a = this.v; this.v = Math.min(this.fall ? this.fall.cap : 100, a + n); this.SV.inf = this.v;
+    this.heat?.report(kind === 'car' ? 'wreck' : 'slice'); this.calm = 0; this.act = 1; if (this.on) { this.SV.kill = (this.SV.kill || 0) + 1; return; } const a = this.v; this.v = Math.min(this.fall ? this.fall.cap : 100, a + n); this.SV.inf = this.v;
     if (a < 1 && this.v >= 1) this.pop(kind === 'car' ? '악명이 오르기 시작했어' : '시민이 쓰러졌어. 악명이 올라'); if (this.v >= 100 && this.seq < 0) this.begin();
   }
   // 변하기 직전: 구해 준 아이가 겁을 먹는다. 장면이 끝나거나 넘기면 변신

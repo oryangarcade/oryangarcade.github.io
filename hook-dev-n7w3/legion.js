@@ -9,13 +9,13 @@ export class Legion {
     const h = this.folk.hit; this.folk.hit = (...a) => { if (this.on) this.hit(...a); return h.apply(this.folk, a); }; } // 시민을 치는 모든 공격이 적 부대에도 닿는다
   build() {
     if (!this.pal.g) this.pal.build(); const m = this.mt = obsidian({ v: 0, morph: 1 }); // 같은 갑옷 틀에 남색과 은색
-    m.vertexShader = m.vertexShader.replace('c=color;', 'c=color;if(c.r>1.)c=vec3(.55,1.35,2.3);else if(c.r>.3)c=vec3(.62,.76,.95);else c=vec3(.11,.21,.48);').replace('float k0=smoothstep(0.,1.,aS);', 'float k0=1.;');
-    const mk = lo => { const b = this.pal.soldier(lo), g = new THREE.BufferGeometry(); for (const k in b.attributes) g.setAttribute(k, b.attributes[k]); const A = [['aS', 1], ['aL', 1], ['aP', 4]].map(([k, n]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }), I = new THREE.InstancedMesh(g, m, N); I.frustumCulled = false; I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); I.visible = false; this.scene.add(I); return { m: I, A, n: 0 }; }; this.L = [mk(0), mk(1)];
+    m.vertexShader = m.vertexShader.replace('c=color;', 'c=color;if(c.r>1.)c=mix(vec3(.55,1.35,2.3),vec3(2.6,.55,.12),uDn);else if(c.r>.3)c=mix(vec3(.62,.76,.95),vec3(.78,.50,.22),uDn);else c=mix(vec3(.11,.21,.48),vec3(.42,.07,.05),uDn);').replace('float k0=smoothstep(0.,1.,aS);', 'float k0=1.;');
+    m.uniforms.uDn = { value: 0 }; m.vertexShader = 'uniform float uDn;' + m.vertexShader; const mk = lo => { const b = this.pal.soldier(lo), g = new THREE.BufferGeometry(); for (const k in b.attributes) g.setAttribute(k, b.attributes[k]); const A = [['aS', 1], ['aL', 1], ['aP', 4]].map(([k, n]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }), I = new THREE.InstancedMesh(g, m, N); I.frustumCulled = false; I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); I.visible = false; this.scene.add(I); return { m: I, A, n: 0 }; }; this.L = [mk(0), mk(1)];
     for (let i = 0; i < N; i++) this.U.push({ i, leg: 1, type: 'leg', on: 0, dead: true, p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, yaw: 0, hp: 0, h: 0, t: 0, s: 0, cd: 0, thr: 0, low: 0, e: null, ph: rnd() * 6, an: 0, j: rnd() - .5, tl: 0 });
   }
   // 네거리에서 뻗은 길 가운데 왕한테서 먼 쪽부터 나온다
   start(z, tot) {
-    if (!this.L) this.build(); this.stop(); this.z = z; this.on = true; this.tot = this.res = tot; this.dead = this.ko = 0; this.panic = 0; this.tg = 0; const p = this.P.p, x = Math.round(z.x / G), k = Math.round(z.z / G), D = []; if (road(1, k, x)) D.push([1, 0]); if (road(1, k, x - 1)) D.push([-1, 0]); if (road(0, x, k)) D.push([0, 1]); if (road(0, x, k - 1)) D.push([0, -1]);
+    if (!this.L) this.build(); this.stop(); this.z = z; this.on = true; this.tot = this.res = tot; this.dead = this.ko = 0; this.panic = 0; this.tg = 0; const p = this.P.p, x = Math.round(z.x / G), k = Math.round(z.z / G), D = []; this.mt.uniforms.uDn.value = z.den ? 1 : 0; if (z.D) D.push(...z.D); else { if (road(1, k, x)) D.push([1, 0]); if (road(1, k, x - 1)) D.push([-1, 0]); if (road(0, x, k)) D.push([0, 1]); if (road(0, x, k - 1)) D.push([0, -1]); }
     D.sort((a, b) => (a[0] * (p.x - z.x) + a[1] * (p.z - z.z)) - (b[0] * (p.x - z.x) + b[1] * (p.z - z.z))); this.D = D.slice(0, 3); this.sp = 0;
   }
   stop() { this.on = false; for (const u of this.U) if (u.on) { u.on = 0; u.dead = true; } if (this.L) for (const L of this.L) L.m.visible = false; }
@@ -24,7 +24,7 @@ export class Legion {
   // 한 줄에 여섯씩 발맞춰 들어온다
   troop() {
     const F = this.U.filter(u => !u.on), n = Math.min(12, this.res, F.length); if (n < Math.min(6, this.res)) return; const d = this.D[this.sp++ % this.D.length], z = this.z, r0 = 36 + rnd() * 4; for (let i = 0; i < n; i++) { const u = F[i], r = r0 + Math.floor(i / 6) * 1.7, l = (i % 6 - 2.5) * 1.75; Object.assign(u, { on: 1, dead: false, hp: 3, t: 0, s: 0, h: .001, e: null, low: 0, thr: 0, cd: rnd(), tl: 0, an: 0, fly: 0, ei: i }); u.p.x = z.x + d[0] * r + d[1] * l; u.p.z = z.z + d[1] * r + d[0] * l; u.p.y = 0; u.yaw = Math.atan2(-d[0], -d[1]); this.res--; }
-    this.puff(z.x + d[0] * r0, .1, z.z + d[1] * r0, 0, 1, 0, 6, '#9fd0ff');
+    this.puff(z.x + d[0] * r0, .1, z.z + d[1] * r0, 0, 1, 0, 6, z.den ? '#ff6a2a' : '#9fd0ff');
   }
   hurt(u, d, dx, dz, pw, king) {
     if (u.dead || !u.on) return false; u.hp -= d * (this.panic > 0 ? 2 : 1); u.fl = 1; if (u.hp > 0) { const l = hyp(dx, dz) || 1; u.v.x += dx / l * 3; u.v.z += dz / l * 3; return false; }
@@ -32,7 +32,7 @@ export class Legion {
   }
   // 왕의 공격: 부채꼴 안의 적이 한꺼번에 날아간다
   hit(x, y, z, r, yaw, cone, pw = 1) {
-    let n = 0; const R = r * 1.45, s = Math.sin(yaw), c = Math.cos(yaw), cn = cone < 1 ? Math.min(cone, 0) : 1, C = this.C; for (const u of this.U) { if (!u.on || u.dead || u.h < .3) continue; const dx = u.p.x - x, dz = u.p.z - z, d = hyp(dx, dz); if (d > R || Math.abs(u.p.y - y) > 3 || cone < 1 && d > 1.2 && (dx * s + dz * c) / d < cn) continue; if (this.hurt(u, 9, dx + s * 2, dz + c * 2, pw * 1.15, 1)) { n++; if (n < 5) this.burst(u.p.x, u.p.y + 1.1, u.p.z, 9, 8, [.7, 1.3, 2.2], .28, .4, .3); } }
+    let n = 0; const R = r * 1.45, s = Math.sin(yaw), c = Math.cos(yaw), cn = cone < 1 ? Math.min(cone, 0) : 1, C = this.C; for (const u of this.U) { if (!u.on || u.dead || u.h < .3) continue; const dx = u.p.x - x, dz = u.p.z - z, d = hyp(dx, dz); if (d > R || Math.abs(u.p.y - y) > 3 || cone < 1 && d > 1.2 && (dx * s + dz * c) / d < cn) continue; if (this.hurt(u, 9, dx + s * 2, dz + c * 2, pw * 1.15, 1)) { n++; if (n < 5) this.burst(u.p.x, u.p.y + 1.1, u.p.z, 9, 8, this.z.den ? [2.4, .7, .15] : [.7, 1.3, 2.2], .28, .4, .3); } }
     if (n) { C.combo += n; C.since = 0; C.focus = Math.min(100, C.focus + n * .8); this.snd.play('hit', 1); if (n > 2) this.snd.play('slam'); this.quake(.15 + Math.min(.7, n * .06)); const k = Math.floor(this.ko / 50); if (k > (this.tg || 0)) { this.tg = k; this.pop(`${k * 50}명 돌파!`); this.snd.play('perfect'); } } return n;
   }
   scare(t) { this.panic = Math.max(this.panic, t); }

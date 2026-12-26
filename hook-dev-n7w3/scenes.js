@@ -4,11 +4,12 @@ import { PAL, TOP, LAKE } from './seoul.js';
 const A0 = PAL.x, TX = TOP.x, TZ = TOP.z, KX = LAKE.x, KZ = LAKE.z;
 const L = [LAND.bx * G + G / 2, LAND.y, LAND.bz * G + G / 2];
 const near = (dx, dy, dz) => c => [c.p.x + dx, c.p.y + dy, c.p.z + dz], face = (a, r, y) => c => [c.p.x + Math.sin(c.yaw + a) * r, c.p.y + y, c.p.z + Math.cos(c.yaw + a) * r];
-import { SC2, SUNJA, list } from './scenes2.js';
+import { SC2, SUNJA, LADY, list } from './scenes2.js';
 const STEP = z => 4.5 * Math.max(0, Math.min(1, 1 - (733 - z - 4.42) * .101));
 export const SCENES = {
   intro: [
     { d: 4.6, title: ['첫째 밤', '정전', '새해까지 4일'], from: [L[0] + 40, 214, L[2] + 74], to: [L[0] + 10, 172, L[2] - 40], at: [20, 60, 120], at2: [20, 40, 60], fov: 58 },
+    { d: 4.6, say: ['손님', '따뜻하네요. 우리 애가 좋아했는데.'], emo: 2, pin: [{ x: 27.35, y: 0, z: 123.0, ry: -1.62, pose: 5, live: 1, text: '', ...LADY }, { x: 24.72, y: 0, z: 123.1, ry: 1.45, pose: 0, live: 1, text: '', ...SUNJA }], from: [25.75, 1.70, 124.85], to: [26.05, 1.62, 124.5], at: [27.3, 1.5, 123.02], fov: 34 },
     { d: 4.4, say: ['순자 사장님', '세 봉지야. 식기 전에 가야 맛있다.'], pin: [{ x: 24.72, y: 0, z: 123.1, ry: 1.45, pose: 5, live: 1, text: '', ...SUNJA }, { x: 27.3, y: 0, z: 124.55, ry: -1.9, pose: 0, live: 1, text: '', h: .62, set: 2 }], from: [29.7, 1.85, 121.0], to: [28.5, 1.62, 121.9], at: [24.9, 1.42, 123.2], fov: 38 },
     { d: 3.4, say: ['한결', '5분이면 돼요.'], from: face(.6, 3.2, .8), to: face(.35, 2.2, 1.45), at: near(0, 1.5, 0), fov: 42 }],
   black: [

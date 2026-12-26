@@ -1,6 +1,7 @@
 // 조작감의 전부. 화면과 무관해서 node에서 봇으로 돌려볼 수 있다. 좌표는 미터, p.y는 발 높이.
 import { boxesIn, ray, BRIDGE, hgt, mound, THIN } from './city.js';
-import { water } from './seoul.js';
+import { water, pit, gnd, WL } from './seoul.js';
+import { cutAt } from './insdat.js';
 import { MV } from './moves.js';
 
 // 설정 창의 슬라이더가 바꾸는 값
@@ -35,8 +36,8 @@ export class Player {
     let best = null, bs = -1e9;
     for (const az of AZ) for (const el of EL) {
       const a = base + az * D, ce = Math.cos(el * D), q = ray(p.x, y, p.z, Math.sin(a) * ce, Math.sin(el * D), Math.cos(a) * ce, 92 * TUNE.aim);
-      if (!q || q.ny > .5 || !q.box || q.t < 11) continue;
-      const dy = q.y - p.y; if (dy < 7) continue;
+      if (!q || q.ny > .5 || !q.box || q.t < (this.rm ? 6 : 11)) continue;
+      const dy = q.y - p.y; if (dy < (this.rm ? 5 : 7)) continue;
       const f = q.t * ce * Math.cos(az * D), want = 16 + sp * .5;
       let s = -Math.abs(az) * .42 - Math.abs(dy - clamp(62 - p.y, 11, 32)) * .8 - Math.abs(f - want) * .5;
       if (az * this.side < 0) s += 7;                    // 좌우 번갈아 걸리게
@@ -53,12 +54,13 @@ export class Player {
       const dx = sy * cp - cy * a - sy * sp * b, dy = sp + cp * b, dz = cy * cp + sy * a - cy * sp * b, l = hyp(dx, dy, dz);
       const q = ray(c.x, c.y, c.z, dx / l, dy / l, dz / l, 125 * TUNE.aim); if (!q || !q.box) continue;
       const o = q.box; let t;
+      if (q.ny > .5 && this.rm && this.inB && !this.inB(q.x, q.y + 1.6, q.z)) continue;
       if (q.ny > .5) t = { x: q.x, y: q.y, z: q.z, nx: 0, nz: 0, edge: 1 };
       else if (q.ny < -.5) continue;
-      else if (o.y1 - q.y < 17) t = { x: q.x, y: o.y1, z: q.z, nx: q.nx, nz: q.nz, edge: 1 };
+      else if (o.y1 - q.y < 17 && !(this.rm && this.inB && !this.inB(q.x - q.nx * .3, o.y1 + 1.7, q.z - q.nz * .3))) t = { x: q.x, y: o.y1, z: q.z, nx: q.nx, nz: q.nz, edge: 1 };
       else t = { x: q.x, y: q.y, z: q.z, nx: q.nx, nz: q.nz, edge: 0 };
       const ex = t.x + t.nx * .9 - p.x, ey = t.y + .5 - p.y - 1, ez = t.z + t.nz * .9 - p.z, d = hyp(ex, ey, ez);
-      if (d < 7 || d > 105 * TUNE.aim) continue;
+      if (d < (this.rm ? 4.5 : 7) || d > 105 * TUNE.aim) continue;
       const w = ray(p.x, p.y + 1, p.z, ex / d, ey / d, ez / d, d - 1.6); if (w) continue;
       const s = -hyp(a, b) / D * 2.2 - d * .05 + t.edge * 14;
       if (s > bs) { bs = s; t.d = d; best = t; }
@@ -77,7 +79,7 @@ export class Player {
     if (sp < 12) { v.x += h.x * (12 - sp); v.z += h.z * (12 - sp); }
     this.hop = TUNE.hops; this.set('swing'); this.emit('hook'); return true;
   }
-  below(x, y, z) { let f = Math.min(y, hgt(x, z)); { const m = mound(x, z); if (m > f && m <= y + .5) f = Math.min(m, y); } for (const o of boxesIn(x - R, z - R, x + R, z + R)) if (o.y1 <= y && o.y1 > f) f = o.y1; return f; }
+  below(x, y, z) { let f = Math.min(y, gnd(x, z, y)); { const m = cutAt(x, y, z) ? 0 : mound(x, z); if (m > f && m <= y + .5) f = Math.min(m, y); } for (const o of boxesIn(x - R, z - R, x + R, z + R)) if (o.y1 <= y && o.y1 > f) f = o.y1; return f; }
 
   release(auto) {
     const v = this.v, sp = this.speed || 1, up = Math.asin(clamp(v.y / sp, -1, 1)) / D, good = up > 16 && up < 58 && this.t > .3;
@@ -139,7 +141,7 @@ export class Player {
     } else if (this.st === 'wall') this.wall(dt, i, w, press);
 
     this.move(dt);
-    if (p.y < -5 || !isFinite(p.x + p.y + p.z)) this.reset();
+    if (p.y < WL - 6 || !isFinite(p.x + p.y + p.z)) this.reset();
   }
 
   /* ---- 싸움 동작 ---- */
@@ -250,9 +252,10 @@ export class Player {
     p.z += v.z * dt; for (const o of L) if (ov(o)) { if (can(o)) { p.y = o.y1 + .001; continue; } const s = p.z < (o.z0 + o.z1) / 2 ? -1 : 1; p.z = s < 0 ? o.z0 - R - .001 : o.z1 + R + .001; if (v.z * s < 0) hitN = { x: 0, z: s, o }; }
     p.y += v.y * dt; for (const o of L) if (ov(o)) { if (v.y <= 0 && p.y > o.y0) { p.y = o.y1; landed = true; } else { p.y = o.y0 - H - .001; v.y = Math.min(v.y, 0); } }
     if (p.y < 6 && (this.st === 'ground' || this.st === 'atk')) for (const o of THIN) { const dx = p.x - o[0], dz = p.z - o[1], m = o[2] + R; if (dx > m || dx < -m || dz > m || dz < -m) continue; const l = hyp(dx, dz) || .01; if (l < m && p.y < o[3] && p.y >= (o[4] || 0) - 1) { p.x = o[0] + dx / l * m; p.z = o[1] + dz / l * m; } }
-    const gy = hgt(p.x, p.z); if (p.y <= gy || gy > .02 && this.st === 'ground' && v.y <= 0 && p.y - gy < .7 && !landed) { p.y = gy; landed = true; }
-    const mh = mound(p.x, p.z); if (mh > 1 && v.y <= 4 && (p.y <= mh && p.y > mh - 2.4 || this.st === 'ground' && p.y >= mh && p.y - mh < .8)) { p.y = mh; landed = true; } // 둥근 지붕은 매끈하게 걷는다
-    if (landed && p.y === 0 && gy === 0 && !SPEC[this.st] && water(p.x, p.z)) { p.y = .05; const s = hyp(v.x, v.z), k = Math.max(s * .92, 14) / (s || 1); v.x = s > .5 ? v.x * k : Math.sin(this.yaw || 0) * 14; v.z = s > .5 ? v.z * k : Math.cos(this.yaw || 0) * 14; v.y = 15; this.A = null; this.hop = TUNE.hops; this.set('air'); this.air = 0; this.since = .15; this.emit('splash'); return; } // 물에 닿으면 물수제비처럼 튕긴다
+    if (this.rm && p.y > this.rm - H - .06 && p.y < this.rm + 2) { p.y = this.rm - H - .06; if (v.y > 0) v.y = 0; } // 실내 천장
+    const gy = gnd(p.x, p.z, p.y); if (p.y <= gy || (gy > .02 || gy < -.005 && gy > -8) && this.st === 'ground' && v.y <= 0 && p.y - gy < .7 && !landed) { p.y = gy; landed = true; }
+    const mh = cutAt(p.x, p.y, p.z) ? 0 : mound(p.x, p.z); if (mh > 1 && v.y <= 4 && (p.y <= mh && p.y > mh - 2.4 || this.st === 'ground' && p.y >= mh && p.y - mh < .8)) { p.y = mh; landed = true; } // 둥근 지붕은 매끈하게 걷는다
+    if (landed && p.y === WL && gy === WL && !SPEC[this.st]) { p.y = WL + .05; const s = hyp(v.x, v.z), k = Math.max(s * .92, 14) / (s || 1); v.x = s > .5 ? v.x * k : Math.sin(this.yaw || 0) * 14; v.z = s > .5 ? v.z * k : Math.cos(this.yaw || 0) * 14; v.y = 26; this.A = null; this.hop = TUNE.hops; this.set('air'); this.air = 0; this.since = .15; this.emit('splash'); return; } // 물에 닿으면 물수제비처럼 튕긴다
 
     // 차, 버스, 열차: 위에 서면 같이 움직이고, 앞에서 부딪히면 치인다
     if (this.movers && this.st !== 'zip') for (const m of this.movers) {

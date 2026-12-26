@@ -38,6 +38,8 @@ export const SEO = [
 export const SOL = { ...CHAMP.bak, id: 'sol', name: '한솔', ac: '#ffcf8a', cape: '#8a4a1e', hood: '#8a4a1e', pal: [null, '#c9682a', '#2a2018', '#e8e2d2', '#4a4238', '#241c16', '#3a3026', '#5a4632', '#d8d0c0', '#a89a84'] };
 // 마도진과 온새벽 경비대: 가면 없는 남색 제복, 하얀 눈빛
 export const MADO = D('mado', '마도진', { t: 'boss', hp: 190, sp: 6.8, dmg: 15, wind: .58, sc: 1.2, fat: .014, ac: '#ffffff', coat: '#0f1a30', crest: 'flat', wp: 'staff', plate: 1, hood: '#0c1424', pal: [null, '#16233f', '#080c14', '#dfe8f4', '#1b2436', '#0a0e16', '#121a2a', '#33456a', '#e8eef6', '#9fb2cc'] });
+// 음악당의 지휘자: 검은 연미복, 하얀 지휘봉
+export const JIH = D('jih', '지휘자', { t: 'boss', hp: 200, sp: 8, dmg: 13, wind: .5, sc: 1.06, ac: '#fff0c0', cape: '#120d10', crest: 'halo', wp: 'sword', hood: '#e9e4da', pal: [null, '#16131a', '#efe9dc', '#7a1420', '#120f14', '#08070a', '#1a161c', '#3a2a2e', '#f4e6b8', '#c9a35c'] });
 const gd = (k, id, o = {}) => ({ ...GANG[k], id, name: '경비대', ac: '#bfe0ff', mask: undefined, crest: 'visor', cape: undefined, coat: undefined, hood: '#141f36', wp: GANG[k].wp === 'club' ? 'sword' : GANG[k].wp === 'maul' ? 'staff' : GANG[k].wp, pal: [null, '#1d2f55', '#0a0e16', '#dfe8f4', '#202b40', '#0c1018', '#161f30', '#3a4d74', '#e2eaf4', '#9db0ca'], ...o });
 export const GUARD = { goon: gd('goon', 'gd1'), gun: gd('gun', 'gd2'), shield: gd('shield', 'gd3'), fast: gd('fast', 'gd4', { pal: [null, '#e4eaf2', '#0a0e16', '#7fc8ff', '#26324a', '#0c1018', '#1a2438', '#4a5f8a', '#ffffff', '#b8c8de'] }), heavy: gd('heavy', 'gd5'), iron: GANG.iron, boss: GANG.boss };
 // 그림자단: 무릎 꿇린 도깨비단이 검게 물든 모습
