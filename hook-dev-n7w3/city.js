@@ -13,12 +13,14 @@ export const BRIDGE = { x0: -12, x1: 12, y0: 72, y1: 76, z0: 30, z1: 38 };
 export const LAND = { bx: 1, bz: 5, y: 178 };
 
 // 블록 종류. 도심 말고도 공원, 광장, 한옥, 공사장, 강, 저층 동네가 섞인다
-export const TYPE = { city: 0, park: 1, plaza: 2, hanok: 3, site: 4, river: 5, low: 6, yard: 4, mount: 7, palace: 8, gate: 2, ddp: 2, gold: 2, dome: 1, sky: 2, lake: 1, ...Object.fromEntries([...Object.values(CELL), ...Object.keys(BIG)].map(k => [k, 2])), chang: 3, den: 10 }, RAIL = -2, RIVER = RIV[1];
+export const TYPE = { city: 0, park: 1, plaza: 2, hanok: 3, site: 4, river: 5, low: 6, yard: 4, mount: 7, palace: 8, gate: 2, ddp: 2, gold: 2, dome: 1, sky: 2, lake: 1, apt: 0, ...Object.fromEntries([...Object.values(CELL), ...Object.keys(BIG)].map(k => [k, 2])), chang: 3, den: 10 }, RAIL = -2, RIVER = RIV[1];
 const KEEP = new Set(['0,0', '-1,0', '-1,1', '0,2', '-1,3', '1,2', '1,1', '1,3', '-1,4', '2,3', '1,4', '-1,5', '0,4', '1,5', '-1,2']); // 스토리가 옥상을 쓰는 블록
 const FIX = { '0,1': 'plaza', '0,3': 'park', '-2,2': 'hanok', '2,1': 'site', '2,2': 'low', '-2,1': 'low', '-2,3': 'low', '-2,4': 'low', '3,2': 'low', '3,3': 'low', '2,5': 'park', '0,-1': 'low', '1,-1': 'park', '-1,-1': 'low', '0,6': 'plaza', '2,4': 'low', '3,1': 'yard', '-3,1': 'low' };
+// 아파트 단지: 도심과 강남대로 둘레를 뺀 자리에 두 칸씩 뭉쳐 선다
+const apt = (bx, bz) => (bz > -5 && bz < 6 && Math.abs(bx) < 5 || bz < -13 && bx > -3 && bx < 2) ? false : rng(Math.floor(bx / 2), Math.floor((bz + 1) / 2), 43)() < .46;
 export function zone(bx, bz) {
   const sq = sz(bx, bz); if (sq) return sq; const k = bx + ',' + bz; if (FIX[k]) return FIX[k]; if (KEEP.has(k)) return 'city';
-  const q = rng(bx, bz, 41)(), n = rng(Math.floor(bx / 2), Math.floor(bz / 2), 42)(); if (bz === -8 || bz === -13) return q < .62 ? 'park' : 'low'; if (bz <= -14) return q < .04 ? 'park' : q < .07 ? 'plaza' : n < .14 ? 'low' : 'city'; return q < .07 ? 'park' : q < .10 ? 'plaza' : q < .125 ? 'hanok' : q < .16 ? 'site' : n < .33 ? 'low' : 'city';
+  const q = rng(bx, bz, 41)(), n = rng(Math.floor(bx / 2), Math.floor(bz / 2), 42)(); if (bz === -8 || bz === -13) return q < .34 ? 'park' : q < .86 ? 'apt' : 'low'; if (bz <= -14) return q < .04 ? 'park' : q < .07 ? 'plaza' : n < .14 ? 'low' : apt(bx, bz) ? 'apt' : 'city'; return q < .07 ? 'park' : q < .10 ? 'plaza' : q < .125 ? 'hanok' : q < .16 ? 'site' : n < .33 ? 'low' : apt(bx, bz) ? 'apt' : 'city';
 }
 
 export function rng(a, b, c = 0) {
@@ -130,6 +132,12 @@ function gen(bx, bz) {
     for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const o = -26 + i * 6.5; if (!(s < 0 && (i === 4 || i === 5))) { box(CX + s * 29.6, 0, CZ + o, 1, r() * 5 | 0); if (r() < .6) box(CX + s * 29.6, 2.6, CZ + o, 1, r() * 5 | 0); } if (!(s > 0 && i > 1 && i < 8)) { box(CX + o, 0, CZ + s * 29.6, 0, r() * 5 | 0); if (r() < .55) box(CX + o, 2.6, CZ + s * 29.6, 0, r() * 5 | 0); } }
     items.push({ t: 'fallen', x: CX + 24, y: .4, z: CZ + 29.5, ry: 0, v: 38 }); solid(CX - 14, 0, CZ + 28, CX + 25, 3.4, CZ + 31); for (const a of [-1, 1]) for (const b of [-1, 1]) it('flood', CX + a * 26, 0, CZ + b * 26, b > 0 ? PI : 0); return out;
   }
+  if (zn === 'apt') { // 아파트 단지: 남쪽을 보고 나란히 선 판상형 동, 동 사이 놀이터와 나무
+    const A = rng(bx, bz, 73), v = A() * 4 | 0, st = 6 + v * .1, H0 = 46 + A() * 26, ids = []; let n = 0;
+    for (const [i, z] of [4, 28.4, 52.8].entries()) { const cut = A() < .45, W = 56 + A() * 4, x0 = X0 + (S - W) / 2, hh = () => Math.round((H0 + A() * 14) / 2.9) * 2.9; for (const [a, b] of cut ? [[x0, x0 + W * .47], [x0 + W * .53, x0 + W]] : [[x0, x0 + W]]) { const o = add(a, 0, Z0 + z, b, hh(), Z0 + z + 11.4, 0, st, A() < .5 ? 1 : 0); o.seed = v * .25 + .02 + A() * .2; o.apt = v * 4 + n++ % 4; for (let k = 0, m = Math.max(1, Math.round((b - a) / 20)); k < m; k++) { const x = a + (k + .5) * (b - a) / m; add(x - 2.4, o.y1, Z0 + z + 3.4, x + 2.4, o.y1 + 3.2, Z0 + z + 8.4, 1, 1); } } ids.push(i); }
+    for (const z of [22, 46.4]) { for (let i = 0; i < 7; i++) if (A() < .8) trees.push({ x: X0 + 6 + i * 9.3, z: Z0 + z + (i % 2 ? 3 : -3), s: .7 + A() * .4, ry: A() * 6 }); for (const f of [.25, .75]) it('plamp', X0 + S * f, 0, Z0 + z); it('bench', X0 + S * .5 + 4, 0, Z0 + z, 0); for (let i = 0; i < 3; i++) spots.push({ x: X0 + 10 + A() * 48, z: Z0 + z + A() * 2 - 1, ry: A() * 6, pose: A() < .5 ? 1 : 5 }); }
+    it('slide', X0 + S * .36, 0, Z0 + 22, PI / 2); it('swing', X0 + S * .64, 0, Z0 + 46.4, 0); it('aptgate', CX, 0, Z0 - .6, PI, 1, v); solid(CX - 7.4, 4.9, Z0 - 1.3, CX + 7.4, 6.5, Z0 + .1); for (const s of [-1, 1]) solid(CX + s * 6.2 - .55, 0, Z0 - 1.2, CX + s * 6.2 + .55, 5, Z0 - .05); solid(CX - 4.3, 0, Z0 - 1.5, CX - 2.5, 2.5, Z0 + .3); return out;
+  }
   if (zn === 'site') { // 공사장: 뼈대 건물과 타워크레인
     const fx = X0 + 24, fz = Z0 + 24, n = 7 + (r() * 4 | 0); for (let f = 1; f <= n; f++) add(fx - 16, f * 4.2 - .4, fz - 16, fx + 16, f * 4.2, fz + 16, 4, 0); for (const a of [-14.5, 0, 14.5]) for (const b of [-14.5, 0, 14.5]) add(fx + a - .5, 0, fz + b - .5, fx + a + .5, n * 4.2 + (r() < .5 ? 2.2 : 0), fz + b + .5, 4, 0);
     const cx = X0 + 52, cz = Z0 + 52, h = n * 4.2 + 26; it('crane', cx, 0, cz, 0, 1, h); solid(cx - 1, 0, cz - 1, cx + 1, h, cz + 1); solid(cx - 46, h, cz - .8, cx + 14, h + 1.7, cz + .8); masts.push({ x: cx, y: h + 1, z: cz, h: 9 });
@@ -137,8 +145,9 @@ function gen(bx, bz) {
     for (let i = 0; i < 4; i++) for (const [x, z, q] of [[X0 + 8.5 + i * 17, Z0 + .3, 0], [X0 + 8.5 + i * 17, Z0 + S - .3, 0], [X0 + .3, Z0 + 8.5 + i * 17, 1], [X0 + S - .3, Z0 + 8.5 + i * 17, 1]]) if (!(i === 1 && z > CZ && !q)) it('fence', x, 0, z, q ? PI / 2 : 0); return out;
   }
   if (zn === 'low') { // 저층 동네: 골목, 초록 옥상, 물탱크
+    const cr = rng(bx, bz, 71), ch = cr() < .5 ? cr() * 9 | 0 : -1; let cn = 0;
     const n = 3, g = 3.6, w = (S - g * (n - 1)) / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = X0 + i * (w + g), z = Z0 + j * (w + g), hh = 7.5 + (r() * 5 | 0) * 3.05, o = add(x + r() * 1.2, 0, z + r() * 1.2, x + w - r() * 1.2, hh, z + w - r() * 1.2, 0, 4 + r() * 2 | 0);
-      const hx = o.x0 + 1.6, hz = o.z0 + 1.6; add(hx, hh, hz, hx + 4.4, hh + 2.7, hz + 3.6, 1, 1); if (r() < .7) it('jar', o.x1 - 2.6, hh, o.z0 + 2.4, r() * 6); if (r() < .55) it('tank2', o.x1 - 2.4, hh, o.z1 - 2.6, 0, 1, r() * 2 | 0); if (r() < .4) it('plants', o.x0 + 3.4, hh, o.z1 - 2, 0); if (r() < .35) it('laundry', (o.x0 + o.x1) / 2 + 2, hh, (o.z0 + o.z1) / 2, r() * 3); if (r() < .3) spots.push({ x: (o.x0 + o.x1) / 2, y: hh, z: o.z1 - 1.6, ry: 0, pose: r() < .5 ? 1 : 5 }); }
+      if (cn++ === ch) { const a = o.x1 - 3.4, b = (o.z0 + o.z1) / 2; it('cross', a, hh, b); solid(a - 1.3, hh, b - 1.3, a + 1.3, hh + 3, b + 1.3); } const hx = o.x0 + 1.6, hz = o.z0 + 1.6; add(hx, hh, hz, hx + 4.4, hh + 2.7, hz + 3.6, 1, 1); if (r() < .7) it('jar', o.x1 - 2.6, hh, o.z0 + 2.4, r() * 6); if (r() < .55) it('tank2', o.x1 - 2.4, hh, o.z1 - 2.6, 0, 1, r() * 2 | 0); if (r() < .4) it('plants', o.x0 + 3.4, hh, o.z1 - 2, 0); if (r() < .35) it('laundry', (o.x0 + o.x1) / 2 + 2, hh, (o.z0 + o.z1) / 2, r() * 3); if (r() < .3) spots.push({ x: (o.x0 + o.x1) / 2, y: hh, z: o.z1 - 1.6, ry: 0, pose: r() < .5 ? 1 : 5 }); }
     for (let i = 0; i < 4; i++) { it('cable', X0 + S * (.14 + i * .24), 0, Z0 + w + g / 2, 0); if (r() < .7) spots.push({ x: X0 + 6 + r() * (S - 12), z: Z0 + w + g / 2, ry: r() * 6, pose: r() < .5 ? 1 : 5 }); } return out;
   }
   const k = r(), al = 5;

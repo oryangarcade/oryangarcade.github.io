@@ -39,7 +39,7 @@ import { Boss } from './boss.js';
 import { Final, FINAL } from './final.js';
 import { Street } from './street.js';
 import { ROOM, TOP, LAKE } from './seoul.js';
-import { under, SUB } from './insdat.js';
+import { under, SUB, INS } from './insdat.js'; import { Mirror, RF } from './mirror.js';
 import { Places, holes } from './places.js';
 import { Shops } from './shops.js';
 import { Life, NOTE } from './life.js';
@@ -84,10 +84,11 @@ const snd = new Sound(); applySet(); drawOps();
 // 간판과 전광판 글씨를 그리기 전에 글꼴부터 받는다
 await Promise.race([Promise.all(['900 90px "Noto Sans KR"', '700 40px "Noto Sans KR"', '800 90px "Saira Condensed"'].map(f => document.fonts.load(f, '심야약국오량달토끼라면밤샘에너지THE'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
 window.__bp?.(.62, '도시에 불 켜는 중'); await new Promise(r => setTimeout(r, 30));
+let mir = null, mirR = null; const reflect = () => { const k = mirR && mirR.cur, i = k && INS[k], g = i && mirR.m[k]; if (!g || !g.visible || !Q) { RF.on.value = 0; return; } cam.updateMatrixWorld(); (mir ||= new Mirror(Q > 1 ? .6 : .45)).draw(R, scene, cam, g, i.r[1] + .07, [hero.root, hero.skin]); };
 const Q = S.q, R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance', stencil: false }); R.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(S.fov, 1, .12, 2200);
 scene.add(new THREE.HemisphereLight('#5f7ba6', '#6b4526', 1.15)); const moon = new THREE.DirectionalLight('#b9cdf0', 2.0); moon.position.set(-.46, .55, .79); scene.add(moon); const back = new THREE.DirectionalLight('#ffb070', .75); back.position.set(.6, -.25, -.7); scene.add(back);
-const rt = new THREE.WebGLRenderTarget(4, 4, { type: Q > 1 ? THREE.HalfFloatType : THREE.UnsignedInt101111Type, format: Q > 1 ? THREE.RGBAFormat : THREE.RGBFormat, samples: [0, 2, 4][Q] }), comp = (Q && (rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)), new EffectComposer(R, rt)); { const r0 = comp.render.bind(comp); comp.render = dt => { comp.readBuffer = comp.renderTarget2; comp.writeBuffer = comp.renderTarget1; r0(dt); }; } comp.addPass(new RenderPass(scene, cam)); const lk2 = Q ? new Look(cam, Q) : null; if (lk2) { comp.renderTarget1.samples = 0; comp.renderTarget1.depthTexture = null; comp.renderTarget1.depthBuffer = false; comp.addPass(lk2); }
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: Q > 1 ? THREE.HalfFloatType : THREE.UnsignedInt101111Type, format: Q > 1 ? THREE.RGBAFormat : THREE.RGBFormat, samples: [0, 2, 4][Q] }), comp = (Q && (rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType)), new EffectComposer(R, rt)); { const r0 = comp.render.bind(comp); comp.render = dt => { reflect(); comp.readBuffer = comp.renderTarget2; comp.writeBuffer = comp.renderTarget1; r0(dt); }; } comp.addPass(new RenderPass(scene, cam)); const lk2 = Q ? new Look(cam, Q) : null; if (lk2) { comp.renderTarget1.samples = 0; comp.renderTarget1.depthTexture = null; comp.renderTarget1.depthBuffer = false; comp.addPass(lk2); }
 // 깨진 픽셀(NaN)이 하나라도 생기면 번짐 효과가 화면 전체로 퍼뜨려 검게 깜빡인다. 번지기 전에 걸러낸다.
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .62, .92); comp.addPass(bloom); const SAN = 'float sk(float v){return v>=0.&&v<=9.?v:(v>9.?9.:0.);}vec3 san(vec3 c){return vec3(sk(c.r),sk(c.g),sk(c.b));}\n';
 { const h = bloom.materialHighPassFilter; h.fragmentShader = SAN + h.fragmentShader.replace('texture2D( tDiffuse, vUv );', 'texture2D( tDiffuse, vUv );texel.rgb=san(texel.rgb);'); if (!h.fragmentShader.includes('san(texel')) console.error('bloom filter'); h.needsUpdate = true; }
@@ -422,7 +423,7 @@ function sceneCam(dt) {
 }
 function xp(n) { SV.xp += n; while (SV.xp >= need()) { SV.xp -= need(); SV.lv++; SV.pt++; setTimeout(() => { pop(`레벨 ${SV.lv}! 스킬 포인트 +1`); snd.play('win'); }, 1500); } save(); }
 // 문, 엘리베이터, 가게
-const bung = new Bung(scene), shw = new Show(scene, snd), rooms = new Rooms(scene), plc = new Places(scene, snd), shp = new Shops(scene, folk, snd); let dr = null, inR = null, ind = null;
+const bung = new Bung(scene), shw = new Show(scene, snd), rooms = mirR = new Rooms(scene), plc = new Places(scene, snd), shp = new Shops(scene, folk, snd); let dr = null, inR = null, ind = null;
 
 let kst = '', idT = 0, chat = null, atkB = 0, last = 0, acc = 0, T = 0, fr = 0, step = 0, slow = 0, cnt = 0; const pj = new THREE.Vector3(), jp = new THREE.Vector3(), DT = 1 / 120;
 function mark(el, x, y, z, edge) {
