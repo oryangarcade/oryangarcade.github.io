@@ -149,12 +149,13 @@ export class Player {
     const w = this.wish(i), d = w.m ? w : { x: -Math.sin(i.yaw), z: -Math.cos(i.yaw) }; this.v.x = d.x * 19; this.v.z = d.z * 19; this.v.y = 0; this.inv = .36; this.A = null; this.set('dodge'); this.emit('dodge');
   }
   // 상대에게 날아가 때린다. kind: punch(가까이) | kick(갈고리로 당겨차기)
-  strike(t, kind, i, mv) { this.mv = mv || MV[kind === 'kick' ? 'kick' : 'jab']; this.mvN = (this.mvN || 0) + 1; this.tgt = t; this.kind = kind; this.A = null; this.hop = TUNE.hops; this.gnd = this.st === 'ground'; this.inv = kind === 'kick' ? .3 : .05; this.zs = kind === 'kick' ? Math.max(30, this.speed * .7) : 13; this.set('strike'); this.emit(kind === 'kick' ? 'hookE' : 'swing'); }
+  strike(t, kind, i, mv) { this.mv = mv || MV[kind === 'kick' ? 'kick' : 'jab']; this.mvN = (this.mvN || 0) + 1; this.tgt = t; this.kind = kind; this.A = null; this.hop = TUNE.hops; this.gnd = this.st === 'ground'; this.flat = kind !== 'kick' && !this.mv.hold && !(this.mv.up < 0) && (this.gnd || (this.st === 'atk' || this.st === 'strike') && this.near() < .8) && (!t.p || Math.abs(t.p.y - this.p.y) < 1.0); /* 땅에서 이어지는 베기는 끝까지 발을 붙이고 한다 */ this.inv = kind === 'kick' ? .3 : .05; this.zs = kind === 'kick' ? Math.max(30, this.speed * .7) : 13; this.set('strike'); this.emit(kind === 'kick' ? 'hookE' : 'swing'); }
   // 맞힐 상대가 없어도 언제든 휘두른다. 달리거나 줄을 타는 움직임은 그대로 두고 상체만 벤다
   slash(big, i) {
     if (SPEC[this.st]) return false; const o = this.sl; if (o && o.t < o.m.w + Math.min(.15, o.m.r * .6)) return false; const g = this.st === 'ground', L = big ? g ? ['spinkick', 'axe', 'upper'] : ['axe'] : g ? ['jab', 'cross', 'hook', 'elbow', 'knee'] : ['jab', 'cross', 'hook'];
     this.sn = o || this.slT > 0 ? (this.sn || 0) + 1 : 0; const w = this.wish(i); this.sl = { m: MV[L[this.sn % L.length]], t: 0, yaw: w.m ? Math.atan2(w.x, w.z) : i.yaw }; this.emit('swing'); return true;
   }
+  near() { const p = this.p, q = ray(p.x, p.y + .4, p.z, 0, -1, 0, 1.6); return p.y - Math.max(q ? q.y : -99, gnd(p.x, p.z, p.y)); }
   hurt(fx, fz, power) { if (this.st === 'ride') return; const d = hyp(this.p.x - fx, this.p.z - fz) || 1; this.v.x = (this.p.x - fx) / d * power; this.v.z = (this.p.z - fz) / d * power; this.v.y = 3; this.A = null; this.inv = .55; this.gnd = false; this.set('hurt'); this.emit('hurt'); }
   special(dt, i, w) {
     const v = this.v, p = this.p;
@@ -164,11 +165,11 @@ export class Player {
       this.zs = Math.min(this.zs + (this.kind === 'kick' ? 210 : 70) * dt, this.kind === 'kick' ? 68 : 24);
       const reach = this.hopT > 0 && t.p && this.t > this.mv.w && hyp(t.p.x - p.x, t.p.z - p.z) < 2.7 && Math.abs(t.p.y - p.y) < 3.3; // 상자 위아래로 갈려 있어도 칼이 닿으면 벤 것으로 친다
       if (d < this.zs * dt + .35 || reach) {
-        if (this.t < this.mv.w) { v.x = ex * 14; v.y = this.gnd ? 0 : ey * 14; v.z = ez * 14; return; } // 준비 동작이 끝날 때까지 붙어서 기다린다
-        const m = this.mv; v.x = ex / d * 2.5; v.z = ez / d * 2.5; v.y = m.hold ? m.hold : m.up > 0 ? 2 : m.up < 0 ? -2 : this.gnd ? 0 : 4; this.atkT = m.r; this.set('atk'); this.onHit?.(t, this.kind); return;
+        if (this.t < this.mv.w) { v.x = ex * 14; v.y = this.flat ? -5 : this.gnd ? 0 : ey * 14; v.z = ez * 14; return; } // 준비 동작이 끝날 때까지 붙어서 기다린다
+        const m = this.mv; v.x = ex / d * 2.5; v.z = ez / d * 2.5; v.y = m.hold ? m.hold : this.flat ? -3 : m.up > 0 ? 2 : m.up < 0 ? -2 : this.gnd ? 0 : 4; this.atkT = m.r; this.set('atk'); this.onHit?.(t, this.kind); return;
       }
       if ((this.sd ?? 1e9) - d < this.zs * dt * .3 && this.t > .05) this.bt = (this.bt || 0) + dt; else this.bt = Math.max(0, (this.bt || 0) - dt * 2); this.sd = d; if (this.t < .05) { this.bt = 0; this.hopT = 0; } if (this.bt > .07) this.hopT = .35; this.hopT -= dt; // 막혀서 못 다가갈 때만 위로 넘는다
-      if (this.hopT > 0 && hyp(ex, ez) > 1.3) { const h = hyp(ex, ez) || 1; v.x = ex / h * this.zs * .7; v.z = ez / h * this.zs * .7; v.y = p.y < a.y + 3.4 ? 13 : 0; } else { v.x = ex / d * this.zs; v.y = ey / d * this.zs; v.z = ez / d * this.zs; } if (this.t > 1.7) { this.set('air'); this.since = .2; }
+      if (this.hopT > 0 && hyp(ex, ez) > 1.3) { const h = hyp(ex, ez) || 1; v.x = ex / h * this.zs * .7; v.z = ez / h * this.zs * .7; v.y = p.y < a.y + 3.4 ? 13 : 0; } else { v.x = ex / d * this.zs; v.y = this.flat && this.hopT <= 0 ? Math.min(ey / d * this.zs, -5) : ey / d * this.zs; v.z = ez / d * this.zs; } if (this.t > 1.7) { this.set('air'); this.since = .2; }
     } else {
       const k = Math.exp(-dt * (this.st === 'dodge' ? 2.6 : 7)); v.x *= k; v.z *= k; if (this.st === 'duo') return; if (this.st === 'spin') { v.x *= .8; v.z *= .8; v.y = this.gnd ? -1 : v.y - 20 * dt; return; } v.y -= (this.st === 'atk' ? (this.mv.hold ? 9 : 13) : 30) * dt;
       if (this.st === 'atk' && i.diveP && this.gnd) return this.dodge(i);

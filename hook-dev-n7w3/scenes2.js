@@ -29,7 +29,7 @@ export const LADY = { set: 1, cols: ['#f4cfb2', '#e9edf2', '#c9d2dd', '#17161a',
 const Z6 = L[2] - 6; const bak = (f, l, o) => ({ k: 'bak', f, l, ...o }), sol = (f, l, o) => ({ k: 'sol', f, l, ...o }), man = (f, l, o) => ({ k: 'npc', f, l, ...o });
 const RF = roofAt(2, 3), RX = (RF.x0 + RF.x1) / 2, RY = RF.y, RZ = RF.z1 + 1.26; // 형제가 앉는 옥상 난간
 export const SEAT = { bro3: { x: RX - .52, y: RY, z: RZ } };
-const DK = [-770.5, 372, -1320.45]; // 기록실 책상
+const DK = [-770.5, 480, -1320.45]; // 기록실 책상
 export const SC2 = {
   desk: [
     { d: 3.6, act: 'listen', from: [DK[0] + 1.5, DK[1] + 1.95, DK[2] - 3.1], to: [DK[0] + .9, DK[1] + 1.75, DK[2] - 2.2], at: [DK[0], DK[1] + 1.25, DK[2] + .4], fov: 46 },
@@ -91,7 +91,7 @@ export const SC2 = {
     { d: 2.4, dawn: 1, act: 'reach', cact: ['reach'], from: [L[0] - .2, L[1] + 1.15, Z6 - 1.7], to: [L[0] + .1, L[1] + 1.25, Z6 - 1.35], at: [L[0], L[1] + 1.33, Z6], fov: 40, shake: .5, snd: 'parry' },
     { d: 3.6, dawn: 1, rim: 1.2, act: 'listen', say: ['한솔', '집에 가자. 붕어빵 먹고.'], ...OS(0, -1) },
     { d: 4.0, dawn: 1, act: 'up', cact: ['listen'], turnN: 1, mv: [[0, 0, { yaw: PI }]], hy: PI, from: [L[0] + .2, L[1] + 1.25, Z6 + 3.4], to: [L[0], L[1] + 1.6, Z6 + 4.4], at: [L[0], L[1] + 1.7, Z6 - 6], fov: 52 },
-    { d: 7.5, dawn: 1, title: ['NIGHTHOOK', '새해', '도시의 불은 사람들이 켠다'], from: [L[0] - 90, 196, L[2] - 70], to: [L[0] - 190, 236, L[2] - 120], at: [L[0] + 60, 170, L[2] + 10], fov: 58 }] }
+    { d: 7.5, dawn: 1, title: ['LAST LINE: SEOUL', '새해', '도시의 불은 사람들이 켠다'], from: [L[0] - 90, 196, L[2] - 70], to: [L[0] - 190, 236, L[2] - 120], at: [L[0] + 60, 170, L[2] + 10], fov: 58 }] }
 };
 // 한 대사를 여러 컷으로 나눈 것(then)을 펼친다. 길이의 합은 그대로다
 const LC = new WeakMap();

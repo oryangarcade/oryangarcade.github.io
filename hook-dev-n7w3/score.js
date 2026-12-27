@@ -17,7 +17,7 @@ export class Score {
     const s = this.s, c = this.c = s.c, G = v => { const g = c.createGain(); g.gain.value = v; return g; };
     // 울림: 넓은 거리의 메아리
     const n = c.sampleRate * 2.2 | 0, ir = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const u = i / n; lp += ((rnd() * 2 - 1) - lp) * (.55 - .42 * u); d[i] = lp * (1 - u) ** 2.6; } }
-    this.rv = c.createConvolver(); this.rv.buffer = ir; const wet = G(.9); this.rv.connect(wet); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 16000; wet.connect(this.lp); this.lp.connect(s.out);
+    this.rv = c.createConvolver(); this.rv.buffer = ir; const wet = G(.9); this.rv.connect(wet); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 16000; wet.connect(this.lp); this.lp.connect(s.mbus || s.out);
     this.free = G(0); this.act = G(0); for (const [g, w] of [[this.free, .34], [this.act, .13]]) { g.connect(this.lp); const q = G(w); g.connect(q); q.connect(this.rv); }
     // 뜯는 줄 소리 한 음을 만들어 두고 빠르기를 바꿔 쓴다
     const sr = c.sampleRate, N = Math.round(sr / 220), L = sr * 2.4 | 0, kb = this.kb = c.createBuffer(1, L, sr), d = kb.getChannelData(0), ring = new Float32Array(N); for (let i = 0; i < N; i++) ring[i] = (rnd() * 2 - 1) * (i < N * .5 ? 1 : .55); let p = 0; for (let i = 0; i < L; i++) { const a = ring[p], b = ring[(p + 1) % N]; d[i] = a; ring[p] = (a * .55 + b * .45) * .9965; p = (p + 1) % N; } this.kr = sr / (N + .45);

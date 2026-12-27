@@ -24,7 +24,8 @@ export class Feel {
     if (m.l > 1 && e.arena && e.p.y - e.arena.y < .5) this.fx.dust(e.p.x, e.p.y, e.p.z, 6 + w * 6 | 0, 1 + w * .5);
   }
   sound(m, w, hard, dead, own) {
-    const s = this.snd; if (!s.c) return; const t = s.c.currentTime; if (t - this.ht < .018) return; this.ht = t; const k = 1 + Math.min(12, this.C.combo) * .012 + (rnd() - .5) * .10, dk = this.dark() ? .82 : 1, bl = !m.b && own;
+    const s = this.snd; if (!s.c) return; const t = s.c.currentTime; if (t - this.ht < .018) return; this.ht = t; if (s.bank && s.bank.has('cutB')) { // 새 효과음: 칼이면 베는 소리, 맨몸이면 묵직한 소리, 방패나 쇠면 쇳소리
+      const B = s.bank, at = s.at, p = at ? s.pan(at.x, at.z) : 0, r = 1 + Math.min(10, this.C.combo) * .008, dk = this.dark() ? .88 : 1, bl = !m.b && own, h = w > .55 || dead, o = (g, q = 1) => ({ g, r: r * dk * q, p }); if (own && h) s.duck(.55); if (hard) { B.play(w > .7 ? 'metalB' : 'metal', o(1)); B.play('hit', o(.7)); } else if (bl) { B.play(h ? 'cutB' : 'cut', o(own ? 1 : .6)); if (w > .7) B.play('hitB', o(.6, .9)); } else B.play(h ? 'hitB' : 'hit', o(own ? 1 : .6)); if (dead) B.play('down', { g: .8, at: .30 + rnd() * .1, p }); if (!hard && t > this.gr && rnd() < .30 + w * .35) { this.gr = t + .25; this.grunt(dead ? .34 : .13 + w * .08, dead); } return; } const k = 1 + Math.min(12, this.C.combo) * .012 + (rnd() - .5) * .10, dk = this.dark() ? .82 : 1, bl = !m.b && own;
     if (bl) { s.noise('highpass', 6800 * k, 2400, .06 + w * .06, .26 + w * .14); s.noise('bandpass', (3400 - w * 1500) * k * dk, 700, .07 + w * .09, .34, 1.4); if (w > .55) s.tone('triangle', 2500 * k * dk, 1500 * dk, .16, .05); }
     s.tone('sine', (215 - w * 95) * k * dk, 62 - w * 28, .09 + w * .15, .50 + w * .45); s.noise('lowpass', 2100 - w * 900, 190, .07 + w * .07, .40 + w * .38); if (!bl) s.noise('bandpass', 850, 320, .08, .5, 1.1);
     if (w > .7) { s.tone('sine', 74 * dk, 30, .26, .55, .012); s.noise('lowpass', 500, 70, .22, .35, .7, .01); }

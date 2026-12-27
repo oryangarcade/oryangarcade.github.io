@@ -73,7 +73,7 @@ export class Dark {
   // 겉모습과 화면 색을 바꾼다
   set(v) { this.hero.dim = 0; this.on = v; this.SV.dark = v ? 1 : 0; this.D.evil = v; this.folk.evil = v; this.D.sides = []; const m = v ? this.SV.king ? 2 : 1 : 0; this.hero.paintDark(m); this.fx.accent(m); this.look(m); this.aura.gold(m === 2); this.sm.uniforms.au.value = m === 2 ? 1 : 0; this.C.pow2 = m === 2 ? 5.5 : v ? 1.35 : 1; this.C.armor = m === 2 ? .15 : 1; if (m === 2) this.wv = this.SV.vw = WAVES.length; if (this.applySet) this.applySet(); this.gates(); document.documentElement.style.setProperty('--foc', m === 2 ? '#d98f22' : m ? '#8d5cf0' : '#58b8ff'); }
   crime(n, kind) {
-    this.heat?.report(kind === 'car' ? 'wreck' : 'slice'); this.calm = 0; this.act = 1; if (this.on) { this.SV.kill = (this.SV.kill || 0) + 1; return; } const a = this.v; this.v = Math.min(this.fall ? this.fall.cap : 100, a + n); this.SV.inf = this.v;
+    this.heat?.report(kind === 'car' ? 'wreck' : 'slice'); this.calm = 0; this.act = 1; if (this.on) { this.SV.kill = (this.SV.kill || 0) + 1; return; } const a = this.v; this.v = Math.min(this.fall ? this.fall.cap : 100, a + n * 1.8); this.SV.inf = this.v;
     if (a < 1 && this.v >= 1) this.pop(kind === 'car' ? '악명이 오르기 시작했어' : '시민이 쓰러졌어. 악명이 올라'); if (this.v >= 100 && this.seq < 0) this.begin();
   }
   // 변하기 직전: 구해 준 아이가 겁을 먹는다. 장면이 끝나거나 넘기면 변신
@@ -145,7 +145,7 @@ export class Dark {
       if (s > 2.6) this.seq = -1;
     }
     if (play) {
-      if (!this.on) { this.calm += dt; if (this.calm > 40 && this.v > 0 && this.seq < 0) { this.v = Math.max(0, this.v - dt * .12); this.SV.inf = this.v; } }
+      if (!this.on) { this.calm += dt; if (this.calm > 60 && this.v > 0 && this.seq < 0) { this.v = Math.max(0, this.v - dt * .08); this.SV.inf = this.v; } }
       else if (this.seq < 0 && !this.D.cur && !this.busy()) {
         this.skills(dt); const L = C.E.filter(e => e.hero), al = L.filter(e => !e.dead);
         if (this.arena && !al.length && !C.dead) { this.arena = null; this.talk([...WAVES[this.wv].map(k => [CHAMP[k].name, SAID[k][2]]), ...MID[this.wv]]); this.wv++; this.SV.vw = this.wv; this.gates(); this.cd = 14; this.slow(1); this.banner(this.wv >= WAVES.length ? '막을 사람이 없다' : '영웅 처치', this.wv >= WAVES.length ? '이제 어디로 갈지 네가 정해' : '다음 영웅이 소식을 듣고 온다', '빌런'); this.snd.play('win'); this.xp(160 + this.wv * 40); this.save(); }

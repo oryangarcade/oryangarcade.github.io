@@ -57,36 +57,40 @@ export const TRAIL = Array.from({ length: 74 }, (_, i) => { const t = i / 73, a 
 
 // 큰 건물의 부딪힘 상자 [x0,y0,z0,x1,y1,z1]
 const c = (x, z, w, y0, y1, d = w) => [x - w / 2, y0, z - d / 2, x + w / 2, y1, z + d / 2], nt = 104;
+// 잠실 타워: 전망대 바닥, 옥상, 높이에 따른 반 폭과 모서리 둥글기
+export const DKY = 480, TOP = { x: -782, z: -1334, y: 503, w: 11, d: 14 };
+export const THW = y => y < DKY ? 30.7 - 13.0 * Math.pow(Math.max(0, y - 11) / (DKY - 11), 1.25) : y < DKY + 7 ? 17.7 : y < TOP.y ? 17.7 - 1.5 * (y - DKY - 7) / (TOP.y - DKY - 7) : 16.2 - 6.6 * Math.pow((y - TOP.y) / 52, 1.5);
+export const TRR = y => y < DKY ? 1.6 + 6.4 * (1 - Math.max(0, y - 11) / (DKY - 11)) : y < DKY + 7 ? 1.4 : 1.4 + 1.6 * Math.min(1, (y - DKY - 7) / (TOP.y - DKY - 7));
 // 들어갈 수 있는 실내: 가운데, 반쪽 크기, 바닥 높이, 천장 높이
 export const ROOM = {
-  lobby: { x: -782, z: -1334, w: 29.6, d: 29.6, y: 0, h: 11 }, deck: { x: -782, z: -1334, w: 16.7, d: 16.7, y: 372, h: 7 },
+  lobby: { x: -782, z: -1334, w: 29.6, d: 29.6, y: 0, h: 11 }, deck: { x: -782, z: -1334, w: 16.7, d: 16.7, y: DKY, h: 7 },
   pod: { x: NAM.x, z: NAM.z, w: 10.8, d: 10.8, y: nt + 66, h: 4.8 }, hall: { x: 46, z: 752, w: 10.8, d: 6.8, y: 2.4, h: 6.5 }, aqua: { x: 506, z: -874, w: 19.8, d: 11.2, y: 0, h: 8 }, den: { x: 782, z: -692, w: 22, d: 28, y: 0, h: 20 },
   ...Object.fromEntries(Object.entries(INS).map(([k, i]) => [k, { x: i.r[0], z: i.r[2], w: i.r[3], d: i.r[5], y: i.r[1], h: Math.max(i.r[4], ...i.c.map(q => q[1] + q[4] - i.r[1])), ins: 1 }]))
 };
-export const TOP = { x: -782, z: -1334, y: 440, w: 11, d: 14 }, LAKE = { x: -690, z: -1334, r: 25 };
+export const LAKE = { x: -690, z: -1334, r: 25 }, LAKE2 = { x: -690, z: -1242, r: 30 };
 // 한 면씩 만드는 벽. gaps: {'x+': [가운데, 반폭, 높이]}
 const wall2 = (r, t, gaps) => { const { x, z, w, d, y, h } = r, L = []; for (const k of ['x+', 'x-', 'z+', 'z-']) { const X = k[0] === 'x', s = k[1] === '+' ? 1 : -1, a = X ? (s > 0 ? x + w : x - w - t) : (s > 0 ? z + d : z - d - t), lo = X ? z - d - t : x - w - t, hi = X ? z + d + t : x + w + t, put = (p, q, y0, y1) => L.push(X ? [a, y0, p, a + t, y1, q] : [p, y0, a, q, y1, a + t]), g = gaps[k]; if (!g) put(lo, hi, y, y + h); else { put(lo, g[0] - g[1], y, y + h); put(g[0] + g[1], hi, y, y + h); put(g[0] - g[1], g[0] + g[1], y + g[2], y + h); } } return L; };
 const wall = (r, t = .6, gap) => { const { x, z, w, d, y, h } = r, L = []; for (const s of [-1, 1]) { const zz = s > 0 ? [z + d, z + d + t] : [z - d - t, z - d], xx = s > 0 ? [x + w, x + w + t] : [x - w - t, x - w]; if (gap) { L.push([x - w - t, y, zz[0], x - gap, y + h, zz[1]], [x + gap, y, zz[0], x + w + t, y + h, zz[1]], [x - gap, y + 4.2, zz[0], x + gap, y + h, zz[1]], [xx[0], y, z - d - t, xx[1], y + h, z - gap], [xx[0], y, z + gap, xx[1], y + h, z + d + t], [xx[0], y + 4.2, z - gap, xx[1], y + h, z + gap]); } else L.push([x - w - t, y, zz[0], x + w + t, y + h, zz[1]], [xx[0], y, z - d - t, xx[1], y + h, z + d + t]); } return L; };
 const podWall = Array.from({ length: 32 }, (_, i) => i).filter(i => i !== 8 && i !== 24).map(i => { const a = i / 32 * 6.283; return c(NAM.x + Math.sin(a) * 12.7, NAM.z + Math.cos(a) * 12.7, 3, nt + 66, nt + 70.8); });
 // 엘리베이터: 유리 통로가 건물 바깥을 타고 올라간다. br: 건물까지 이어지는 다리 [방향, 길이]
 export const LIFT = [
-  { x: -749, z: -1334, y0: 0, y1: 372, n: '전망대', br: 14.6, T: 11 }, { x: -749, z: -1347.5, y0: 372, y1: 440, n: '옥상', br: 15.2, T: 6, low: 1 }, { x: NAM.x + 14.4, z: NAM.z, y0: 104, y1: nt + 66, n: '전망대', br: 2.4, T: 6 },
+  { x: -749, z: -1334, y0: 0, y1: DKY, n: '전망대', br: 14.6, T: 11 }, { x: -749, z: -1347.5, y0: DKY, y1: TOP.y, n: '옥상', br: 15.2, T: 6, low: 1 }, { x: NAM.x + 14.4, z: NAM.z, y0: 104, y1: nt + 66, n: '전망대', br: 2.4, T: 6 },
   { x: -199, z: 517, y0: 0, y1: 94.4, n: '하늘 라운지', br: 3.4, T: 6 }
 ];
 // 벽에 뚫린 문. [가운데 x, 바닥 y, 가운데 z, 반폭 x, 높이, 반폭 z], ax: 문이 열리는 방향
 export const GATE = [
-  { x: -764.7, y: 372, z: -1334, hx: 1.7, h: 2.9, hz: 1.4, ax: 'z', k: 'glass' }, { x: -764.7, y: 372, z: -1347.5, hx: 1.7, h: 2.9, hz: 1.4, ax: 'z', k: 'glass' }, { x: -782, y: 372, z: -1316.7, hx: 1.6, h: 3.2, hz: 1.7, ax: 'x', k: 'open' },
+  { x: -764.7, y: DKY, z: -1334, hx: 1.7, h: 2.9, hz: 1.4, ax: 'z', k: 'glass' }, { x: -764.7, y: DKY, z: -1347.5, hx: 1.7, h: 2.9, hz: 1.4, ax: 'z', k: 'glass' }, { x: -782, y: DKY, z: -1316.7, hx: 1.6, h: 3.2, hz: 1.7, ax: 'x', k: 'open' },
   { x: NAM.x + 11.5, y: nt + 66, z: NAM.z, hx: 1.6, h: 2.8, hz: 1.3, ax: 'z', k: 'glass' }, { x: NAM.x - 11.5, y: nt + 66, z: NAM.z, hx: 1.6, h: 3.0, hz: 1.5, ax: 'z', k: 'open' },
   { x: 46, y: 2.4, z: 744.7, hx: 1.6, h: 3.4, hz: .9, ax: 'x', k: 'wood' }, { x: 506, y: 0, z: -861.6, hx: 1.7, h: 2.9, hz: 1.8, ax: 'x', k: 'glass' },
   ...Object.entries(INS).flatMap(([k, i]) => i.g.map(g => ({ x: g[0], y: g[1], z: g[2], hx: g[3], h: g[4], hz: g[5], ax: k === 'jtop' ? 'z' : 'x', k: g[6] })))
 ];
 const bridge = LIFT.flatMap(q => { const x1 = q.x - 1.35, L = [], g = (...a) => L.push([...a, 1]), span = (y, x0) => { L.push([x0, y - .4, q.z - 1.5, x1 + .05, y, q.z + 1.5]); g(x0 + 1.4, y, q.z - 1.62, x1, y + 1.2, q.z - 1.5); g(x0 + 1.4, y, q.z + 1.5, x1, y + 1.2, q.z + 1.62); }; span(q.y1, q.x - q.br - 1.4); if (q.low) span(q.y0, q.x - 16.2); const a = q.low ? q.y0 : q.y0 + .01; g(q.x + 1.35, q.low ? q.y0 : a + 2.7, q.z - 1.5, q.x + 1.5, q.y1 + 3, q.z + 1.5); for (const e of [-1, 1]) g(q.x - 1.5, q.y0, q.z + e * 1.425 - .075, q.x + 1.5, q.y1 + 3, q.z + e * 1.425 + .075); g(q.x - 1.5, q.low ? a + 2.7 : q.y0, q.z - 1.5, q.x - 1.35, q.y1, q.z + 1.5); return L; });
 export const SOL = [
-  ...bridge, c(-770.5, -1320.4, 2.0, 372, 372.82, .8), c(-770.5, -1319.8, 2.5, 372, 374.2, .12),
+  ...bridge, c(-770.5, -1320.4, 2.0, DKY, DKY + .82, .8), c(-770.5, -1319.8, 2.5, DKY, DKY + 2.2, .12),
   c(NAM.x, NAM.z, 5, nt + 66, nt + 70.8), ...podWall,
   // 금빛 탑(여의도), 돔(여의도), 잠실 높은 탑
   ...wall2(ROOM.aqua, 2.4, { 'z+': [506, 1.4, 2.8] }), c(506, -883.2, 40, 0, 8, 4.6), ...[-13.5, -4.5, 4.5, 13.5].map(q => c(506 + q, -868.6, 2.2, 0, 8)),
-  ...wall(ROOM.lobby, .5, 5), c(-782, -1334, 14, 0, 11), ...wall2(ROOM.deck, .6, { 'x+': [-1334, 14.7, 2.8], 'z+': [-782, 1.5, 3.1] }), [-765.3, 372, -1346.3, -764.7, 379, -1335.2], [-765.3, 372, -1332.8, -764.7, 379, -1319.2], c(-782, -1334, 9, 372, 379),
+  ...wall(ROOM.lobby, .5, 5), c(-782, -1334, 14, 0, 11), ...wall2(ROOM.deck, .6, { 'x+': [-1334, 14.7, 2.8], 'z+': [-782, 1.5, 3.1], 'z-': [-782, 5, 3.5] }), [-787.2, DKY - .4, -1356.0, -776.8, DKY, -1350.6], [-787.4, DKY, -1356.2, -776.6, DKY + 3.5, -1355.9, 1], [-787.4, DKY, -1356, -787.1, DKY + 3.5, -1350.6, 1], [-776.9, DKY, -1356, -776.6, DKY + 3.5, -1350.6, 1], [-787.4, DKY + 3.5, -1356.2, -776.6, DKY + 3.8, -1350.6], [-765.3, DKY, -1346.3, -764.7, DKY + 7, -1335.2], [-765.3, DKY, -1332.8, -764.7, DKY + 7, -1319.2], c(-782, -1334, 9, DKY, DKY + 7),
   // 은빛 곡선 건물(동대문)
   // 경복궁
   c(36.95, 662, 12.9, 0, 9, 12), c(55.05, 662, 12.9, 0, 9, 12), c(46, 662, 5.4, 6, 9, 12), c(46, 662, 27, 12.5, 16, 10), c(46, 662, 18, 18, 23, 6), c(46, 752, 38, 0, 1.2, 31), c(46, 752, 31, 1.2, 2.4, 24), ...wall2(ROOM.hall, .5, { 'z-': [46, 1.5, 3.3] }), c(46, 756.4, 5.6, 2.4, 3.42, 4.4), ...[-6.6, -2.6, 2.6, 6.6].flatMap(q => [-3.6, 3.6].map(e => c(46 + q, 752 + e, .7, 2.4, 9))), c(46, 752, 23, 8.9, 9, 15), c(46, 752, 30, 9, 12.5, 21), c(46, 752, 17, 12.5, 20, 10), c(136, 778, 34, 5, 11, 26), c(136, 778, 22, 11, 14.5, 14),
