@@ -193,7 +193,7 @@ footer{margin-top:50px;text-align:center;font-size:12px;opacity:.5;line-height:1
 @media (pointer:coarse){.act,#recent .rg,.cab .more,.join input,.join button{min-height:42px}.act,#recent .rg{display:inline-flex;align-items:center}.btn{min-height:40px}#gd .x,#ach .x,#notice .nx{width:42px;height:42px}}
 @media (max-width:640px){.cab .tag{font-size:11px}.cab .sigm{font-size:11px;letter-spacing:0}.cab p{font-size:12.5px}.cab .more{font-size:13px}.join input{font-size:16px}}
 @media (max-height:480px) and (orientation:landscape){.sign{margin:12px 0 4px}.sign .en{font-size:54px}.sign .ko{margin-top:4px;font-size:22px}.sign .sub{margin-top:6px}.ins,.acts{margin-top:8px}}
-</style><script src="/assets/track.js" defer></script><script src="/assets/xmas.js?v=4" defer></script>
+</style><script src="/assets/track.js" defer></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -345,9 +345,10 @@ const ACH=[
  ['lo10','🚁','열 밤의 생존자','LIGHTS OUT 10번째 밤까지 버티기',80,c=>c.lo>=10],
  ['sq1','🎯','첫 출격','오량 스쿼드에서 트로피 얻기',15,c=>c.sq>=1],
  ['sq100','🏆','에이스 요원','오량 스쿼드 트로피 100',60,c=>c.sq>=100],
- ['xg5','🎄','산타의 단골','크리스마스 선물 상자 5개 열기 (12/31까지)',40,c=>c.xg>=5],
+ ['xg5','🎄','산타의 단골','2026 크리스마스 선물 상자 5개 열기',40,c=>c.xg>=5],
  ['night','🌙','올빼미','밤 12시~4시에 접속',15,c=>c.night],
  ['reg','📅','단골손님','서로 다른 7일 동안 접속',30,c=>c.days>=7]];
+{let g={};try{g=JSON.parse(localStorage.getItem('oa-xg')||'{}')||{}}catch(e){}if(!['b1','b2','b3','b4','b5'].every(k=>g[k]))ACH.splice(ACH.findIndex(b=>b[0]==='xg5'),1)} // 끝난 이벤트: 받은 사람한테만 보임
 const TITLES=[[1,'뉴비'],[3,'단골'],[5,'오락실 고수'],[7,'고인물'],[9,'오량 레전드']];
 const ACC={cloud:null,ya:null};
 function lj(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
@@ -436,7 +437,6 @@ for(const g of L){if(!g||!g.name||!/^https:\/\//.test(g.url||''))continue;n++;
 window.oaFlt&&oaFlt();if(n){const k=document.getElementById('gcnt');if(k)k.textContent='🎮 게임 '+document.querySelectorAll('.games .cab').length+'개'}}catch(e){}})();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script>window.OA_XG_UI=1</script><script src="/assets/xmas-gift.js?v=3"></script>
 <script src="/assets/share.js" defer></script>
 <script>(function(){var $=function(i){return document.getElementById(i)};
 $('shrB').onclick=function(){window.oaShare&&oaShare({title:'오량 아케이드',text:'설치 없이 바로 하는 무료 웹게임 오락실 🕹️ 같이 하자!',url:'https://oryangarcade.github.io/'})};
