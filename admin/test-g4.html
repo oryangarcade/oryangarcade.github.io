@@ -216,7 +216,7 @@ $('nclear').onclick=()=>{if(!confirm('공지를 지울까?'))return;db.collectio
 
 /* ===== 처리 기록 · 기록 검사 (관리자·부관리자 공용) ===== */
 function regStaff(){db.collection('arcade').doc('staff').set({[ME.uid]:ROLE},{merge:true}).catch(()=>{})}
-const ACT={warn:'⚠️ 경고',ban:'🚫 정지',unban:'✅ 정지 해제',del:'🗑 기록 삭제',reset:'🧹 초기화'};
+const ACT={warn:'⚠️ 경고',ban:'🚫 정지',unban:'✅ 정지 해제',del:'🗑 기록 삭제',reset:'🧹 초기화',rep:'📮 신고 확인'};
 function mlog(act,uid,nm,note){return db.collection('modlog').add({by:ME.uid,role:ROLE,act:act,uid:String(uid),nm:String(nm||'?').slice(0,20),note:String(note||'').slice(0,120),at:Date.now()}).catch(e=>toast('처리 기록 저장 실패: '+((e&&e.code)||e)))}
 const isI=v=>typeof v==='number'&&isFinite(v)&&v>=0;
 const dayK=o=>{const d=new Date(Date.now()+9*3600e3-o*864e5);return String(d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate())};
@@ -230,14 +230,18 @@ const BOARDS={
  sv:{n:'⚔️ 일일 도전',load:()=>Promise.all([0,1,2].map(i=>top(db.collection('daily').doc(dayK(i)).collection('runs'),'t','desc',30))).then(a=>a.flat()),nm:v=>v.n,txt:v=>mmss(v.t)+' · '+(v.k|0)+'처치',chk:(v,b)=>{if(!isI(v.t)||!isI(v.k))b.push('숫자가 깨짐');if(v.t>3000)b.push('50분 초과 생존');if(v.k>v.t*60+1000)b.push('시간 대비 처치 수가 불가능')}},
  bt:{n:'🎵 비트',load:async()=>{const S=(await(await fetch('../beat/songs.json')).json()).songs,J=[];S.forEach(s=>['e','n','h','x'].forEach(d=>[4,6,8].forEach(k=>J.push([s,d,k]))));const R=[];for(let i=0;i<J.length;i+=24)(await Promise.all(J.slice(i,i+24).map(([s,d,k])=>top(db.collection('beatrank').doc(s.id+'_'+d+'_'+k).collection('runs'),'s','desc',5).then(q=>q.map(r=>Object.assign(r,{x:s.title+' '+d.toUpperCase()+' '+k+'K'})))))).forEach(q=>R.push(...q));return R},nm:v=>v.n,txt:(v,r)=>r.x+' · '+(v.s|0).toLocaleString()+'점 · '+(v.c|0)+'콤보',chk:(v,b)=>{if(!isI(v.s)||!isI(v.a)||!isI(v.c))b.push('숫자가 깨짐');if(v.s>1000000)b.push('만점(100만)을 넘음');if(v.a>1000)b.push('정확도 100% 초과');if(isI(v.a)&&isI(v.s)&&Math.abs(v.s-v.a*1000)>600)b.push('점수와 정확도가 안 맞음')}}
 };
-let MB='mg',STAFF={};
+let MB='mg',STAFF={},REP={};
+async function loadRep(box){REP={};box.replaceChildren();try{const q=await db.collection('reports').orderBy('at','desc').limit(200).get();q.forEach(d=>{const v=d.data();(REP[v.to]=REP[v.to]||[]).push(Object.assign({ref:d.ref},v))})}catch(e){box.appendChild(el('div','note bad','신고를 못 불러왔어: '+((e&&e.code)||e)));return}
+ const L=Object.values(REP).sort((a,b)=>b.length-a.length);box.appendChild(el('h3',null,'📮 신고 '+L.length+'명'));if(!L.length)box.appendChild(el('div','note','들어온 신고 없음'));
+ L.forEach(a=>{const v=a[0],r=el('div','rule'),x=el('div');x.style.flex='1';x.append(el('b',null,v.nm+' · '+a.length+'명이 신고'),el('div','note',[...new Set(a.map(z=>((BOARDS[z.b]||{}).n||z.b)+' '+(z.why==='nick'?'나쁜 닉네임':'핵·조작 의심')+' ('+z.txt+')'))].join(' / ')));
+  const go=el('button','btn','기록 보기');go.onclick=()=>{const t=document.querySelector('#t-mod [data-b='+v.b+']');if(t)t.click()};const ok=el('button','btn g','처리 끝');ok.onclick=()=>{Promise.all(a.map(z=>z.ref.delete())).then(()=>{mlog('rep',v.to,v.nm,'신고 '+a.length+'건 확인');r.remove();delete REP[v.to]}).catch(e=>toast('실패: '+((e&&e.code)||e)))};if(BOARDS[v.b])r.append(x,go,ok);else r.append(x,ok);box.appendChild(r)})}
 async function mod(){const box=$('t-mod');box.innerHTML='';const p=el('div','panel');p.appendChild(el('h3',null,'🧹 랭킹 기록 검사'));
  p.appendChild(el('div','note',ROLE==='sub'?'부관리자가 할 수 있는 것: 이상한 랭킹 기록 삭제, 경고, 최대 7일 정지. 영구 정지·선물·유저 정보는 관리자만.':'게임 6개 랭킹을 돌면서 이상한 기록을 위로 올려줘. 부관리자도 이 화면을 써.'));
  p.appendChild(el('div','note','🔴 게임에서 나올 수 없는 값 → 삭제하고 정지  ·  🟡 가능은 한데 수상함 → 바로 정지하지 말고 지켜보기'));
- const tb=el('div','tabs');tb.style.margin='10px 0';const list=el('div');p.append(tb,list);box.appendChild(p);
+ const rp=el('div','panel');box.appendChild(rp);const tb=el('div','tabs');tb.style.margin='10px 0';const list=el('div');p.append(tb,list);box.appendChild(p);await loadRep(rp);
  try{const d=await db.collection('arcade').doc('staff').get();STAFF=d.exists?d.data():{}}catch(e){}
  const load=async()=>{const B=BOARDS[MB],my=MB;tb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.b===MB));list.replaceChildren(el('div','note','불러오는 중…'));
-  try{const R=await B.load();if(my!==MB)return;R.forEach(r=>{r.nm=String(B.nm(r.v)||'?').slice(0,20);r.bad=[];r.odd=[];B.chk(r.v,r.bad,r.odd);if(+r.v.at>Date.now()+6e5)r.bad.push('기록 날짜가 미래')});
+  try{const R=await B.load();if(my!==MB)return;R.forEach(r=>{r.nm=String(B.nm(r.v)||'?').slice(0,20);r.bad=[];r.odd=[];B.chk(r.v,r.bad,r.odd);if(+r.v.at>Date.now()+6e5)r.bad.push('기록 날짜가 미래');if(REP[r.uid])r.odd.push('신고 '+REP[r.uid].length+'건')});
    const n=R.filter(r=>r.bad.length).length,o=R.filter(r=>!r.bad.length&&r.odd.length).length;R.sort((a,b)=>(b.bad.length*10+b.odd.length)-(a.bad.length*10+a.odd.length));
    list.replaceChildren(el('div','note','기록 '+R.length+'개 · 🔴 '+n+' · 🟡 '+o));R.forEach(r=>list.appendChild(modRow(r,B)))}
   catch(e){if(my===MB)list.replaceChildren(el('div','note bad','못 불러왔어: '+((e&&e.code)||e)))}};
@@ -252,7 +256,7 @@ function modRow(r,B){const w=el('div','u'),t=el('div','top'),nm=el('div','nm'),b
   const del=el('button','btn r','🗑 기록 삭제');del.onclick=()=>{if(!confirm(r.nm+'의 이 랭킹 기록을 지울까? 되돌릴 수 없어.'))return;db.doc(r.path).delete().then(()=>{mlog('del',r.uid,r.nm,B.n+' '+B.txt(r.v,r));w.remove();toast('기록 삭제: '+r.nm)}).catch(fail)};
   const wa=el('button','btn','⚠️ 경고');wa.onclick=()=>{if(!confirm(r.nm+'에게 경고를 줄까?\n사유: '+why1()))return;ref.set({warn:{n:firebase.firestore.FieldValue.increment(1),at:Date.now(),reason:why1(),by:ROLE}},{merge:true}).then(()=>{mlog('warn',r.uid,r.nm,why1());toast('경고 완료: '+r.nm)}).catch(fail)};
   const ds=el('select');[['1시간',3600e3],['1일',86400e3],['7일',604800e3]].concat(ROLE==='admin'?[['영구',0]]:[]).forEach(x=>{const o=el('option',null,x[0]);o.value=x[1];ds.appendChild(o)});ds.value=604800e3;
-  const bn=el('button','btn r','🚫 정지');bn.onclick=()=>{const lab=ds.selectedOptions[0].textContent;if(!confirm(r.nm+' '+lab+' 정지할까?\n사유: '+why1()))return;const du=+ds.value,at=Date.now();ref.set({ban:{until:du?at+du:0,reason:why1(),at:at,by:ROLE}},{merge:true}).then(()=>{mlog('ban',r.uid,r.nm,lab+' · '+why1());toast('정지 완료: '+r.nm)}).catch(fail)};
+  const bn=el('button','btn r','🚫 정지');bn.onclick=()=>{const lab=ds.selectedOptions[0].textContent;if(!confirm(r.nm+' '+lab+' 정지할까? 이 랭킹 기록도 같이 지워져.\n사유: '+why1()))return;const du=+ds.value,at=Date.now();ref.set({ban:{until:du?at+du:0,reason:why1(),at:at,by:ROLE}},{merge:true}).then(()=>{mlog('ban',r.uid,r.nm,lab+' · '+why1());return db.doc(r.path).delete().then(()=>{mlog('del',r.uid,r.nm,B.n+' '+B.txt(r.v,r));w.remove();toast('정지하고 기록도 지웠어: '+r.nm)})}).catch(fail)};
   a.append(rs,del,wa,ds,bn);det.appendChild(a)};
  return w}
 async function logTab(){const box=$('t-log');box.innerHTML='';const p=el('div','panel');p.appendChild(el('h3',null,'📜 처리 기록'));p.appendChild(el('div','note','관리자·부관리자가 한 경고, 정지, 삭제가 전부 남아. 고치거나 지울 수 없어.'));box.appendChild(p);
@@ -267,6 +271,7 @@ async function rules(){const box=$('t-rules');box.innerHTML='';const p=el('div',
  await test('서바이벌 일일 랭킹',()=>db.collection('daily').doc(String(dKey())).collection('runs').limit(1).get(),'대시보드 도전 수');
  await test('마검 랭킹 (mgrank)',()=>db.collection('mgrank').limit(1).get(),'아케이드·마검 랭킹');
  await test('아케이드 공지 (arcade)',()=>db.collection('arcade').doc('notice').get(),'공지 기능');
+ await test('신고 (reports)',()=>db.collection('reports').limit(1).get(),'랭킹 신고 확인');
  await test('처리 기록 (modlog)',()=>db.collection('modlog').limit(1).get(),'누가 뭘 했는지 기록');
  p.appendChild(el('div','note','❌인 기능은 Firestore 보안 규칙에 해당 컬렉션 허용이 필요해. 규칙은 Firebase 콘솔 → Firestore → 규칙에서 바꿔.'))}
 })();
