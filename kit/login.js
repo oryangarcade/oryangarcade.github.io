@@ -13,6 +13,8 @@ const GAMES={
   prog:s=>Math.max(0,num(s.day)-1)*1e7+num(s.money),sum:s=>`${n(s.day)}일차 · 모은 돈 ${n(s.money)}원`}
 };
 const G=GAMES[GID];if(!G)return console.warn('[오량 로그인] 모르는 게임:',GID);
+// 방문 통계
+{const s=document.createElement('script');s.src=new URL('visit.js',me.src);s.dataset.game=GID;document.head.appendChild(s)}
 const CFG={apiKey:'AIzaSyCJ7wGfuP_FYKgtJAn3VS0PTrK4yapkKtM',authDomain:'oryang-survivor.firebaseapp.com',projectId:'oryang-survivor',appId:'1:473275415662:web:4232f14ba0a365093dfa7f'};
 const MK='oa-sync-'+GID,raw=Storage.prototype.setItem,get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{raw.call(localStorage,k,v)}catch(e){}};
 const parse=t=>{try{const o=JSON.parse(t);return o&&typeof o==='object'?o:null}catch(e){return null}},prog=t=>{const o=parse(t);try{return o?G.prog(o):0}catch(e){return 0}},sum=t=>{const o=parse(t);try{return o?G.sum(o):'기록 없음'}catch(e){return '기록 있음'}};
